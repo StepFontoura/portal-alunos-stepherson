@@ -113,7 +113,8 @@ Esta planilha já está em produção e **não deve ter sua estrutura alterada**
   1. Filtra exclusivamente linhas onde `Status` = `Ativo`.
   2. Calcula `Vagas Restantes = Vagas Totais - Vagas Preenchidas`.
   3. Exibe o selo `INSCRIÇÕES ABERTAS` (verde) se restarem vagas, ou `VAGAS ESGOTADAS` (vermelho) se for `0`.
-  4. O botão **Fazer inscrição** usa a coluna `Link do Grupo` daquela linha (grupo de inscrição de cada curso, aberto em nova aba). Se a célula estiver vazia, o botão cai na página inicial do portal oficial de inscrições (`APP_CONFIG.PORTAL_INSCRICAO_URL` = `https://stepfontoura.github.io/Portal-de-Cursos/`).
+  4. O botão **Fazer inscrição** abre, em nova aba, a **ficha de inscrição** do Portal de Cursos (`APP_CONFIG.PORTAL_INSCRICAO_URL` = `https://stepfontoura.github.io/Portal-de-Cursos/`): o interessado informa nome, e-mail, CPF e WhatsApp e anexa RG/CNH, CPF e comprovante de residência. O botão é o mesmo em todos os cards e não depende de nenhuma célula da planilha.
+  5. A coluna `Link do Grupo` é lida (`idxLink`) e guardada em `course.link`, mas **não** alimenta o botão da vitrine: o grupo de WhatsApp é liberado apenas para os alunos já matriculados.
 
 ### 3.2. Planilha 2 — Base Privada do Portal dos Alunos (6 abas + sessões)
 
@@ -221,7 +222,8 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
 
 ### 5.2. Módulo "Oportunidades de Qualificação" (Integração Planilha SENAI)
 * **Leitura ao Vivo (somente leitura):** A função `syncPortalCoursesFromSheet()` chama `fetchPortalCoursesLive()`, que baixa o CSV da planilha do **Portal de Cursos** (`11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA`, `gid=0`) via `gviz` — com `export?format=csv` como reserva — e converte o texto com `parseCsvRows()` / `parseCoursesFromCsv()`. Nenhuma escrita é enviada à planilha.
-* **Replicação fiel:** A vitrine mostra exatamente os cursos com `Status = Ativo` daquela planilha (nome, carga horária, início/término, turno, vagas totais/preenchidas e o `Link do Grupo` usado no botão **Fazer inscrição**). O portal do aluno não é fonte de dados de cursos.
+* **Replicação fiel:** A vitrine mostra exatamente os cursos com `Status = Ativo` daquela planilha (nome, carga horária, início/término, turno, vagas totais/preenchidas). O portal do aluno não é fonte de dados de cursos.
+* **Inscrição separada do grupo:** O botão **Fazer inscrição** aponta para a ficha de inscrição do Portal de Cursos (com envio de documentos). O `Link do Grupo` da planilha fica reservado aos alunos já matriculados e não é exposto nos cards.
 * **Carregamento Instantâneo (Fallback):** Os 14 cursos ativos já vêm pré-carregados no array `portalCoursesData` (espelho da última leitura) para evitar tela em branco caso a rede do aluno bloqueie momentaneamente o Google Sheets.
 * **Filtros em Tempo Real:** A função `renderPortalCourses()` aplica simultaneamente busca textual, filtro de turno (`Todos`, `Vespertino`, `Noturno`), toggle `Somente com vagas` e ordenação (`data de início`, `mais vagas`, `carga horária` ou `alfabética`).
 

@@ -390,6 +390,7 @@
                         <div>
                             <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900">Cursos disponíveis</h2>
                             <p id="portal-courses-counter" class="text-xs sm:text-sm text-slate-500 mt-0.5">14 de 14 cursos exibidos</p>
+                            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 max-w-md leading-relaxed">A inscrição é feita pela ficha de inscrição, com envio dos documentos. O link do grupo é liberado depois da matrícula.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2.5">
                             <span id="portal-sync-status" class="text-xs text-slate-500 font-medium">Sincronizado</span>
@@ -1102,6 +1103,10 @@
             // e replica os cursos com status "Ativo". Nada é escrito nela.
             PORTAL_CURSOS_SHEET_ID: '11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA',
             PORTAL_CURSOS_SHEET_GID: '0',
+            // FICHA DE INSCRIÇÃO (formulário com envio de documentos) do Portal de Cursos.
+            // É para cá que o botão "Fazer inscrição" da vitrine aponta, em todos os cards.
+            // O link do grupo de WhatsApp da planilha NÃO é usado aqui: ele é liberado
+            // apenas para quem já se matriculou.
             PORTAL_INSCRICAO_URL: 'https://stepfontoura.github.io/Portal-de-Cursos/'
         };
 
@@ -2033,7 +2038,7 @@
                                 </div>
                             </div>
 
-                            <a href="${c.link || APP_CONFIG.PORTAL_INSCRICAO_URL}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
+                            <a href="${APP_CONFIG.PORTAL_INSCRICAO_URL}" target="_blank" rel="noopener noreferrer" title="Abrir a ficha de inscrição (envio de documentos)" class="block w-full text-center py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
                                 esgotado
                                 ? 'bg-slate-700 hover:bg-slate-800 text-white'
                                 : 'bg-[#002F5F] hover:bg-[#004587] text-white'

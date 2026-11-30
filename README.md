@@ -78,9 +78,11 @@ On Line"), identificada em `APP_CONFIG.PORTAL_CURSOS_SHEET_ID` (`index.html`).
   `Status = Ativo` e replica nome, carga horária, período, turno e vagas (preenchidas/totais).
 * **Nada é gravado** nela: não há formulário, nem sincronização de volta. Quem administra os
   cursos continua sendo a secretaria, na planilha do Portal de Cursos.
-* O botão **Fazer inscrição** de cada card leva ao link da coluna `Link do Grupo` daquele curso
-  (o grupo de WhatsApp/inscrição informado pela secretaria). Sem link preenchido na planilha, o
-  card cai na página inicial do Portal de Cursos (`APP_CONFIG.PORTAL_INSCRICAO_URL`).
+* O botão **Fazer inscrição** de cada card leva à **ficha de inscrição** do Portal de Cursos
+  (`APP_CONFIG.PORTAL_INSCRICAO_URL`), onde o interessado preenche os dados e anexa os documentos
+  (RG/CNH, CPF e comprovante de residência).
+* A coluna `Link do Grupo` da planilha **não** é usada nesse botão: ela é lida, mas o grupo de
+  WhatsApp é liberado apenas para quem já se matriculou.
 * Por isso não é preciso cadastrar curso nenhum na planilha deste portal: basta a secretaria
   atualizar o Portal de Cursos e a vitrine acompanha (a leitura acontece ao abrir a página).
 * A lista local de 14 cursos embutida em `portalCoursesData` é só espelho de emergência
