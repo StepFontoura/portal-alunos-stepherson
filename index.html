@@ -189,6 +189,7 @@
             <button onclick="navigateTo('forum'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Comunidade & Fórum</button>
             <button onclick="navigateTo('boletim'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Meu Boletim</button>
             <button onclick="navigateTo('cms'); closeMobileMenu()" id="mobile-cms-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-white/10">Gestão (CMS)</button>
+            <button onclick="handleLogout()" id="mobile-logout-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-white/10 border-t border-white/10 mt-1 pt-2">Sair da conta</button>
         </div>
     </header>
 
@@ -1263,6 +1264,18 @@
         let activeSlideIdx = 0;
         let uploadedPhotoDataUrl = null;
 
+        // Autorização do CMS: esconder o botão não é autorização. Toda ação de gestão
+        // passa por aqui antes de alterar dados, mesmo que seja chamada pelo console.
+        function isProfessor() {
+            return Boolean(currentUser && currentUser.role === 'professor');
+        }
+
+        function requireProfessor(what) {
+            if (isProfessor()) return true;
+            showToast(`Acesso restrito: apenas o professor pode ${what}.`);
+            return false;
+        }
+
         function buildOfficialCaption(photo) {
             return `${photo.author} • ${photo.datetime} • Turma ${photo.turma} • ${photo.courseName}`;
         }
@@ -1508,6 +1521,7 @@
             document.getElementById('lesson-audio').pause();
             document.getElementById('lesson-video').pause();
             updateAuthUI();
+            closeMobileMenu();
             navigateTo('inicio');
             showToast('Você saiu da sua conta. Navegando em modo visitante.');
 
@@ -1527,6 +1541,7 @@
             const userBox = document.getElementById('header-user-box');
             const cmsBtn = document.getElementById('nav-cms-btn');
             const mobCmsBtn = document.getElementById('mobile-cms-btn');
+            const mobLogoutBtn = document.getElementById('mobile-logout-btn');
             const lockIcon = document.getElementById('boletim-lock-icon');
             const boletimLabel = document.getElementById('nav-boletim-label');
 
@@ -1543,6 +1558,7 @@
 
                 cmsBtn.classList.toggle('hidden', !isProf);
                 mobCmsBtn.classList.toggle('hidden', !isProf);
+                mobLogoutBtn.classList.remove('hidden');
                 lockIcon.classList.add('hidden');
                 boletimLabel.textContent = isProf ? 'Boletim da Turma' : 'Meu Boletim';
 
@@ -1562,6 +1578,7 @@
                 userBox.classList.remove('flex');
                 cmsBtn.classList.add('hidden');
                 mobCmsBtn.classList.add('hidden');
+                mobLogoutBtn.classList.add('hidden');
                 lockIcon.classList.remove('hidden');
                 boletimLabel.textContent = 'Meu Boletim';
 
@@ -2099,6 +2116,7 @@
         }
 
         function deletePhoto(photoId) {
+            if (!requireProfessor('remover fotos da galeria')) return;
             db.photos = db.photos.filter(p => p.id !== photoId);
             renderGallery();
             renderHomeShowcase();
@@ -2501,6 +2519,8 @@
         }
 
         function toggleCourseOpen(id) {
+            if (!requireProfessor('abrir ou fechar matrículas')) return;
+            if (!db.courses[id]) return showToast('Curso não encontrado.');
             db.courses[id].openForEnrollment = !db.courses[id].openForEnrollment;
             renderAllCms();
             renderHomeShowcase();
@@ -2509,6 +2529,7 @@
 
         function addCmsLesson(e) {
             e.preventDefault();
+            if (!requireProfessor('adicionar aulas')) return;
             const cid = document.getElementById('cms-course-id').value;
             const title = document.getElementById('cms-lesson-title').value.trim();
             const c = db.courses[cid];
@@ -2529,6 +2550,7 @@
 
         function addCmsUser(e) {
             e.preventDefault();
+            if (!requireProfessor('cadastrar alunos')) return;
             const name = document.getElementById('new-user-name').value.trim();
             const email = document.getElementById('new-user-email').value.trim().toLowerCase();
             const cpf = document.getElementById('new-user-cpf').value.replace(/\D/g, '');
@@ -2546,6 +2568,7 @@
 
         function addCmsLink(e) {
             e.preventDefault();
+            if (!requireProfessor('publicar links úteis')) return;
             db.links.unshift({
                 id: 'l_' + Date.now(),
                 title: document.getElementById('cms-link-title').value.trim(),
@@ -2560,6 +2583,7 @@
         }
 
         function removeCmsLink(id) {
+            if (!requireProfessor('remover links úteis')) return;
             db.links = db.links.filter(l => l.id !== id);
             renderPublicLinks();
             renderAllCms();

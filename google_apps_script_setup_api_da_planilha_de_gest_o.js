@@ -16,6 +16,11 @@
  *    - Executar como: Eu
  *    - Quem pode acessar: Qualquer pessoa
  * 6. Copie a URL gerada e cole em APP_CONFIG.APPS_SCRIPT_URL no seu index.html.
+ * 7. Opcional: a aba `Cursos` já vem com o catálogo completo de cursos do docente e é a única que
+ *    pode ser publicada (Arquivo > Compartilhar > Publicar na Web > CSV) para
+ *    alimentar a vitrine do portal em APP_CONFIG.PORTAL_SHEET_CSV_URL.
+ *    Para incluir cursos novos, edite CATALOGO_CURSOS e use o menu
+ *    "Portal SENAI > 2. Inserir Catálogo de Cursos".
  *
  * SEGURANÇA (LGPD):
  * - A aba `Usuarios` NUNCA deve ser publicada como CSV público. Ela só é lida
@@ -39,12 +44,70 @@ const LOGIN_BLOCK_SECONDS = 15 * 60;       // ...dentro desta janela (15 minutos
 const MAX_SESSION_ROWS = 500;              // Limpeza automática da aba Sessoes
 
 /**
+ * Catálogo de cursos do Prof. Stepherson (pastas "01 - CURSOS" do Drive).
+ * Popula a aba `Cursos`, que é a vitrine pública lida pelo portal. Para incluir
+ * ou renomear cursos, basta editar esta lista e rodar o item 2 do menu.
+ */
+const CATALOGO_CURSOS = [
+  { id: '01',  nome: 'Fundamentos da Oratória',                                        area: 'Comunicação' },
+  { id: '02',  nome: 'Técnicas de Oratória e Linguagem Corporal',                      area: 'Comunicação' },
+  { id: '03',  nome: 'Fundamentos em Primeiros Socorros',                              area: 'Saúde e Segurança' },
+  { id: '04',  nome: 'Workshop Finanças Pessoais',                                     area: 'Finanças' },
+  { id: '05',  nome: 'Fundamentos de Segurança no Trabalho',                           area: 'Segurança do Trabalho' },
+  { id: '06',  nome: 'Gestão e Liderança em Segurança do Trabalho',                    area: 'Segurança do Trabalho' },
+  { id: '07',  nome: 'Fundamentos Básicos do Pacote Office - Word - Excel - PowerPoint', area: 'Informática' },
+  { id: '08',  nome: 'Informática Básica',                                             area: 'Informática' },
+  { id: '09',  nome: 'Qualidade de Vida no Trabalho',                                  area: 'Desenvolvimento Pessoal' },
+  { id: '10',  nome: 'Planejamento e Organização do Trabalho',                         area: 'Gestão' },
+  { id: '11',  nome: 'Mercado de Trabalho e Empreendedorismo',                         area: 'Empreendedorismo' },
+  { id: '12',  nome: 'Percepção de Riscos',                                            area: 'Segurança do Trabalho' },
+  { id: '13',  nome: 'Logística - Fundamentos, Conceitos e Aplicações',                area: 'Logística' },
+  { id: '14',  nome: 'Postura Profissional nas Redes Sociais',                         area: 'Comunicação' },
+  { id: '15',  nome: 'Excel Avançado',                                                 area: 'Informática' },
+  { id: '15A', nome: 'Excel Básico',                                                   area: 'Informática' },
+  { id: '15B', nome: 'Excel Intermediário',                                            area: 'Informática' },
+  { id: '16',  nome: 'NR 06 - 11 - 12 - 35',                                           area: 'Segurança do Trabalho' },
+  { id: '17',  nome: '5S - Qualidade e Produtividade',                                 area: 'Gestão' },
+  { id: '18',  nome: 'Desenvolvimento Motivacional e Trabalho em Equipe',              area: 'Desenvolvimento Pessoal' },
+  { id: '19',  nome: 'Relacionamento Interpessoal e Ética no Trabalho',                area: 'Desenvolvimento Pessoal' },
+  { id: '20',  nome: 'Inteligência Emocional',                                         area: 'Desenvolvimento Pessoal' },
+  { id: '21',  nome: 'Gestão de Projetos',                                             area: 'Gestão' },
+  { id: '22',  nome: 'Auxiliar Administrativo',                                        area: 'Administração' },
+  { id: '23',  nome: 'Comunicação Oral e Escrita',                                     area: 'Comunicação' },
+  { id: '24',  nome: 'Noções de Administração de Conflito',                            area: 'Gestão' },
+  { id: '25',  nome: 'Criatividade e Inovação',                                        area: 'Inovação' },
+  { id: '26',  nome: 'Gestão do Tempo',                                                area: 'Gestão' },
+  { id: '27',  nome: 'Curso Domínio de Aplicativos para Celular',                      area: 'Informática' },
+  { id: '28',  nome: 'Curso de Digitação',                                             area: 'Informática' },
+  { id: '29',  nome: 'Inteligência Artificial',                                        area: 'Transformação Digital' },
+  { id: '30',  nome: 'Assistente de Logística',                                        area: 'Logística' },
+  { id: '31',  nome: 'Almoxarifado',                                                   area: 'Logística' },
+  { id: '32',  nome: 'Lógica e Programação',                                           area: 'Tecnologia da Informação' }
+];
+
+// Cabeçalho da aba pública `Cursos` (deve casar com a leitura do index.html).
+const CURSOS_HEADERS = [
+  'ID', 'Curso', 'Carga_Horaria', 'Inicio', 'Termino', 'Turno', 'Vagas', 'Preenchidas', 'Status'
+];
+
+/**
+ * Monta as linhas da aba `Cursos` a partir do catálogo. Os campos de agenda
+ * ficam como "A definir" e são preenchidos pelo docente conforme cada turma.
+ */
+function catalogoCursosVitrineRows_() {
+  return CATALOGO_CURSOS.map(curso => [
+    curso.id, curso.nome, 'A definir', 'A definir', 'A definir', 'A definir', 30, 0, 'Ativo'
+  ]);
+}
+
+/**
  * Adiciona um menu personalizado na Google Planilha ao abri-la
  */
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Portal SENAI')
     .addItem('1. Criar / Atualizar Abas do Portal', 'setupPortalSENAI')
+    .addItem('2. Inserir Catálogo de Cursos (' + CATALOGO_CURSOS.length + ')', 'inserirCatalogoCursos')
     .addToUi();
 }
 
@@ -60,6 +123,14 @@ function setupPortalSENAI() {
 
   // Definição estruturada das abas da Planilha 2 (Privada)
   const schemas = [
+    {
+      // Aba pública que alimenta a vitrine "Cursos disponíveis" do portal.
+      // É a única aba que pode ser publicada como CSV (não tem dado pessoal).
+      name: 'Cursos',
+      headers: CURSOS_HEADERS,
+      rows: catalogoCursosVitrineRows_(),
+      textColumns: [1]
+    },
     {
       name: 'Cursos_Aulas',
       headers: [
@@ -239,11 +310,70 @@ function setupPortalSENAI() {
       'Nenhum dado existente foi apagado: abas que já tinham registros foram mantidas.\n' +
       'Os dados de exemplo entram apenas em abas novas ou vazias — troque-os pelas\n' +
       'credenciais reais antes de divulgar o portal.\n\n' +
+      'A aba Cursos já nasce com o catálogo de ' + CATALOGO_CURSOS.length + ' cursos.\n\n' +
       'Agora clique em: Implantar > Nova implantação > App da Web.'
     );
   } catch (e) {
     // Execução direta via editor Apps Script sem UI ativa
     Logger.log('Setup concluído. ' + summary);
+  }
+}
+
+/**
+ * MENU 2: insere na aba `Cursos` os cursos do CATALOGO_CURSOS que ainda não
+ * existem. É NÃO DESTRUTIVA: compara pelo ID e nunca altera nem apaga linhas
+ * já cadastradas (inclusive as que o docente editou à mão).
+ */
+function inserirCatalogoCursos() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Cursos');
+
+  if (!sheet) {
+    SpreadsheetApp.getUi().alert(
+      'A aba "Cursos" ainda não existe.\n\n' +
+      'Rode primeiro: Portal SENAI > 1. Criar / Atualizar Abas do Portal.'
+    );
+    return;
+  }
+
+  const lastRow = sheet.getLastRow();
+  const idsExistentes = lastRow > 1
+    ? sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues()
+        .map(row => String(row[0] || '').trim().toLowerCase())
+        .filter(Boolean)
+    : [];
+
+  const faltantes = catalogoCursosVitrineRows_().filter(
+    linha => idsExistentes.indexOf(String(linha[0]).toLowerCase()) === -1
+  );
+
+  if (faltantes.length === 0) {
+    try {
+      SpreadsheetApp.getUi().alert('Catálogo já completo: os ' + CATALOGO_CURSOS.length + ' cursos estão na aba Cursos.');
+    } catch (e) {
+      Logger.log('Catálogo já completo.');
+    }
+    return;
+  }
+
+  const startRow = Math.max(lastRow + 1, 2);
+  sheet.getRange(startRow, 1, faltantes.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, faltantes.length, CURSOS_HEADERS.length).setValues(faltantes);
+  sheet.getRange(startRow, 1, faltantes.length, CURSOS_HEADERS.length).setVerticalAlignment('middle');
+
+  const resumo = faltantes.length + ' curso(s) adicionados na aba Cursos (total ' +
+    (idsExistentes.length + faltantes.length) + ' de ' + CATALOGO_CURSOS.length + ').';
+
+  try {
+    SpreadsheetApp.getUi().alert(
+      'Catálogo atualizado!\n\n' + resumo + '\n\n' +
+      'Ajuste Carga_Horaria, Inicio, Termino, Turno e Vagas de cada turma.\n' +
+      'Para a vitrine do portal ler esta aba, publique-a como CSV\n' +
+      '(Arquivo > Compartilhar > Publicar na Web > CSV) e cole a URL em\n' +
+      'APP_CONFIG.PORTAL_SHEET_CSV_URL no index.html.'
+    );
+  } catch (e) {
+    Logger.log('Catálogo atualizado. ' + resumo);
   }
 }
 

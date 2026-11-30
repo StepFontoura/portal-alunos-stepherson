@@ -55,14 +55,27 @@ fictícios — inclusive os botões de preenchimento rápido no modal de login.
 2. Abra **Extensões → Apps Script**.
 3. Cole todo o conteúdo de `google_apps_script_setup_api_da_planilha_de_gest_o.js` e salve.
 4. Execute a função `setupPortalSENAI` (menu **Portal SENAI → 1. Criar / Atualizar Abas**).
-   Ela cria e formata as abas `Cursos_Aulas`, `Usuarios`, `Links_Uteis`, `Galeria_Fotos`,
-   `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que já tem dados,
-   as abas existentes são preservadas (só o cabeçalho é conferido) e os dados de exemplo
-   entram apenas em abas novas ou vazias.
+   Ela cria e formata as abas `Cursos`, `Cursos_Aulas`, `Usuarios`, `Links_Uteis`,
+   `Galeria_Fotos`, `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que
+   já tem dados, as abas existentes são preservadas (só o cabeçalho é conferido) e os dados
+   de exemplo entram apenas em abas novas ou vazias.
+   A aba `Cursos` já nasce com o **catálogo de 34 cursos** do docente; para incluir mais
+   cursos depois, edite `CATALOGO_CURSOS` no script e use o menu
+   **Portal SENAI → 2. Inserir Catálogo de Cursos** (também não destrutivo, compara pelo ID).
 5. Publique em **Implantar → Nova implantação → App da Web**:
    - *Executar como*: **Eu**
    - *Quem pode acessar*: **Qualquer pessoa**
 6. Copie a URL `/exec` e cole em `APP_CONFIG.APPS_SCRIPT_URL` no topo do JavaScript do `index.html`.
+
+### Vitrine pública a partir da sua planilha
+
+A lista **Cursos disponíveis** do portal lê a aba `Cursos` no formato CSV. Na planilha:
+**Arquivo → Compartilhar → Publicar na Web → aba `Cursos` → CSV**, copie a URL e cole em
+`APP_CONFIG.PORTAL_SHEET_CSV_URL`. Enquanto isso não for feito, o portal usa a planilha
+pública atual e o fallback local de 14 cursos.
+
+> Só a aba `Cursos` pode ser publicada. `Usuarios`, `Notas` e `Sessoes` contêm dados
+> pessoais e ficam privadas, lidas apenas pelo Apps Script.
 
 A partir daí o selo do modal de login passa de *“Modo Demonstração — dados fictícios”*
 para *“Conectado ao Google Apps Script (LGPD)”*.
@@ -96,6 +109,10 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   ficam bloqueadas por 15 minutos.
 - **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a
   própria nota; o professor pode lançar notas de qualquer aluno.
+- **CMS restrito ao docente**: mesmo que alguém abra o console e chame as funções de gestão
+  (`deletePhoto`, `toggleCourseOpen`, `addCmsUser`, `addCmsLesson`, `addCmsLink`,
+  `removeCmsLink`), todas passam por `requireProfessor()` e são recusadas para quem não
+  está logado como professor. Esconder o botão no menu não é a única barreira.
 - `localStorage` é usado apenas para as anotações de aula do próprio aluno; a sessão fica
   em `sessionStorage` (some ao fechar a aba).
 - Nenhum CPF real, senha docente ou chave de API deve ser commitado neste repositório.

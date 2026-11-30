@@ -112,9 +112,20 @@ Esta planilha já está em produção e **não deve ter sua estrutura alterada**
   3. Exibe o selo `INSCRIÇÕES ABERTAS` (verde) se restarem vagas, ou `VAGAS ESGOTADAS` (vermelho) se for `0`.
   4. O botão **Fazer inscrição** redireciona o candidato para o portal oficial de inscrições: `https://stepfontoura.github.io/Portal-de-Cursos/`.
 
-### 3.2. Planilha 2 — Base Privada do Portal dos Alunos (5 abas + sessões)
+### 3.2. Planilha 2 — Base Privada do Portal dos Alunos (6 abas + sessões)
 
 Crie uma nova Google Planilha **privada** (sem compartilhamento público) com as seguintes abas:
+
+#### Aba 0: `Cursos` (única aba que pode ser publicada)
+| ID | Curso | Carga_Horaria | Inicio | Termino | Turno | Vagas | Preenchidas | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `01` | Fundamentos da Oratória | A definir | A definir | A definir | A definir | 30 | 0 | Ativo |
+
+Essa aba alimenta a vitrine **Cursos disponíveis** do portal. O script já a cria com o
+catálogo de 34 cursos do docente (`CATALOGO_CURSOS`), e o menu
+**Portal SENAI → 2. Inserir Catálogo de Cursos** acrescenta apenas os IDs que faltam, sem
+tocar nas linhas existentes. Publique-a em **Arquivo → Compartilhar → Publicar na Web → CSV**
+e cole a URL em `APP_CONFIG.PORTAL_SHEET_CSV_URL`.
 
 #### Aba 1: `Cursos_Aulas`
 | Curso_ID | Nome_Curso | Area | Carga_Horaria | Nr_Aula | Titulo_Aula | Link_Slides | Link_Video | Link_Audio | Link_PDF | Link_Forms |
@@ -174,7 +185,9 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 4. Execute a função `setupPortalSENAI` (**Executar** no editor ou menu **Portal SENAI → 1. Criar / Atualizar Abas**).
    Ela é **não destrutiva**: cria apenas as abas que faltam, confere o cabeçalho das existentes
    e preserva todos os registros de uma planilha que já esteja em uso. Os dados de exemplo entram
-   somente em abas novas ou vazias.
+   somente em abas novas ou vazias. A aba `Cursos` já vem com o catálogo de 34 cursos.
+   Em planilha que já existia, use **Portal SENAI → 2. Inserir Catálogo de Cursos** para
+   complementar a aba `Cursos` sem duplicar nem apagar linhas.
 5. Clique em **Implantar → Nova implantação → Tipo: App da Web**.
 6. Configure:
    * **Executar como:** *Eu (sua conta Google)*.
@@ -194,7 +207,8 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
   2. Abre o modal de login (`openLoginModal`) explicando o motivo.
   3. Após autenticar, executa automaticamente `pendingAction()`, levando o aluno direto ao destino sem perder o contexto.
 * A sessão fica mantida na aba do navegador via `sessionStorage.setItem('senai_hybrid_user', ...)`, incluindo o `sessionToken` devolvido pelo Apps Script — usado para autenticar a gravação de notas no quiz.
-* O botão **Sair** (`handleLogout`) limpa a sessão local e chama a ação `logout` do Apps Script, que revoga o token antes do vencimento de 8 horas.
+* O botão **Sair** (`handleLogout`) limpa a sessão local e chama a ação `logout` do Apps Script, que revoga o token antes do vencimento de 8 horas. O mesmo botão aparece no cabeçalho e no menu mobile (`#mobile-logout-btn`), visível apenas para quem está logado.
+* As ações de gestão (`deletePhoto`, `toggleCourseOpen`, `addCmsUser`, `addCmsLesson`, `addCmsLink`, `removeCmsLink`) validam o perfil com `requireProfessor()` antes de alterar qualquer dado — esconder o botão no menu não é a única barreira.
 
 ### 5.2. Módulo "Oportunidades de Qualificação" (Integração Planilha SENAI)
 * **Leitura ao Vivo:** A função `syncPortalCoursesFromSheet()` faz um `fetch()` na URL CSV da planilha `Gestao_Cursos_SENAI` e converte o texto em objetos JavaScript usando o parser nativo `parseCsvRows()`.
