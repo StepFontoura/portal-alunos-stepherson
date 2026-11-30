@@ -99,11 +99,14 @@ O portal trabalha com **duas planilhas independentes** para separar o que é pú
 Esta planilha já está em produção e **não deve ter sua estrutura alterada**:
 
 * **ID da Planilha:** `11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA`
-* **Aba utilizada:** `Cursos`
-* **Endpoint CSV utilizado pelo JavaScript:**
+* **Aba utilizada:** `Cursos` (`gid=0`)
+* **Endpoints CSV utilizados pelo JavaScript** (`APP_CONFIG.PORTAL_CURSOS_SHEET_ID` / `PORTAL_CURSOS_SHEET_GID`):
   ```text
-  https://docs.google.com/spreadsheets/d/11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA/gviz/tq?tqx=out:csv&sheet=Cursos
+  https://docs.google.com/spreadsheets/d/11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA/gviz/tq?tqx=out:csv&gid=0
+  https://docs.google.com/spreadsheets/d/11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA/export?format=csv&gid=0
   ```
+  O primeiro é o principal; o segundo só é tentado se o primeiro falhar. Ambos são lidos direto
+  no navegador (CORS liberado pelo Google) e exigem apenas permissão de leitura por link.
 * **Colunas mapeadas automaticamente pelo código:**
   `ID` | `Curso` | `Carga Horaria` | `Inicio` | `Termino` | `Turno` | `Vagas Totais` | `Vagas Preenchidas` | `Status` | `Link do Grupo`
 * **Regras de negócio aplicadas no portal:**
@@ -121,13 +124,11 @@ Crie uma nova Google Planilha **privada** (sem compartilhamento público) com as
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `01` | Fundamentos da Oratória | A definir | A definir | A definir | A definir | 30 | 0 | Ativo |
 
-Essa aba alimenta a vitrine **Cursos disponíveis** do portal. O script já a cria com o
-catálogo de 34 cursos do docente (`CATALOGO_CURSOS`), e o menu
-**Portal SENAI → 2. Inserir Catálogo de Cursos** acrescenta apenas os IDs que faltam, sem
-tocar nas linhas existentes. A leitura é feita pelo Web App (ação `listarCursos`), então a
-aba pode continuar privada; publicá-la como CSV
-(**Arquivo → Compartilhar → Publicar na Web**) e colar a URL em
-`APP_CONFIG.PORTAL_SHEET_CSV_URL` serve apenas como caminho de reserva.
+Essa aba é um **catálogo auxiliar** e **não alimenta mais a vitrine** *Cursos disponíveis*:
+ela vem integralmente da Planilha 1 (Portal de Cursos), em modo somente leitura (seção 3.1).
+Não é necessário cadastrar cursos aqui para que eles apareçam no portal do aluno. O menu
+**Portal SENAI → 2. Inserir Catálogo de Cursos** continua disponível para manter esse
+catálogo auxiliar, sem tocar nas linhas existentes.
 
 #### Aba 1: `Cursos_Aulas`
 | Curso_ID | Nome_Curso | Area | Carga_Horaria | Nr_Aula | Titulo_Aula | Link_Slides | Link_Video | Link_Audio | Link_PDF | Link_Forms |
@@ -219,8 +220,9 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
 * As ações de gestão (`deletePhoto`, `toggleCourseOpen`, `addCmsUser`, `addCmsLesson`, `addCmsLink`, `removeCmsLink`) validam o perfil com `requireProfessor()` antes de alterar qualquer dado — esconder o botão no menu não é a única barreira.
 
 ### 5.2. Módulo "Oportunidades de Qualificação" (Integração Planilha SENAI)
-* **Leitura ao Vivo:** A função `syncPortalCoursesFromSheet()` faz um `fetch()` na URL CSV da planilha `Gestao_Cursos_SENAI` e converte o texto em objetos JavaScript usando o parser nativo `parseCsvRows()`.
-* **Carregamento Instantâneo (Fallback):** Os 14 cursos ativos já vêm pré-carregados no array `portalCoursesData` para evitar tela em branco caso a rede do aluno bloqueie momentaneamente o Google Sheets.
+* **Leitura ao Vivo (somente leitura):** A função `syncPortalCoursesFromSheet()` chama `fetchPortalCoursesLive()`, que baixa o CSV da planilha do **Portal de Cursos** (`11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA`, `gid=0`) via `gviz` — com `export?format=csv` como reserva — e converte o texto com `parseCsvRows()` / `parseCoursesFromCsv()`. Nenhuma escrita é enviada à planilha.
+* **Replicação fiel:** A vitrine mostra exatamente os cursos com `Status = Ativo` daquela planilha (nome, carga horária, início/término, turno e vagas totais/preenchidas). O portal do aluno não é fonte de dados de cursos.
+* **Carregamento Instantâneo (Fallback):** Os 14 cursos ativos já vêm pré-carregados no array `portalCoursesData` (espelho da última leitura) para evitar tela em branco caso a rede do aluno bloqueie momentaneamente o Google Sheets.
 * **Filtros em Tempo Real:** A função `renderPortalCourses()` aplica simultaneamente busca textual, filtro de turno (`Todos`, `Vespertino`, `Noturno`), toggle `Somente com vagas` e ordenação (`data de início`, `mais vagas`, `carga horária` ou `alfabética`).
 
 ### 5.3. Sala de Aula Multimídia (As 5 Seções)

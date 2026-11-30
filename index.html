@@ -395,7 +395,7 @@
                             <span id="portal-sync-status" class="text-xs text-slate-500 font-medium">Sincronizado</span>
                             <!-- Sincronização manual: só para a secretaria/professor. O aluno recebe os dados
                                  automaticamente ao abrir a página (ver DOMContentLoaded no fim do arquivo). -->
-                            <button type="button" id="portal-sync-btn" onclick="syncPortalCoursesFromSheet(true)" title="Atualização manual da planilha (secretaria / professor)" class="hidden px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-[#004587] text-xs font-bold shadow-sm transition-colors items-center gap-1.5">
+                            <button type="button" id="portal-sync-btn" onclick="syncPortalCoursesFromSheet(true)" title="Recarregar os cursos do Portal de Cursos (secretaria / professor)" class="hidden px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-[#004587] text-xs font-bold shadow-sm transition-colors items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 Sincronizar Planilha
                             </button>
@@ -1095,14 +1095,27 @@
         // Cole a URL do seu Google Apps Script (Web App da Planilha 2 Privada)
         // dentro das aspas de APPS_SCRIPT_URL quando publicar o script.
         // Enquanto estiver vazio (''), o portal opera em Modo Demonstração Local.
-        // Com a URL preenchida, a vitrine de cursos vem do Web App (ação
-        // `listarCursos`) direto da planilha privada — não precisa publicar aba.
         const APP_CONFIG = {
             APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwXtJ7BDqgOMKzm9dpKBWV08BpAxdLLPqIqcS62WW0EpzO0IMl7QZ5uLjeihOACO8_f/exec',
-            // Reserva: só funciona se a aba Cursos for publicada na web como CSV.
-            PORTAL_SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/1TWeh1FVldjyyy0BRXWDm0qJtYurKcNbk8iYxdw8yBcM/gviz/tq?tqx=out:csv&sheet=Cursos',
+            // VITRINE DE CURSOS — fonte única de verdade: planilha do Portal de Cursos
+            // ("Sistema de Cursos On Line"). O portal do aluno APENAS LÊ essa planilha
+            // e replica os cursos com status "Ativo". Nada é escrito nela.
+            PORTAL_CURSOS_SHEET_ID: '11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA',
+            PORTAL_CURSOS_SHEET_GID: '0',
             PORTAL_INSCRICAO_URL: 'https://stepfontoura.github.io/Portal-de-Cursos/'
         };
+
+        // Endpoints públicos (somente leitura) da planilha do Portal de Cursos.
+        // O gviz devolve CSV com CORS liberado, então a leitura roda no navegador.
+        function portalCoursesCsvUrls() {
+            const base = `https://docs.google.com/spreadsheets/d/${APP_CONFIG.PORTAL_CURSOS_SHEET_ID}`;
+            const gid = APP_CONFIG.PORTAL_CURSOS_SHEET_GID;
+            const bust = `&_=${Date.now()}`;
+            return [
+                `${base}/gviz/tq?tqx=out:csv&gid=${gid}${bust}`,
+                `${base}/export?format=csv&gid=${gid}${bust}`
+            ];
+        }
 
         const IS_PRODUCTION_API = Boolean(APP_CONFIG.APPS_SCRIPT_URL && APP_CONFIG.APPS_SCRIPT_URL.startsWith('https://'));
 
@@ -1709,7 +1722,7 @@
             { id: 12, nome: 'Desvendando a Indústria 4.0', carga: '14h', inicio: '14/12/2026', termino: '16/12/2026', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 30, preenchidas: 2, status: 'Ativo' },
             { id: 6,  nome: 'Workshop de Inteligência Artificial', carga: '8h', inicio: '15/12/2026', termino: '16/12/2026', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 25, preenchidas: 11, status: 'Ativo' },
             { id: 17, nome: 'Excel do Básico ao Avançado (Plantando o Futuro)', carga: '80h', inicio: '11/01/2027', termino: 'A definir', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 18, preenchidas: 18, status: 'Ativo' },
-            { id: 21, nome: 'Princípios da Gestão de Mudanças', carga: '20h', inicio: '11/01/2027', termino: '15/01/2027', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 3, status: 'Ativo' },
+            { id: 21, nome: 'Princípios da Gestão de Mudanças', carga: '20h', inicio: '11/01/2027', termino: 'A definir', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 3, status: 'Ativo' },
             { id: 18, nome: 'Assistente de Produção Industrial (Plantando o Futuro)', carga: '160h', inicio: 'A definir', termino: 'A definir', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 25, preenchidas: 12, status: 'Ativo' },
             { id: 19, nome: 'Conectando a Indústria Avançada (Plantando o Futuro)', carga: '32h', inicio: 'A definir', termino: 'A definir', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 30, preenchidas: 0, status: 'Ativo' }
         ];
@@ -1755,28 +1768,21 @@
             return rows;
         }
 
-        // Lê a aba Cursos pelo Web App. A planilha continua privada: o Apps Script
-        // roda como o dono e devolve apenas as colunas da vitrine (nunca Usuarios).
-        async function fetchPortalCoursesFromApi() {
-            if (!IS_PRODUCTION_API) return null;
-
-            const data = await callAppsScript({ action: 'listarCursos' });
-            if (!data || !data.ok || !Array.isArray(data.cursos)) return null;
-
-            return data.cursos.map((c, i) => ({
-                id: c.id || String(i + 1),
-                nome: String(c.nome || '').trim(),
-                carga: c.carga || 'A definir',
-                inicio: c.inicio || 'A definir',
-                termino: c.termino || 'A definir',
-                turno: c.turno || 'A definir',
-                vagas: parseInt(c.vagas, 10) || 30,
-                preenchidas: parseInt(c.preenchidas, 10) || 0,
-                status: 'Ativo'
-            })).filter(c => c.nome);
+        // Lê a planilha do Portal de Cursos (somente leitura). Nenhuma escrita é
+        // feita nela: o portal do aluno apenas replica os cursos "Ativo".
+        async function fetchPortalCoursesLive() {
+            for (const url of portalCoursesCsvUrls()) {
+                try {
+                    const res = await fetch(url, { cache: 'no-store' });
+                    if (!res.ok) continue;
+                    const courses = parseCoursesFromCsv(await res.text());
+                    if (courses.length > 0) return courses;
+                } catch (err) { /* tenta o próximo endpoint */ }
+            }
+            return null;
         }
 
-        // Reserva: converte o CSV publicado da aba Cursos (só existe quando a aba é pública).
+        // Converte o CSV da planilha do Portal de Cursos em objetos da vitrine.
         function parseCoursesFromCsv(text) {
             const rows = parseCsvRows(text);
             if (rows.length < 2) return [];
@@ -1818,28 +1824,9 @@
 
         async function syncPortalCoursesFromSheet(showFeedback = false) {
             const statusEl = document.getElementById('portal-sync-status');
-            if (showFeedback && statusEl) statusEl.textContent = 'Sincronizando com a Google Planilha...';
+            if (showFeedback && statusEl) statusEl.textContent = 'Lendo os cursos do Portal de Cursos...';
 
-            let parsedFromSheet = null;
-
-            // 1) Caminho principal: Web App do Apps Script (funciona com a planilha privada).
-            try {
-                parsedFromSheet = await fetchPortalCoursesFromApi();
-            } catch (err) {
-                parsedFromSheet = null;
-            }
-
-            // 2) Reserva: CSV publicado na web (só existe se a aba Cursos for pública).
-            if (!parsedFromSheet || parsedFromSheet.length === 0) {
-                try {
-                    const res = await fetch(APP_CONFIG.PORTAL_SHEET_CSV_URL, { cache: 'no-store' });
-                    if (!res.ok) throw new Error('HTTP ' + res.status);
-                    const csvCourses = parseCoursesFromCsv(await res.text());
-                    parsedFromSheet = csvCourses.length > 0 ? csvCourses : null;
-                } catch (err) {
-                    parsedFromSheet = null;
-                }
-            }
+            const parsedFromSheet = await fetchPortalCoursesLive();
 
             const nowStr = formatNowDateTime().replace(' ', ' às ');
             if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
@@ -1848,9 +1835,9 @@
                 portalCoursesData = parsedFromSheet;
                 portalCoursesPage = 1;
                 renderPortalCourses();
-                if (showFeedback) showToast(`Planilha sincronizada! ${parsedFromSheet.length} cursos ativos carregados.`);
+                if (showFeedback) showToast(`${parsedFromSheet.length} cursos disponíveis carregados do Portal de Cursos.`);
             } else if (showFeedback) {
-                showToast('Não foi possível ler a planilha agora. Exibindo os últimos dados carregados.');
+                showToast('Não foi possível ler o Portal de Cursos agora. Exibindo os últimos dados carregados.');
             }
         }
 

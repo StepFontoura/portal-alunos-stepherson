@@ -59,28 +59,34 @@ fictícios — inclusive os botões de preenchimento rápido no modal de login.
    `Galeria_Fotos`, `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que
    já tem dados, as abas existentes são preservadas (só o cabeçalho é conferido) e os dados
    de exemplo entram apenas em abas novas ou vazias.
-   A aba `Cursos` já nasce com o **catálogo de 34 cursos** do docente; para incluir mais
-   cursos depois, edite `CATALOGO_CURSOS` no script e use o menu
-   **Portal SENAI → 2. Inserir Catálogo de Cursos** (também não destrutivo, compara pelo ID).
+   A aba `Cursos` já nasce com o catálogo do docente, mas **não alimenta mais a vitrine**
+   (ver seção seguinte): a vitrine vem do Portal de Cursos. Use
+   **Portal SENAI → 2. Inserir Catálogo de Cursos** apenas se quiser manter esse catálogo
+   auxiliar (também não destrutivo, compara pelo ID).
 5. Publique em **Implantar → Nova implantação → App da Web**:
    - *Executar como*: **Eu**
    - *Quem pode acessar*: **Qualquer pessoa**
 6. Copie a URL `/exec` e cole em `APP_CONFIG.APPS_SCRIPT_URL` no topo do JavaScript do `index.html`.
 
-### Vitrine pública a partir da sua planilha
+### Vitrine pública: leitura do Portal de Cursos (somente leitura)
 
-Com `APPS_SCRIPT_URL` preenchida, a lista **Cursos disponíveis** lê a aba `Cursos` pelo
-próprio Web App (ação `listarCursos`). A planilha continua privada: o script roda como o
-dono e devolve apenas as colunas da vitrine, já filtradas por `Status = Ativo` — não é
-preciso publicar aba nenhuma.
+A lista **Cursos disponíveis** não usa mais a aba `Cursos` desta planilha. Ela é uma
+**cópia fiel, somente leitura**, da planilha do **Portal de Cursos** ("Sistema de Cursos
+On Line"), identificada em `APP_CONFIG.PORTAL_CURSOS_SHEET_ID` (`index.html`).
 
-O caminho de reserva continua existindo: se `APP_CONFIG.PORTAL_SHEET_CSV_URL` apontar
-para uma aba `Cursos` publicada como CSV (**Arquivo → Compartilhar → Publicar na Web**),
-ela alimenta a vitrine mesmo sem o Web App. Sem nenhum dos dois, o portal usa o fallback
-local de 14 cursos.
+* O portal do aluno **apenas lê** aquela planilha (CSV público via `gviz`/`export`), filtra
+  `Status = Ativo` e replica nome, carga horária, período, turno e vagas (preenchidas/totais).
+* **Nada é gravado** nela: não há formulário, nem sincronização de volta. Quem administra os
+  cursos continua sendo a secretaria, na planilha do Portal de Cursos.
+* Por isso não é preciso cadastrar curso nenhum na planilha deste portal: basta a secretaria
+  atualizar o Portal de Cursos e a vitrine acompanha (a leitura acontece ao abrir a página).
+* A lista local de 14 cursos embutida em `portalCoursesData` é só espelho de emergência
+  (rede bloqueada); o botão **Sincronizar Planilha** (visível apenas para secretaria/professor)
+  força uma nova leitura.
 
-> Se for publicar, publique somente a aba `Cursos`. `Usuarios`, `Notas` e `Sessoes`
-> contêm dados pessoais e ficam privadas, lidas apenas pelo Apps Script.
+> A planilha do Portal de Cursos precisa continuar compartilhada para leitura por link
+> (qualquer pessoa com o link, somente leitura). A `Usuarios`, `Notas` e `Sessoes` desta
+> planilha continuam privadas e são lidas apenas pelo Apps Script.
 
 ### Alternativa: o próprio script cria a planilha
 
