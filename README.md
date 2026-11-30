@@ -77,6 +77,21 @@ pública atual e o fallback local de 14 cursos.
 > Só a aba `Cursos` pode ser publicada. `Usuarios`, `Notas` e `Sessoes` contêm dados
 > pessoais e ficam privadas, lidas apenas pelo Apps Script.
 
+### Alternativa: o próprio script cria a planilha
+
+Se preferir não criar a planilha à mão, use um projeto Apps Script autônomo:
+
+1. Abra **script.google.com → Novo projeto** e cole todo o
+   `google_apps_script_setup_api_da_planilha_de_gest_o.js`.
+2. Rode a função `criarPlanilhaDoPortal` uma vez.
+3. Copie a URL exibida em **Execução → Registros**: a planilha já foi criada no seu Drive,
+   com todas as abas e o catálogo de cursos, e ficou vinculada ao script (a API a encontra
+   sozinha, via propriedades do script).
+4. Publique a API (**Implantar → Nova implantação → App da Web**) a partir desse mesmo projeto.
+
+Para ter o menu **Portal SENAI** dentro da planilha, cole o arquivo também em
+**Extensões → Apps Script** dela.
+
 A partir daí o selo do modal de login passa de *“Modo Demonstração — dados fictícios”*
 para *“Conectado ao Google Apps Script (LGPD)”*.
 

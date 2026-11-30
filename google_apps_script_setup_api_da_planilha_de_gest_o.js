@@ -4,10 +4,19 @@
  * Script de Criação Automática da Base (5 abas + sessões) + API Web App (LGPD)
  * ============================================================================
  *
- * COMO USAR:
+ * COMO USAR (planilha já criada):
  * 1. Crie uma Google Planilha em branco no seu Google Drive (deixe-a PRIVADA).
  * 2. Vá em: Extensões > Apps Script.
  * 3. Apague o código inicial, cole TODO este arquivo e salve (Ctrl + S).
+ *
+ * COMO USAR (sem criar planilha à mão):
+ * 1. Abra script.google.com > Novo projeto e cole TODO este arquivo.
+ * 2. Rode a função `criarPlanilhaDoPortal` e copie a URL exibida em Execução > Registros.
+ *    Ela cria a planilha no seu Drive, com todas as abas e o catálogo de cursos, e
+ *    guarda o vínculo nas propriedades do script (a API passa a encontrá-la sozinha).
+ * Para ter o menu "Portal SENAI" dentro da planilha, cole o arquivo também em
+ * Extensões > Apps Script da planilha criada.
+ *
  * 4. No topo do editor, selecione a função "setupPortalSENAI" e clique em "Executar".
  *    (Na primeira vez, clique em Revisar Permissões > Avançado > Acessar projeto).
  *    Pode executar quantas vezes precisar: em planilha que já tem dados, as abas
@@ -103,6 +112,32 @@ function catalogoCursosVitrineRows_() {
 /**
  * Adiciona um menu personalizado na Google Planilha ao abri-la
  */
+// ID opcional: use apenas se rodar o script fora da planilha (projeto autônomo sem
+// propriedades salvas). Criar a planilha com criarPlanilhaDoPortal() já preenche isso.
+const PORTAL_SPREADSHEET_ID = '';
+
+/**
+ * Resolve a planilha do portal em qualquer contexto:
+ * 1) planilha onde o script está vinculado (Extensões > Apps Script);
+ * 2) ID salvo nas propriedades pelo criarPlanilhaDoPortal();
+ * 3) constante PORTAL_SPREADSHEET_ID acima.
+ */
+function getPortalSpreadsheet_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+
+  const id = PORTAL_SPREADSHEET_ID ||
+    PropertiesService.getScriptProperties().getProperty('PORTAL_SPREADSHEET_ID');
+
+  if (!id) {
+    throw new Error(
+      'Nenhuma planilha vinculada. Rode criarPlanilhaDoPortal() ou cole este script ' +
+      'em Extensões > Apps Script dentro da planilha do portal.'
+    );
+  }
+  return SpreadsheetApp.openById(id);
+}
+
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Portal SENAI')
@@ -117,7 +152,7 @@ function onOpen() {
  * de exemplo entram apenas em abas novas ou totalmente vazias.
  */
 function setupPortalSENAI() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const prepared = [];
   const preserved = [];
 
@@ -295,8 +330,12 @@ function setupPortalSENAI() {
     }
   });
 
-  // Posiciona na aba Usuarios
-  ss.setActiveSheet(ss.getSheetByName('Usuarios'));
+  // Posiciona na aba Usuarios (ignorado quando a planilha não está aberta na tela)
+  try {
+    ss.setActiveSheet(ss.getSheetByName('Usuarios'));
+  } catch (e) {
+    // Execução em projeto autônomo: não há planilha aberta para ativar.
+  }
 
   const summary = [
     prepared.length ? 'Abas criadas/formatadas: ' + prepared.join(', ') : '',
@@ -320,19 +359,57 @@ function setupPortalSENAI() {
 }
 
 /**
+ * CRIA A PLANILHA DO PORTAL no seu Drive, sem precisar criar uma planilha em branco.
+ * Feita para rodar em projeto Apps Script AUTÔNOMO (script.google.com): cria a
+ * planilha, guarda o ID nas propriedades do script (a API passa a encontrá-la sozinha)
+ * e monta todas as abas com o catálogo de cursos.
+ * Rode uma vez e copie a URL exibida em Execução > Registros.
+ */
+function criarPlanilhaDoPortal() {
+  const ss = SpreadsheetApp.create('Portal dos Alunos — Gestão (Prof. Stepherson Fontoura)');
+
+  PropertiesService.getScriptProperties().setProperty('PORTAL_SPREADSHEET_ID', ss.getId());
+  PropertiesService.getScriptProperties().setProperty('PORTAL_SPREADSHEET_URL', ss.getUrl());
+
+  setupPortalSENAI();
+
+  const aviso =
+    'Planilha criada no seu Drive!\n\n' +
+    'URL: ' + ss.getUrl() + '\n\n' +
+    'Ela já está vinculada a este projeto de script: a API (doPost) encontra a planilha\n' +
+    'sem configuração extra. Agora publique em Implantar > Nova implantação > App da Web\n' +
+    '(Executar como: Eu / Quem pode acessar: Qualquer pessoa) e cole a URL /exec em\n' +
+    'APP_CONFIG.APPS_SCRIPT_URL no index.html.\n\n' +
+    'Para ter o menu "Portal SENAI" dentro da planilha, cole este mesmo arquivo em\n' +
+    'Extensões > Apps Script dela.\n\n' +
+    'Gere os dados de acesso reais na aba Usuarios (os de exemplo são fictícios).';
+
+  Logger.log(aviso);
+  console.log(aviso);
+  try {
+    SpreadsheetApp.getUi().alert(aviso);
+  } catch (e) {
+    // Projeto autônomo não tem interface: a URL fica no registro de execução.
+  }
+}
+
+/**
  * MENU 2: insere na aba `Cursos` os cursos do CATALOGO_CURSOS que ainda não
  * existem. É NÃO DESTRUTIVA: compara pelo ID e nunca altera nem apaga linhas
  * já cadastradas (inclusive as que o docente editou à mão).
  */
 function inserirCatalogoCursos() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const sheet = ss.getSheetByName('Cursos');
 
   if (!sheet) {
-    SpreadsheetApp.getUi().alert(
-      'A aba "Cursos" ainda não existe.\n\n' +
-      'Rode primeiro: Portal SENAI > 1. Criar / Atualizar Abas do Portal.'
-    );
+    const msg = 'A aba "Cursos" ainda não existe.\n\n' +
+      'Rode primeiro a função setupPortalSENAI (menu Portal SENAI > 1).';
+    try {
+      SpreadsheetApp.getUi().alert(msg);
+    } catch (e) {
+      Logger.log(msg);
+    }
     return;
   }
 
@@ -451,7 +528,7 @@ function handleLoginAction(payload) {
     });
   }
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const sheetUsers = ss.getSheetByName('Usuarios');
   if (!sheetUsers) {
     return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
@@ -569,7 +646,7 @@ function handleSaveGradeAction(payload) {
     return jsonResponse({ ok: false, error: 'Sem permissão para gravar nota de outro usuário.' });
   }
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const sheetNotas = ss.getSheetByName('Notas');
   if (!sheetNotas) {
     return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
@@ -615,7 +692,7 @@ function handleLogoutAction(payload) {
     return jsonResponse({ ok: true, loggedOut: false });
   }
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const sheet = ss.getSheetByName('Sessoes');
   if (!sheet || sheet.getLastRow() < 2) {
     return jsonResponse({ ok: true, loggedOut: false });
@@ -644,7 +721,7 @@ function handleLogoutAction(payload) {
  * e devolve o token em texto puro apenas para o navegador que fez o login.
  */
 function createSession_(email, role) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const sheet = ensureSessionSheet_(ss);
 
   purgeExpiredSessions_(sheet);
@@ -663,7 +740,7 @@ function validateSession_(token) {
   const cleanToken = String(token || '').trim();
   if (!cleanToken) return null;
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getPortalSpreadsheet_();
   const sheet = ss.getSheetByName('Sessoes');
   if (!sheet || sheet.getLastRow() < 2) return null;
 

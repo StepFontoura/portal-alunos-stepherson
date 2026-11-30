@@ -182,6 +182,12 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 > * **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a própria nota.
 > * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
 
+> **Criar a planilha sem digitar nada:** em um projeto **autônomo** (script.google.com),
+> rode `criarPlanilhaDoPortal()`. Ele cria a planilha no Drive, monta todas as abas com o
+> catálogo de cursos e grava o ID nas propriedades do script — `getPortalSpreadsheet_()`
+> passa a resolver a planilha em qualquer execução, inclusive na API publicada. A URL
+> aparece em **Execução → Registros**.
+
 4. Execute a função `setupPortalSENAI` (**Executar** no editor ou menu **Portal SENAI → 1. Criar / Atualizar Abas**).
    Ela é **não destrutiva**: cria apenas as abas que faltam, confere o cabeçalho das existentes
    e preserva todos os registros de uma planilha que já esteja em uso. Os dados de exemplo entram
