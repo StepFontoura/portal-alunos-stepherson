@@ -105,6 +105,60 @@
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
         }
 
+        /* Título Destaque de Seção (barra institucional âmbar → azul SENAI) */
+        .section-heading {
+            position: relative;
+            padding-left: 1.15rem;
+        }
+        .section-heading::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.15rem;
+            bottom: 0.35rem;
+            width: 4px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #F59E0B 0%, #004587 100%);
+        }
+
+        /* Carrossel paginado das vitrines */
+        .pager-btn {
+            min-width: 2rem;
+            height: 2rem;
+            padding: 0 0.55rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.6rem;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #475569;
+            transition: all 0.15s ease;
+        }
+        .pager-btn:hover:not(:disabled):not(.is-current) {
+            background: #004587;
+            border-color: #004587;
+            color: #FFFFFF;
+        }
+        .pager-btn.is-current {
+            background: #002F5F;
+            border-color: #002F5F;
+            color: #FFFFFF;
+            box-shadow: 0 4px 10px rgba(0, 47, 93, 0.25);
+        }
+        .pager-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .pager-ellipsis {
+            padding: 0 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94A3B8;
+        }
+
         /* Scrollbar institucional */
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #E2E8F0; }
@@ -241,6 +295,16 @@
                 </div>
             </div>
 
+            <!-- TÍTULO DESTAQUE: SEÇÃO 01 — VITRINE PÚBLICA DE CURSOS -->
+            <div class="section-heading border-t border-slate-200 pt-7 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded-md bg-senai-primary text-white font-display text-[11px] font-extrabold tracking-widest">01</span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-primary">Vitrine pública · Inscrições abertas</span>
+                </div>
+                <h2 class="font-display text-xl sm:text-3xl font-extrabold text-senai-graphite tracking-tight">Qualifique-se em um dos nossos cursos gratuitos</h2>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-3xl">Cursos gratuitos com certificado SENAI, a partir de 14 anos. Filtre por turno, confira as vagas livres e faça sua inscrição.</p>
+            </div>
+
             <!-- SEÇÃO EM DESTAQUE: OPORTUNIDADES DE QUALIFICAÇÃO (PORTAL DE CURSOS SENAI) -->
             <div id="sec-cursos-abertos" class="scroll-mt-24 rounded-3xl overflow-hidden shadow-xl border border-slate-200/90">
                 
@@ -269,12 +333,12 @@
                             <!-- Campo de Busca -->
                             <div class="relative flex-1">
                                 <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                <input type="text" id="portal-search-input" oninput="renderPortalCourses()" placeholder="Buscar curso (ex.: Excel, mecânica...)" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004587]/30 focus:border-[#004587]">
+                                <input type="text" id="portal-search-input" oninput="portalCoursesPage = 1; renderPortalCourses()" placeholder="Buscar curso (ex.: Excel, mecânica...)" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004587]/30 focus:border-[#004587]">
                             </div>
 
                             <!-- Dropdown de Ordenação -->
                             <div class="md:w-64 flex-shrink-0">
-                                <select id="portal-sort-select" onchange="renderPortalCourses()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004587]/30">
+                                <select id="portal-sort-select" onchange="portalCoursesPage = 1; renderPortalCourses()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004587]/30">
                                     <option value="data">Ordenar: data de início</option>
                                     <option value="vagas">Ordenar: mais vagas livres</option>
                                     <option value="carga">Ordenar: maior carga horária</option>
@@ -329,7 +393,9 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2.5">
                             <span id="portal-sync-status" class="text-xs text-slate-500 font-medium">Sincronizado</span>
-                            <button type="button" onclick="syncPortalCoursesFromSheet(true)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-[#004587] text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                            <!-- Sincronização manual: só para a secretaria/professor. O aluno recebe os dados
+                                 automaticamente ao abrir a página (ver DOMContentLoaded no fim do arquivo). -->
+                            <button type="button" id="portal-sync-btn" onclick="syncPortalCoursesFromSheet(true)" title="Atualização manual da planilha (secretaria / professor)" class="hidden px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-[#004587] text-xs font-bold shadow-sm transition-colors items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 Sincronizar Planilha
                             </button>
@@ -337,42 +403,57 @@
                     </div>
 
                     <!-- Grid Responsivo de 3 Colunas -->
-                    <div id="portal-courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div id="portal-courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 scroll-mt-28">
                         <!-- Cards renderizados dinamicamente via JS -->
                     </div>
+
+                    <!-- Controles do carrossel (6 cursos por página) -->
+                    <div id="portal-courses-pager" class="pt-1"></div>
                 </div>
             </div>
 
             <!-- SEÇÃO: CATÁLOGO COMPLETO DE CURSOS (ÁREA DE ESTUDOS) -->
             <div class="space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                    <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Grade Curricular & Salas de Aula</span>
-                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-senai-graphite">Catálogo de Salas Virtuais</h2>
-                        <p id="catalog-hint" class="text-xs sm:text-sm text-slate-500 mt-0.5">Visualize a ementa livremente ou faça login para acessar as aulas dos seus cursos matriculados.</p>
+                <!-- TÍTULO DESTAQUE: SEÇÃO 02 — SALAS DE AULA -->
+                <div class="section-heading border-t border-slate-200 pt-7 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="px-2 py-0.5 rounded-md bg-senai-primary text-white font-display text-[11px] font-extrabold tracking-widest">02</span>
+                        <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-primary">Grade curricular & Salas de aula</span>
                     </div>
+                    <h2 class="font-display text-xl sm:text-3xl font-extrabold text-senai-graphite tracking-tight">Catálogo de Salas Virtuais</h2>
+                    <p id="catalog-hint" class="text-xs sm:text-sm text-slate-500 max-w-3xl">Visualize a ementa livremente ou faça login para acessar as aulas dos seus cursos matriculados.</p>
                 </div>
 
-                <div id="all-courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div id="all-courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 scroll-mt-28">
                     <!-- Renderizado dinamicamente via JS -->
                 </div>
+
+                <!-- Controles do carrossel (4 salas por página) -->
+                <div id="all-courses-pager" class="pt-1"></div>
             </div>
 
             <!-- MINI-VITRINE DE FOTOS NA HOME ("Momentos em Sala de Aula") -->
-            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-senai-amberHover">Vivência Prática SENAI</span>
-                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-senai-graphite">Momentos em Sala de Aula</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Registros recentes compartilhados pelo Prof. Stepherson e pelos alunos das turmas</p>
+            <div class="space-y-5">
+                <!-- TÍTULO DESTAQUE: SEÇÃO 03 — REGISTROS DAS TURMAS -->
+                <div class="section-heading border-t border-slate-200 pt-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="px-2 py-0.5 rounded-md bg-senai-amber text-senai-graphite font-display text-[11px] font-extrabold tracking-widest">03</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-amberHover">Vivência prática SENAI</span>
+                        </div>
+                        <h2 class="font-display text-xl sm:text-3xl font-extrabold text-senai-graphite tracking-tight">Momentos em Sala de Aula</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-3xl">Registros recentes compartilhados pelo Prof. Stepherson e pelos alunos das turmas.</p>
                     </div>
-                    <button onclick="navigateTo('galeria')" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold transition-colors flex items-center gap-2">
+                    <button onclick="navigateTo('galeria')" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold transition-colors flex items-center gap-2 flex-shrink-0">
                         <span>Ver Galeria Completa →</span>
                     </button>
                 </div>
 
-                <div id="home-gallery-preview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    <!-- Últimas 3 fotos renderizadas via JS -->
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                    <div id="home-gallery-preview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 scroll-mt-28">
+                        <!-- Fotos recentes renderizadas via JS -->
+                    </div>
+                    <div id="home-gallery-pager" class="pt-1"></div>
                 </div>
             </div>
         </section>
@@ -385,10 +466,13 @@
                 
                 <!-- Cabeçalho da Galeria -->
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-                    <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Mural Público de Registros</span>
-                        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-graphite mt-0.5">Galeria de Fotos das Turmas</h1>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                    <div class="section-heading space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="px-2 py-0.5 rounded-md bg-senai-primary text-white font-display text-[11px] font-extrabold tracking-widest">03</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-primary">Mural público de registros</span>
+                        </div>
+                        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-graphite tracking-tight">Galeria de Fotos das Turmas</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-2xl">
                             Acompanhe projetos, práticas em laboratório e apresentações. Todas as fotos exibem automaticamente autor, data/hora, turma e curso.
                         </p>
                     </div>
@@ -402,10 +486,10 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 bg-senai-bg p-3.5 rounded-2xl border border-slate-200">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs font-bold text-slate-500 mr-1">Filtrar por Curso:</span>
-                        <select id="gallery-filter-course" onchange="renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                        <select id="gallery-filter-course" onchange="galleryPhotosPage = 1; renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
                             <option value="ALL">Todos os Cursos</option>
                         </select>
-                        <select id="gallery-filter-turma" onchange="renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                        <select id="gallery-filter-turma" onchange="galleryPhotosPage = 1; renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
                             <option value="ALL">Todas as Turmas</option>
                         </select>
                     </div>
@@ -413,9 +497,12 @@
                 </div>
 
                 <!-- Grade de Fotos -->
-                <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-28">
                     <!-- Renderizado via JS -->
                 </div>
+
+                <!-- Controles do carrossel (6 fotos por página) -->
+                <div id="gallery-pager" class="pt-1"></div>
             </div>
         </section>
 
@@ -1542,6 +1629,7 @@
             const cmsBtn = document.getElementById('nav-cms-btn');
             const mobCmsBtn = document.getElementById('mobile-cms-btn');
             const mobLogoutBtn = document.getElementById('mobile-logout-btn');
+            const portalSyncBtn = document.getElementById('portal-sync-btn');
             const lockIcon = document.getElementById('boletim-lock-icon');
             const boletimLabel = document.getElementById('nav-boletim-label');
 
@@ -1558,6 +1646,10 @@
 
                 cmsBtn.classList.toggle('hidden', !isProf);
                 mobCmsBtn.classList.toggle('hidden', !isProf);
+                if (portalSyncBtn) {
+                    portalSyncBtn.classList.toggle('hidden', !isProf);
+                    portalSyncBtn.classList.toggle('flex', isProf);
+                }
                 mobLogoutBtn.classList.remove('hidden');
                 lockIcon.classList.add('hidden');
                 boletimLabel.textContent = isProf ? 'Boletim da Turma' : 'Meu Boletim';
@@ -1578,6 +1670,10 @@
                 userBox.classList.remove('flex');
                 cmsBtn.classList.add('hidden');
                 mobCmsBtn.classList.add('hidden');
+                if (portalSyncBtn) {
+                    portalSyncBtn.classList.add('hidden');
+                    portalSyncBtn.classList.remove('flex');
+                }
                 mobLogoutBtn.classList.add('hidden');
                 lockIcon.classList.remove('hidden');
                 boletimLabel.textContent = 'Meu Boletim';
@@ -1617,6 +1713,13 @@
 
         let portalFilterTurno = 'todos';
         let portalOnlyWithVagas = false;
+
+        // Carrossel paginado das vitrines (cursos, salas e fotos)
+        const CAROUSEL_PAGE_SIZE = { cursos: 6, salas: 4, fotos: 6 };
+        let portalCoursesPage = 1;
+        let catalogCoursesPage = 1;
+        let homePhotosPage = 1;
+        let galleryPhotosPage = 1;
 
         function parseBrDateForSort(dateStr) {
             if (!dateStr || dateStr.toLowerCase().includes('definir')) return 9999999999999;
@@ -1694,6 +1797,7 @@
 
                 if (parsed.length > 0) {
                     portalCoursesData = parsed;
+                    portalCoursesPage = 1;
                     const nowStr = formatNowDateTime().replace(' ', ' às ');
                     if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
                     renderPortalCourses();
@@ -1731,6 +1835,67 @@
             renderPortalCourses();
         }
 
+        // --- Paginação estilo carrossel (‹ 1 2 3 ›) ---
+        function paginateList(list, page, pageSize) {
+            const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+            const safePage = Math.min(Math.max(1, page || 1), totalPages);
+            const start = (safePage - 1) * pageSize;
+            return {
+                items: list.slice(start, start + pageSize),
+                page: safePage,
+                totalPages: totalPages,
+                total: list.length
+            };
+        }
+
+        function pagerNumbersHtml(current, total, handler) {
+            const nums = [];
+            for (let i = 1; i <= total; i++) {
+                const visible = total <= 7 || i === 1 || i === total || Math.abs(i - current) <= 1;
+                if (visible) nums.push(i);
+                else if (nums[nums.length - 1] !== '…') nums.push('…');
+            }
+            return nums.map(n => n === '…'
+                ? '<span class="pager-ellipsis" aria-hidden="true">…</span>'
+                : `<button type="button" onclick="${handler}(${n})" class="pager-btn${n === current ? ' is-current' : ''}" aria-label="Página ${n}"${n === current ? ' aria-current="page"' : ''}>${n}</button>`
+            ).join('');
+        }
+
+        function buildPagerHtml(result, handler) {
+            if (result.totalPages <= 1) return '';
+            return `
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <button type="button" onclick="${handler}(${result.page - 1})" class="pager-btn" aria-label="Página anterior" ${result.page === 1 ? 'disabled' : ''}>‹</button>
+                    ${pagerNumbersHtml(result.page, result.totalPages, handler)}
+                    <button type="button" onclick="${handler}(${result.page + 1})" class="pager-btn" aria-label="Página seguinte" ${result.page === result.totalPages ? 'disabled' : ''}>›</button>
+                </div>
+            `;
+        }
+
+        function goToPortalCoursesPage(page) {
+            portalCoursesPage = page;
+            renderPortalCourses();
+            document.getElementById('portal-courses-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function goToCatalogPage(page) {
+            catalogCoursesPage = page;
+            renderHomeShowcase();
+            document.getElementById('all-courses-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function goToHomePhotosPage(page) {
+            homePhotosPage = page;
+            renderHomeShowcase();
+            document.getElementById('home-gallery-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function goToGalleryPage(page) {
+            galleryPhotosPage = page;
+            renderGallery();
+            document.getElementById('gallery-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
         function renderPortalCourses() {
             const search = (document.getElementById('portal-search-input')?.value || '').trim().toLowerCase();
             const sortBy = document.getElementById('portal-sort-select')?.value || 'data';
@@ -1765,13 +1930,18 @@
 
             const grid = document.getElementById('portal-courses-grid');
             if (!grid) return;
+            const pagerEl = document.getElementById('portal-courses-pager');
 
             if (!list.length) {
                 grid.innerHTML = '<div class="col-span-full py-12 text-center bg-white rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-500">Nenhum curso encontrado com os filtros selecionados.</div>';
+                if (pagerEl) pagerEl.innerHTML = '';
                 return;
             }
 
-            grid.innerHTML = list.map(c => {
+            const pageData = paginateList(list, portalCoursesPage, CAROUSEL_PAGE_SIZE.cursos);
+            portalCoursesPage = pageData.page;
+
+            grid.innerHTML = pageData.items.map(c => {
                 const restantes = Math.max(0, c.vagas - c.preenchidas);
                 const esgotado = restantes === 0;
                 const pct = c.vagas > 0 ? Math.min(100, Math.round((c.preenchidas / c.vagas) * 100)) : 100;
@@ -1841,14 +2011,19 @@
                     </article>
                 `;
             }).join('');
+
+            if (pagerEl) pagerEl.innerHTML = buildPagerHtml(pageData, 'goToPortalCoursesPage');
         }
 
         function renderHomeShowcase() {
             const coursesArr = Object.values(db.courses);
             renderPortalCourses();
 
+            const catalogPageData = paginateList(coursesArr, catalogCoursesPage, CAROUSEL_PAGE_SIZE.salas);
+            catalogCoursesPage = catalogPageData.page;
+
             const userGrades = currentUser ? (db.grades[currentUser.email] || []) : [];
-            document.getElementById('all-courses-grid').innerHTML = coursesArr.map(c => {
+            document.getElementById('all-courses-grid').innerHTML = catalogPageData.items.map(c => {
                 const isProf = currentUser?.role === 'professor';
                 const isEnrolled = isProf || (currentUser?.courses || []).includes(c.id);
                 const doneCount = userGrades.filter(g => g.courseId === c.id).length;
@@ -1905,8 +2080,16 @@
                 `;
             }).join('');
 
-            const latest3 = db.photos.slice(0, 3);
-            document.getElementById('home-gallery-preview').innerHTML = latest3.map(p => renderPhotoCardHtml(p, false)).join('');
+            const catalogPager = document.getElementById('all-courses-pager');
+            if (catalogPager) catalogPager.innerHTML = buildPagerHtml(catalogPageData, 'goToCatalogPage');
+
+            const latestPhotos = db.photos.slice(0, 12);
+            const homePageData = paginateList(latestPhotos, homePhotosPage, CAROUSEL_PAGE_SIZE.fotos);
+            homePhotosPage = homePageData.page;
+            document.getElementById('home-gallery-preview').innerHTML = homePageData.items.map(p => renderPhotoCardHtml(p, false)).join('');
+
+            const homePager = document.getElementById('home-gallery-pager');
+            if (homePager) homePager.innerHTML = buildPagerHtml(homePageData, 'goToHomePhotosPage');
         }
 
         function tryEnterCourse(courseId) {
@@ -2037,9 +2220,16 @@
             );
 
             document.getElementById('gallery-count-label').textContent = `${filtered.length} ${filtered.length === 1 ? 'foto exibida' : 'fotos exibidas'}`;
-            document.getElementById('gallery-grid').innerHTML = filtered.length
-                ? filtered.map(p => renderPhotoCardHtml(p, true)).join('')
+
+            const pageData = paginateList(filtered, galleryPhotosPage, CAROUSEL_PAGE_SIZE.fotos);
+            galleryPhotosPage = pageData.page;
+
+            document.getElementById('gallery-grid').innerHTML = pageData.items.length
+                ? pageData.items.map(p => renderPhotoCardHtml(p, true)).join('')
                 : '<div class="col-span-full py-10 text-center text-xs text-slate-400">Nenhuma foto encontrada para este filtro.</div>';
+
+            const galleryPager = document.getElementById('gallery-pager');
+            if (galleryPager) galleryPager.innerHTML = buildPagerHtml(pageData, 'goToGalleryPage');
         }
 
         function handleSharePhotoClick() {
