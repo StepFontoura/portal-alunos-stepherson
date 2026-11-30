@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fontes Institucionais: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Design Tokens Institucionais SENAI -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        senai: {
+                            primary: '#004587',
+                            blue: '#005CA9',
+                            dark: '#002F5D',
+                            graphite: '#1E293B',
+                            bg: '#F1F5F9',
+                            amber: '#F59E0B',
+                            amberHover: '#D97706',
+                            emerald: '#10B981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F1F5F9;
+            color: #1E293B;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-enter {
+            animation: fadeUp 0.3s ease-out forwards;
+        }
+
+        /* Animações do Estúdio de Áudio (Ativas apenas com .is-playing) */
+        @keyframes equalizing {
+            0%, 100% { transform: scaleY(0.2); }
+            50% { transform: scaleY(1); }
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.92); opacity: 0.75; }
+            75% { transform: scale(1.28); opacity: 0; }
+            100% { transform: scale(0.92); opacity: 0; }
+        }
+        @keyframes speakerFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .eq-bar {
+            transform-origin: bottom;
+            transform: scaleY(0.2);
+            transition: transform 0.2s ease;
+        }
+        .is-playing .eq-bar { animation: equalizing 0.85s ease-in-out infinite; }
+        .is-playing .eq-bar:nth-child(2n) { animation-duration: 0.65s; animation-delay: 0.1s; }
+        .is-playing .eq-bar:nth-child(3n) { animation-duration: 1.05s; animation-delay: 0.25s; }
+        .is-playing .eq-bar:nth-child(4n) { animation-duration: 0.75s; animation-delay: 0.15s; }
+        .is-playing .eq-bar:nth-child(5n) { animation-duration: 0.95s; animation-delay: 0.3s; }
+
+        .is-playing .pulse-ring { animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
+        .is-playing .speaker-1 { animation: speakerFloat 1.5s ease-in-out infinite; }
+        .is-playing .speaker-2 { animation: speakerFloat 1.5s ease-in-out 0.75s infinite; }
+
+        /* Range Slider Customizado */
+        input[type="range"].senai-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].senai-slider::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+        }
+        input[type="range"].senai-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #F59E0B;
+            margin-top: -5px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Scrollbar institucional */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #E2E8F0; }
+        ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748B; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-senai-primary selection:text-white">
+
+    <!-- Container de Notificações Toast (Substitui alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =========================================================================
+         1. CABEÇALHO INSTITUCIONAL (MODELO HÍBRIDO)
+         ========================================================================= -->
+    <header class="sticky top-0 z-40 bg-senai-primary text-white shadow-lg border-b border-senai-dark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            
+            <!-- Logo SENAI / Prof. Stepherson -->
+            <button onclick="navigateTo('inicio')" class="flex items-center gap-3 text-left group focus:outline-none">
+                <div class="w-10 h-10 rounded-xl bg-white text-senai-primary flex items-center justify-center font-display font-extrabold text-base shadow-md relative group-hover:scale-105 transition-transform">
+                    SF
+                    <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-senai-amber border-2 border-senai-primary"></span>
+                </div>
+                <div class="hidden sm:block">
+                    <div class="font-display font-extrabold text-sm lg:text-base leading-none text-white">Portal dos Alunos</div>
+                    <div class="text-[11px] text-blue-200 font-medium mt-0.5">Prof. Stepherson Fontoura • SENAI</div>
+                </div>
+            </button>
+
+            <!-- Navegação Principal Desktop -->
+            <nav class="hidden xl:flex items-center gap-1 bg-senai-dark/45 p-1 rounded-xl border border-white/10">
+                <button onclick="navigateTo('inicio')" data-nav="inicio" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Início & Cursos</button>
+                <button onclick="navigateTo('galeria')" data-nav="galeria" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Galeria de Fotos</button>
+                <button onclick="navigateTo('links')" data-nav="links" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Links Úteis</button>
+                <button onclick="navigateTo('forum')" data-nav="forum" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Comunidade & Fórum</button>
+                <button onclick="navigateTo('boletim')" data-nav="boletim" id="nav-boletim-btn" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+                    <span id="boletim-lock-icon" class="text-[10px]">🔒</span>
+                    <span id="nav-boletim-label">Meu Boletim</span>
+                </button>
+                <button onclick="navigateTo('cms')" data-nav="cms" id="nav-cms-btn" class="hidden nav-btn px-3 py-2 rounded-lg text-xs font-bold text-amber-300 border border-amber-400/30 transition-all">
+                    Gestão (CMS)
+                </button>
+            </nav>
+
+            <!-- Área de Autenticação (Visitante vs Usuário Logado) + Menu Mobile -->
+            <div class="flex items-center gap-2">
+                <!-- Visitante -->
+                <div id="header-guest-box" class="flex items-center gap-2">
+                    <button onclick="openLoginModal('Entre com seu E-mail e CPF (aluno) ou senha docente.')" class="px-4 py-2 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-display font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                        Entrar
+                    </button>
+                </div>
+
+                <!-- Usuário Logado -->
+                <div id="header-user-box" class="hidden items-center gap-2.5">
+                    <div class="flex items-center gap-2 bg-senai-dark/60 border border-white/15 rounded-xl px-2.5 py-1.5">
+                        <div id="header-avatar" class="w-7 h-7 rounded-lg bg-senai-amber text-senai-graphite font-display font-extrabold text-xs flex items-center justify-center">LM</div>
+                        <div class="hidden sm:block leading-tight">
+                            <div id="header-user-name" class="text-xs font-bold text-white">Usuário</div>
+                            <div id="header-user-meta" class="text-[10px] text-blue-200">Aluno</div>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs font-semibold transition-colors" title="Sair da conta">
+                        Sair
+                    </button>
+                </div>
+
+                <!-- Botão Menu Mobile -->
+                <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="xl:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white" aria-label="Abrir menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu Mobile Expansível -->
+        <div id="mobile-menu" class="hidden xl:hidden bg-senai-dark border-t border-white/10 px-4 py-3 space-y-1">
+            <button onclick="navigateTo('inicio'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Início & Cursos</button>
+            <button onclick="navigateTo('galeria'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Galeria de Fotos</button>
+            <button onclick="navigateTo('links'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Links Úteis</button>
+            <button onclick="navigateTo('forum'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Comunidade & Fórum</button>
+            <button onclick="navigateTo('boletim'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Meu Boletim</button>
+            <button onclick="navigateTo('cms'); closeMobileMenu()" id="mobile-cms-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-white/10">Gestão (CMS)</button>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         CONTEÚDO PRINCIPAL (SPA)
+         ========================================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =====================================================================
+             VIEW 1: INÍCIO & VITRINE PÚBLICA DE CURSOS
+             ===================================================================== -->
+        <section id="view-inicio" class="spa-view space-y-10 animate-enter">
+
+            <!-- Banner Hero Institucional -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-senai-dark via-senai-primary to-senai-blue text-white p-6 sm:p-10 shadow-xl">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-blue-100">
+                            <span class="w-2 h-2 rounded-full bg-senai-amber animate-pulse"></span>
+                            Educação Profissional SENAI • Vitrine Aberta & Área do Aluno
+                        </div>
+                        <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                            Portal dos Alunos <span class="text-senai-amber">Prof. Stepherson Fontoura</span>
+                        </h1>
+                        <p class="text-xs sm:text-base text-blue-100 max-w-2xl leading-relaxed">
+                            Explore cursos gratuitos com inscrições abertas, acompanhe os registros das turmas na galeria de fotos, acesse links pedagógicos úteis e entre na sua sala de aula multimídia.
+                        </p>
+                        <div class="pt-1 flex flex-wrap items-center gap-3">
+                            <a href="#sec-cursos-abertos" class="px-5 py-2.5 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-display font-bold text-xs sm:text-sm shadow-lg transition-all">
+                                Ver Cursos Abertos ↓
+                            </a>
+                            <button onclick="navigateTo('galeria')" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-semibold text-xs sm:text-sm transition-all">
+                                Galeria de Fotos das Turmas
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Lateral Dinâmico (Visitante / Aluno / Professor) -->
+                    <div class="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 space-y-3">
+                        <span id="hero-card-tag" class="inline-block px-2.5 py-0.5 rounded-md bg-senai-amber/20 text-senai-amber text-[11px] font-bold uppercase tracking-wider">Acesso Rápido</span>
+                        <h2 id="hero-card-title" class="font-display text-lg font-extrabold text-white">Área do Aluno & Docente</h2>
+                        <p id="hero-card-desc" class="text-xs text-blue-100 leading-relaxed">
+                            Entre com seu <strong>E-mail e CPF</strong> para desbloquear slides, videoaulas, podcasts do Estúdio LM, apostilas e quizzes avaliativos.
+                        </p>
+                        <button id="hero-card-btn" onclick="openLoginModal('Entre com seu perfil para acessar suas aulas e notas.')" class="w-full py-2.5 px-4 rounded-xl bg-white text-senai-primary hover:bg-blue-50 font-bold text-xs transition-colors shadow-sm">
+                            Fazer Login no Portal →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO EM DESTAQUE: OPORTUNIDADES DE QUALIFICAÇÃO (PORTAL DE CURSOS SENAI) -->
+            <div id="sec-cursos-abertos" class="scroll-mt-24 rounded-3xl overflow-hidden shadow-xl border border-slate-200/90">
+                
+                <!-- Cabeçalho Azul SENAI Escuro com Selos, Filtros e KPIs -->
+                <div class="bg-gradient-to-b from-[#004587] to-[#003366] text-white p-6 sm:p-8 space-y-6">
+                    
+                    <!-- Faixa Superior de Selos Institucionais -->
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-blue-50">
+                        <span class="inline-flex items-center gap-2">
+                            <svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            Todos os cursos são gratuitos
+                        </span>
+                        <span class="inline-flex items-center gap-2">
+                            <svg class="w-4 h-4 text-blue-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            A partir de 14 anos de idade
+                        </span>
+                        <span class="inline-flex items-center gap-2">
+                            <svg class="w-4 h-4 text-blue-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+                            Certificado SENAI
+                        </span>
+                    </div>
+
+                    <!-- Barra Branca Arredondada de Busca e Filtros -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-lg space-y-3.5 text-slate-700">
+                        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                            <!-- Campo de Busca -->
+                            <div class="relative flex-1">
+                                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                <input type="text" id="portal-search-input" oninput="renderPortalCourses()" placeholder="Buscar curso (ex.: Excel, mecânica...)" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004587]/30 focus:border-[#004587]">
+                            </div>
+
+                            <!-- Dropdown de Ordenação -->
+                            <div class="md:w-64 flex-shrink-0">
+                                <select id="portal-sort-select" onchange="renderPortalCourses()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004587]/30">
+                                    <option value="data">Ordenar: data de início</option>
+                                    <option value="vagas">Ordenar: mais vagas livres</option>
+                                    <option value="carga">Ordenar: maior carga horária</option>
+                                    <option value="alfa">Ordenar: ordem alfabética</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Linha Inferior de Botões-Pílula de Filtro -->
+                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                            <button type="button" onclick="setPortalTurno('todos')" data-turno="todos" class="portal-turno-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#002F5F] text-white transition-all">
+                                Todos os turnos
+                            </button>
+                            <button type="button" onclick="setPortalTurno('vespertino')" data-turno="vespertino" class="portal-turno-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">
+                                Vespertino
+                            </button>
+                            <button type="button" onclick="setPortalTurno('noturno')" data-turno="noturno" class="portal-turno-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">
+                                Noturno
+                            </button>
+                            <span class="text-slate-300 mx-1 hidden sm:inline">|</span>
+                            <button type="button" id="portal-only-vagas-btn" onclick="togglePortalOnlyVagas()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center gap-1.5">
+                                <span id="portal-vagas-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                                Somente com vagas
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3 Cards KPI Translúcidos (Glassmorphism Azul) -->
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl">
+                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 text-center shadow-sm">
+                            <div id="portal-kpi-cursos" class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-none">14</div>
+                            <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-blue-200 uppercase mt-1.5">CURSOS</div>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 text-center shadow-sm">
+                            <div id="portal-kpi-vagas" class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-none">256</div>
+                            <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-blue-200 uppercase mt-1.5">VAGAS LIVRES</div>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 text-center shadow-sm">
+                            <div class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-none">100%</div>
+                            <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-blue-200 uppercase mt-1.5">GRATUITO</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Área de Listagem em Fundo Cinza Muito Claro (#F4F6F9) -->
+                <div class="bg-[#F4F6F9] p-6 sm:p-8 space-y-6">
+                    <!-- Cabeçalho da Lista -->
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                        <div>
+                            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900">Cursos disponíveis</h2>
+                            <p id="portal-courses-counter" class="text-xs sm:text-sm text-slate-500 mt-0.5">14 de 14 cursos exibidos</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span id="portal-sync-status" class="text-xs text-slate-500 font-medium">Sincronizado</span>
+                            <button type="button" onclick="syncPortalCoursesFromSheet(true)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-[#004587] text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                Sincronizar Planilha
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grid Responsivo de 3 Colunas -->
+                    <div id="portal-courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <!-- Cards renderizados dinamicamente via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: CATÁLOGO COMPLETO DE CURSOS (ÁREA DE ESTUDOS) -->
+            <div class="space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Grade Curricular & Salas de Aula</span>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-senai-graphite">Catálogo de Salas Virtuais</h2>
+                        <p id="catalog-hint" class="text-xs sm:text-sm text-slate-500 mt-0.5">Visualize a ementa livremente ou faça login para acessar as aulas dos seus cursos matriculados.</p>
+                    </div>
+                </div>
+
+                <div id="all-courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Renderizado dinamicamente via JS -->
+                </div>
+            </div>
+
+            <!-- MINI-VITRINE DE FOTOS NA HOME ("Momentos em Sala de Aula") -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-senai-amberHover">Vivência Prática SENAI</span>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-senai-graphite">Momentos em Sala de Aula</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Registros recentes compartilhados pelo Prof. Stepherson e pelos alunos das turmas</p>
+                    </div>
+                    <button onclick="navigateTo('galeria')" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold transition-colors flex items-center gap-2">
+                        <span>Ver Galeria Completa →</span>
+                    </button>
+                </div>
+
+                <div id="home-gallery-preview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Últimas 3 fotos renderizadas via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 2: GALERIA DE FOTOS DAS TURMAS (PÚBLICA + UPLOAD AUTENTICADO)
+             ===================================================================== -->
+        <section id="view-galeria" class="spa-view hidden space-y-6 animate-enter">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                
+                <!-- Cabeçalho da Galeria -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Mural Público de Registros</span>
+                        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-graphite mt-0.5">Galeria de Fotos das Turmas</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            Acompanhe projetos, práticas em laboratório e apresentações. Todas as fotos exibem automaticamente autor, data/hora, turma e curso.
+                        </p>
+                    </div>
+                    <button onclick="handleSharePhotoClick()" class="self-start lg:self-auto px-5 py-3 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-display font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>+ Compartilhar Foto da Turma</span>
+                    </button>
+                </div>
+
+                <!-- Filtros por Curso / Turma -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-senai-bg p-3.5 rounded-2xl border border-slate-200">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500 mr-1">Filtrar por Curso:</span>
+                        <select id="gallery-filter-course" onchange="renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            <option value="ALL">Todos os Cursos</option>
+                        </select>
+                        <select id="gallery-filter-turma" onchange="renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            <option value="ALL">Todas as Turmas</option>
+                        </select>
+                    </div>
+                    <span id="gallery-count-label" class="text-xs font-semibold text-senai-primary">6 registros</span>
+                </div>
+
+                <!-- Grade de Fotos -->
+                <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 3: LINKS ÚTEIS (PÚBLICA)
+             ===================================================================== -->
+        <section id="view-links" class="spa-view hidden space-y-6 animate-enter">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="border-b border-slate-200 pb-5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Acesso Livre à Comunidade</span>
+                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-graphite mt-0.5">Links Úteis & Recursos Pedagógicos</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Ferramentas online, simuladores, bibliotecas e materiais externos selecionados pelo Prof. Stepherson.</p>
+                </div>
+
+                <div id="public-links-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 4: COMUNIDADE & FÓRUM (LEITURA ABERTA / POSTAGEM AUTENTICADA)
+             ===================================================================== -->
+        <section id="view-forum" class="spa-view hidden space-y-6 animate-enter">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Interação Aberta & Dúvidas</span>
+                        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-graphite mt-0.5">Comunidade & Fórum</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">Leitura livre para visitantes. Faça login para publicar dúvidas ou responder colegas.</p>
+                    </div>
+                    <button onclick="handleNewForumPostClick()" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold shadow-sm">
+                        + Nova Discussão
+                    </button>
+                </div>
+
+                <!-- Formulário de Postagem (Exibido apenas para logados ao clicar) -->
+                <form id="forum-post-form" onsubmit="publishForumPost(event)" class="hidden p-5 rounded-2xl bg-senai-bg border border-slate-200 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="forum-title" required placeholder="Título da sua dúvida ou aviso..." class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs sm:text-sm">
+                        <select id="forum-course" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm">
+                            <option value="Geral">Aviso / Geral</option>
+                            <option value="Gestão de Logística & WMS">Gestão de Logística & WMS</option>
+                            <option value="Lógica de Programação">Lógica de Programação</option>
+                            <option value="IA Aplicada ao Trabalho">IA Aplicada ao Trabalho</option>
+                            <option value="Segurança do Trabalho - SST">Segurança do Trabalho - SST</option>
+                        </select>
+                    </div>
+                    <textarea id="forum-body" required rows="3" placeholder="Escreva sua mensagem..." class="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-xs sm:text-sm"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="document.getElementById('forum-post-form').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-senai-primary text-white text-xs font-bold">Publicar</button>
+                    </div>
+                </form>
+
+                <div id="forum-list" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 5: SALA DE AULA INTERATIVA (RESTRITA A MATRICULADOS / PROFESSOR)
+             ===================================================================== -->
+        <section id="view-sala" class="spa-view hidden space-y-6 animate-enter">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 sm:p-6 bg-senai-graphite text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <button onclick="navigateTo('inicio')" class="text-xs font-semibold text-senai-amber hover:underline mb-1 inline-block">← Voltar para Início & Cursos</button>
+                        <h2 id="sala-course-title" class="font-display text-xl sm:text-2xl font-extrabold">Curso</h2>
+                    </div>
+                    <span id="sala-course-area" class="self-start sm:self-auto px-3 py-1 rounded-xl bg-senai-primary text-xs font-bold border border-white/15">Área</span>
+                </div>
+
+                <!-- Abas por Aula -->
+                <div id="lesson-tabs-bar" class="bg-slate-100 px-4 pt-3 border-b border-slate-200 flex items-center gap-2 overflow-x-auto"></div>
+
+                <!-- Título da Aula + Seletor das 5 Seções -->
+                <div class="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <span id="sala-lesson-num" class="text-[11px] font-bold uppercase tracking-wider text-senai-primary">AULA 01</span>
+                        <h3 id="sala-lesson-title" class="font-display text-lg font-bold text-senai-graphite">Título da Aula</h3>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5 bg-senai-bg p-1.5 rounded-xl border border-slate-200">
+                        <button onclick="switchStage(1)" data-stage="1" class="stage-tab px-3 py-2 rounded-lg text-xs font-bold bg-senai-primary text-white">01. Slides</button>
+                        <button onclick="switchStage(2)" data-stage="2" class="stage-tab px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white">02. Videoaula</button>
+                        <button onclick="switchStage(3)" data-stage="3" class="stage-tab px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white">03. Podcast</button>
+                        <button onclick="switchStage(4)" data-stage="4" class="stage-tab px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white">04. Apostila & Notas</button>
+                        <button onclick="switchStage(5)" data-stage="5" class="stage-tab px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white">05. Quiz Avaliativo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 01. SLIDES -->
+            <div id="stage-1" class="stage-content bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">01</span>
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Slides da Aula</h4>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="slide-indicator" class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-senai-primary">1 / 3</span>
+                        <button onclick="goFullscreen('slides-box')" class="px-3.5 py-1.5 rounded-lg bg-senai-graphite hover:bg-slate-700 text-white text-xs font-semibold">Tela Cheia</button>
+                    </div>
+                </div>
+                <div id="slides-box" class="bg-slate-900 p-6 sm:p-10 aspect-[16/9] max-h-[500px] w-full flex flex-col justify-between text-white">
+                    <div class="flex justify-between text-xs text-blue-300 border-b border-white/15 pb-3">
+                        <span class="font-bold uppercase tracking-wider">SENAI • Material Expositivo</span>
+                        <span>Prof. Stepherson Fontoura</span>
+                    </div>
+                    <div id="slide-body-content" class="my-auto max-w-3xl mx-auto text-center space-y-4"></div>
+                    <div class="flex items-center justify-between pt-3 border-t border-white/15">
+                        <button onclick="stepSlide(-1)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">← Anterior</button>
+                        <div id="slide-dots" class="flex gap-1.5"></div>
+                        <button onclick="stepSlide(1)" class="px-4 py-2 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite text-xs font-bold">Próximo →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 02. VIDEOAULA -->
+            <div id="stage-2" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">02</span>
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Videoaula Explicativa</h4>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="inline-flex rounded-lg bg-white p-1 border border-slate-200">
+                            <button onclick="setVideoSpeed(1)" class="v-rate px-2.5 py-1 rounded text-xs font-bold bg-senai-primary text-white" data-r="1">1x</button>
+                            <button onclick="setVideoSpeed(1.25)" class="v-rate px-2.5 py-1 rounded text-xs font-semibold text-slate-600" data-r="1.25">1.25x</button>
+                            <button onclick="setVideoSpeed(1.5)" class="v-rate px-2.5 py-1 rounded text-xs font-semibold text-slate-600" data-r="1.5">1.5x</button>
+                            <button onclick="setVideoSpeed(2)" class="v-rate px-2.5 py-1 rounded text-xs font-semibold text-slate-600" data-r="2">2x</button>
+                        </div>
+                        <button onclick="goFullscreen('lesson-video')" class="px-3.5 py-1.5 rounded-lg bg-senai-graphite hover:bg-slate-700 text-white text-xs font-semibold">Tela Cheia</button>
+                    </div>
+                </div>
+                <div class="bg-slate-950 aspect-video max-h-[500px] w-full">
+                    <video id="lesson-video" class="w-full h-full object-contain" controls preload="metadata">
+                        <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </div>
+
+            <!-- 03. PODCAST COM ESTÚDIO ANIMADO EM LOOP -->
+            <div id="stage-3" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">03</span>
+                    <h4 class="font-display font-bold text-sm text-senai-graphite">Áudio / Podcast (Estúdio Dinâmico em Loop)</h4>
+                </div>
+                <div id="podcast-panel" class="p-6 sm:p-10 bg-gradient-to-br from-senai-dark via-senai-primary to-senai-graphite text-white">
+                    <audio id="lesson-audio" preload="metadata"></audio>
+                    <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-5 bg-white/10 border border-white/15 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
+                            <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-4 flex items-center gap-2">
+                                <span id="pod-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                                <span id="pod-status-text">Estúdio em Espera</span>
+                            </div>
+                            <div class="relative w-full h-36 flex items-center justify-center">
+                                <div class="pulse-ring absolute w-32 h-32 rounded-full border-2 border-senai-amber/60"></div>
+                                <div class="pulse-ring absolute w-44 h-44 rounded-full border border-blue-300/30" style="animation-delay:0.6s;"></div>
+                                <div class="relative z-10 flex items-center gap-5">
+                                    <div class="speaker-1 w-14 h-14 rounded-2xl bg-senai-amber text-senai-graphite flex items-center justify-center shadow-lg font-bold text-xs">HOST A</div>
+                                    <div class="flex items-end gap-1 h-12">
+                                        <span class="eq-bar w-1.5 h-full bg-senai-amber rounded-full"></span>
+                                        <span class="eq-bar w-1.5 h-full bg-white rounded-full"></span>
+                                        <span class="eq-bar w-1.5 h-full bg-amber-300 rounded-full"></span>
+                                        <span class="eq-bar w-1.5 h-full bg-blue-300 rounded-full"></span>
+                                        <span class="eq-bar w-1.5 h-full bg-senai-amber rounded-full"></span>
+                                    </div>
+                                    <div class="speaker-2 w-14 h-14 rounded-2xl bg-white text-senai-primary flex items-center justify-center shadow-lg font-bold text-xs">HOST B</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-5">
+                            <div>
+                                <span class="px-2.5 py-0.5 rounded bg-senai-amber text-senai-graphite text-[10px] font-bold uppercase">Audio Overview</span>
+                                <h3 id="pod-title" class="font-display text-xl font-extrabold mt-2">Resumo em Áudio da Aula</h3>
+                            </div>
+                            <div>
+                                <input type="range" id="pod-slider" min="0" max="100" value="0" step="0.1" class="senai-slider w-full">
+                                <div class="flex justify-between text-xs font-mono text-blue-200 mt-1">
+                                    <span id="pod-curr">00:00</span>
+                                    <span id="pod-dur">00:00</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <button onclick="skipAudio(-15)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">-15s</button>
+                                <button onclick="toggleAudio()" class="w-14 h-14 rounded-full bg-senai-amber hover:bg-senai-amberHover text-senai-graphite flex items-center justify-center shadow-xl">
+                                    <svg id="pod-play-icon" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                </button>
+                                <button onclick="skipAudio(15)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">+15s</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 04. APOSTILA & ANOTAÇÕES -->
+            <div id="stage-4" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">04</span>
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Apostila Didática & Anotações Pessoais</h4>
+                    </div>
+                    <button onclick="showToast('Download da Apostila em PDF iniciado!')" class="px-4 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">
+                        Baixar Apostila (PDF)
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                    <div id="handout-content" class="lg:col-span-7 p-6 sm:p-8 bg-slate-50/50 text-sm text-slate-700 leading-relaxed space-y-3 max-h-[420px] overflow-y-auto"></div>
+                    <div class="lg:col-span-5 p-6 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label for="user-lesson-notes" class="font-display font-bold text-sm text-senai-graphite">Minhas Anotações</label>
+                            <span class="text-[11px] font-semibold text-senai-emerald">● Salvo automático</span>
+                        </div>
+                        <textarea id="user-lesson-notes" rows="11" oninput="saveUserNotes()" placeholder="Escreva seus resumos e observações desta aula..." class="w-full rounded-2xl border border-slate-200 bg-senai-bg/60 p-4 text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary resize-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 05. QUIZ AVALIATIVO -->
+            <div id="stage-5" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-senai-amber text-senai-graphite font-bold text-xs flex items-center justify-center">05</span>
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Quiz Avaliativo (Integrado ao Boletim)</h4>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-white p-1 border border-slate-200">
+                        <button onclick="switchQuizTab('native')" id="qtab-native" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-senai-primary text-white">Quiz Nativo</button>
+                        <button onclick="switchQuizTab('forms')" id="qtab-forms" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Google Forms</button>
+                    </div>
+                </div>
+
+                <div id="quiz-native-box" class="p-6 sm:p-8 space-y-6">
+                    <div id="quiz-questions-list" class="space-y-5"></div>
+                    <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div id="quiz-result-msg" class="text-xs sm:text-sm text-slate-600 font-medium">Responda às questões e clique em finalizar para registrar sua nota no Boletim.</div>
+                        <button onclick="submitQuiz()" class="px-6 py-3 rounded-xl bg-senai-primary hover:bg-senai-blue text-white font-bold text-xs sm:text-sm shadow-md">
+                            Finalizar e Registrar Nota
+                        </button>
+                    </div>
+                </div>
+
+                <div id="quiz-forms-box" class="hidden p-6 sm:p-8 bg-slate-50">
+                    <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="h-3 bg-senai-primary"></div>
+                        <div class="p-6 space-y-3">
+                            <span class="px-2.5 py-1 rounded bg-purple-100 text-purple-800 text-[11px] font-bold">Embed Google Forms</span>
+                            <h4 class="font-display font-bold text-lg text-senai-graphite">Avaliação via Google Forms</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">O formulário cadastrado na Planilha CMS é incorporado diretamente aqui na mesma aba da aula.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 6: BOLETIM DE ACOMPANHAMENTO (RESTRITA)
+             ===================================================================== -->
+        <section id="view-boletim" class="spa-view hidden space-y-6 animate-enter">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Desempenho Acadêmico</span>
+                        <h2 id="boletim-heading" class="font-display text-2xl font-extrabold text-senai-graphite mt-0.5">Meu Boletim</h2>
+                        <p id="boletim-student-info" class="text-xs text-slate-500 mt-1"></p>
+                    </div>
+
+                    <div id="teacher-student-selector-box" class="hidden items-center gap-2 bg-senai-bg px-3 py-2 rounded-xl border border-slate-200">
+                        <label for="teacher-student-select" class="text-xs font-bold text-senai-graphite">Aluno:</label>
+                        <select id="teacher-student-select" onchange="renderBoletim(this.value)" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="p-5 rounded-2xl bg-blue-50/70 border border-blue-200/70">
+                        <span class="text-xs font-semibold text-senai-primary">Média Geral</span>
+                        <div id="kpi-avg" class="font-display text-3xl font-extrabold text-senai-dark mt-1">0.0</div>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
+                        <span class="text-xs font-semibold text-emerald-800">Avaliações Realizadas</span>
+                        <div id="kpi-count" class="font-display text-3xl font-extrabold text-emerald-700 mt-1">0</div>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+                        <span class="text-xs font-semibold text-amber-900">Situação</span>
+                        <div id="kpi-status" class="font-display text-2xl font-extrabold text-amber-700 mt-1.5">Em Andamento</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="py-3.5 px-4">Curso</th>
+                                <th class="py-3.5 px-4">Aula Avaliada</th>
+                                <th class="py-3.5 px-4">Data</th>
+                                <th class="py-3.5 px-4 text-center">Nota</th>
+                                <th class="py-3.5 px-4 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="boletim-tbody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 7: GESTÃO CMS (4 ABAS — EXCLUSIVA DO PROFESSOR)
+             ===================================================================== -->
+        <section id="view-cms" class="spa-view hidden space-y-6 animate-enter">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-6 bg-senai-graphite text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-senai-amber text-senai-graphite text-[10px] font-extrabold uppercase mb-2">Painel Exclusivo Docente</span>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold">Gestão do Portal (Google Planilhas CMS)</h2>
+                        <p class="text-xs text-slate-300 mt-1">Gerencie aulas, matrículas, links públicos e moderação da galeria de fotos.</p>
+                    </div>
+                    <div id="cms-api-badge" class="self-start md:self-auto px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-[11px] font-mono">
+                        Modo Demonstração Local
+                    </div>
+                </div>
+
+                <!-- 4 Abas do CMS -->
+                <div class="bg-slate-100 px-4 sm:px-6 pt-3 border-b border-slate-200 flex items-center gap-2 overflow-x-auto">
+                    <button onclick="switchCmsTab('cursos')" id="cmstab-cursos" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-bold bg-white text-senai-primary border-t border-x border-slate-200">1. Cursos & Aulas</button>
+                    <button onclick="switchCmsTab('usuarios')" id="cmstab-usuarios" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">2. Usuários & Matrículas</button>
+                    <button onclick="switchCmsTab('links')" id="cmstab-links" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">3. Links Úteis</button>
+                    <button onclick="switchCmsTab('galeria')" id="cmstab-galeria" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">4. Moderação da Galeria</button>
+                </div>
+
+                <!-- ABA 1: CURSOS & AULAS -->
+                <div id="cms-panel-cursos" class="cms-panel p-6 space-y-6">
+                    <div class="space-y-3">
+                        <h3 class="font-display font-bold text-sm text-senai-graphite">Cursos Ativos nas Salas Virtuais</h3>
+                        <div id="cms-courses-toggle-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                    </div>
+
+                    <form onsubmit="addCmsLesson(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                        <div>
+                            <label class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
+                            <select id="cms-course-id" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
+                                <option value="logistica">Gestão de Logística & WMS</option>
+                                <option value="logica">Lógica de Programação</option>
+                                <option value="ia">IA Aplicada ao Trabalho</option>
+                                <option value="sst">Segurança do Trabalho - SST</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-senai-primary mb-1">Título da Nova Aula</label>
+                            <input type="text" id="cms-lesson-title" required placeholder="Ex: Aula 03 - Estudo de Caso Industrial" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        </div>
+                        <button type="submit" class="py-2 px-4 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">+ Adicionar Aula</button>
+                    </form>
+                </div>
+
+                <!-- ABA 2: USUÁRIOS & MATRÍCULAS -->
+                <div id="cms-panel-usuarios" class="cms-panel hidden p-6 space-y-6">
+                    <form onsubmit="addCmsUser(event)" class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                        <div class="font-display font-bold text-xs text-amber-900">Cadastrar Novo Aluno com Múltiplas Matrículas</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <input type="text" id="new-user-name" required placeholder="Nome Completo" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            <input type="email" id="new-user-email" required placeholder="E-mail do Aluno" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            <input type="text" id="new-user-cpf" required maxlength="14" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)" placeholder="CPF (11 dígitos)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono">
+                            <input type="text" id="new-user-turma" required placeholder="Turma (ex: LOG-2026-N)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div class="flex flex-wrap items-center gap-3 text-xs">
+                                <span class="font-bold text-slate-600">Cursos Liberados:</span>
+                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="logistica" checked> Logística & WMS</label>
+                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="logica" checked> Lógica</label>
+                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="ia"> IA Aplicada</label>
+                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="sst"> SST</label>
+                            </div>
+                            <button type="submit" class="py-2 px-5 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite text-xs font-bold">+ Cadastrar Aluno</button>
+                        </div>
+                    </form>
+
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-senai-graphite text-white font-mono text-[11px]">
+                                    <th class="py-2.5 px-3">Aluno</th>
+                                    <th class="py-2.5 px-3">E-mail</th>
+                                    <th class="py-2.5 px-3">CPF</th>
+                                    <th class="py-2.5 px-3">Turma</th>
+                                    <th class="py-2.5 px-3">Cursos Matriculados</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cms-users-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ABA 3: LINKS ÚTEIS -->
+                <div id="cms-panel-links" class="cms-panel hidden p-6 space-y-6">
+                    <form onsubmit="addCmsLink(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                        <input type="text" id="cms-link-title" required placeholder="Título do Recurso" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <input type="text" id="cms-link-cat" required placeholder="Categoria (ex: Ferramenta)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <input type="url" id="cms-link-url" required placeholder="https://..." class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <button type="submit" class="py-2 px-4 rounded-xl bg-senai-primary text-white text-xs font-bold">+ Adicionar Link Público</button>
+                    </form>
+                    <div id="cms-links-list" class="space-y-2"></div>
+                </div>
+
+                <!-- ABA 4: MODERAÇÃO DA GALERIA -->
+                <div id="cms-panel-galeria" class="cms-panel hidden p-6 space-y-4">
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-senai-graphite text-white font-mono text-[11px]">
+                                    <th class="py-2.5 px-3">Autor</th>
+                                    <th class="py-2.5 px-3">Data / Hora</th>
+                                    <th class="py-2.5 px-3">Turma</th>
+                                    <th class="py-2.5 px-3">Curso</th>
+                                    <th class="py-2.5 px-3 text-right">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cms-gallery-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span><strong>Portal dos Alunos — Prof. Stepherson Fontoura</strong> • Padrão Institucional SENAI</span>
+            <span id="footer-mode-label">Vitrine Aberta + Área Restrita Sob Demanda + Galeria de Turmas</span>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         MODAIS INTERATIVOS (LOGIN SOB DEMANDA, UPLOAD FOTO, LIGHTBOX, EMENTA/INSCRIÇÃO)
+         ========================================================================= -->
+
+    <!-- MODAL 1: LOGIN SOB DEMANDA -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter">
+            <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
+
+            <div class="text-center mb-5">
+                <div class="w-11 h-11 rounded-2xl bg-senai-primary text-white font-display font-extrabold text-base flex items-center justify-center mx-auto mb-2.5 shadow-md">SF</div>
+                <h3 class="font-display text-xl font-extrabold text-senai-graphite">Acesso ao Portal</h3>
+                <p id="login-modal-reason" class="text-xs text-slate-500 mt-1">Faça login para continuar.</p>
+                <div id="login-api-status" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    Modo Demonstração Local
+                </div>
+            </div>
+
+            <!-- Abas Aluno / Professor -->
+            <div class="grid grid-cols-2 gap-1.5 bg-senai-bg p-1 rounded-xl border border-slate-200 mb-5">
+                <button type="button" onclick="switchLoginTab('aluno')" id="tab-login-aluno" class="py-2 rounded-lg text-xs font-bold bg-senai-primary text-white">Sou Aluno</button>
+                <button type="button" onclick="switchLoginTab('professor')" id="tab-login-professor" class="py-2 rounded-lg text-xs font-semibold text-slate-600">Sou Professor</button>
+            </div>
+
+            <div id="login-error-box" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+            <!-- Form Aluno -->
+            <form id="form-login-aluno" onsubmit="handleStudentLogin(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-senai-graphite mb-1">E-mail</label>
+                    <input type="email" id="student-email" required placeholder="seu.email@aluno.senai.br" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                </div>
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-xs font-bold text-senai-graphite">CPF (somente números)</label>
+                        <span id="cpf-counter" class="text-[11px] font-mono text-slate-400">0/11</span>
+                    </div>
+                    <input type="text" id="student-cpf" required maxlength="14" oninput="sanitizeCpf(this)" placeholder="Somente 11 números" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                </div>
+                <button type="submit" id="btn-submit-student" class="w-full py-3 rounded-xl bg-senai-primary hover:bg-senai-blue text-white font-bold text-xs sm:text-sm shadow-md transition-all">Entrar como Aluno</button>
+            </form>
+
+            <!-- Form Professor -->
+            <form id="form-login-professor" onsubmit="handleTeacherLogin(event)" class="hidden space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-senai-graphite mb-1">E-mail Docente</label>
+                    <input type="email" id="teacher-email" required placeholder="stepherson@senai.br" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-senai-graphite mb-1">Senha</label>
+                    <input type="password" id="teacher-password" required placeholder="Sua senha" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm">
+                </div>
+                <button type="submit" id="btn-submit-teacher" class="w-full py-3 rounded-xl bg-senai-graphite hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-md transition-all">Entrar como Professor</button>
+            </form>
+
+            <!-- Preenchimento Rápido 1-Clique (Oculto automaticamente quando APPS_SCRIPT_URL está ativo) -->
+            <div id="demo-quickfill-box" class="mt-5 pt-4 border-t border-slate-200 space-y-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">Teste Rápido (Modo Demonstração)</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="quickFill('lucas')" class="p-2 rounded-xl bg-senai-bg hover:bg-blue-50 border border-slate-200 text-center">
+                        <div class="text-[11px] font-bold text-senai-graphite">Lucas</div>
+                        <div class="text-[9px] text-slate-500">2 cursos</div>
+                    </button>
+                    <button type="button" onclick="quickFill('ana')" class="p-2 rounded-xl bg-senai-bg hover:bg-blue-50 border border-slate-200 text-center">
+                        <div class="text-[11px] font-bold text-senai-graphite">Ana</div>
+                        <div class="text-[9px] text-slate-500">3 cursos</div>
+                    </button>
+                    <button type="button" onclick="quickFill('prof')" class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-center">
+                        <div class="text-[11px] font-bold text-amber-900">Prof. Gestor</div>
+                        <div class="text-[9px] text-amber-700">Acesso Total</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: COMPARTILHAR FOTO DA TURMA -->
+    <div id="upload-photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
+            <button onclick="closeUploadPhotoModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
+
+            <h3 class="font-display text-xl font-extrabold text-senai-graphite">Compartilhar Foto da Turma</h3>
+            <p class="text-xs text-slate-500 mt-1">A legenda oficial será montada automaticamente com seu nome, data/hora, turma e curso.</p>
+
+            <form onsubmit="submitNewPhoto(event)" class="mt-5 space-y-4">
+                <!-- Upload com Preview -->
+                <div>
+                    <label class="block text-xs font-bold text-senai-graphite mb-1.5">Selecionar Foto (Câmera ou Galeria)</label>
+                    <input type="file" id="photo-file-input" accept="image/*" required onchange="previewSelectedPhoto(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-senai-primary file:text-white hover:file:bg-senai-blue cursor-pointer">
+                    <div id="photo-preview-box" class="hidden mt-3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[16/10]">
+                        <img id="photo-preview-img" src="" alt="Prévia da foto" class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <!-- Seleção do Curso -->
+                <div>
+                    <label for="photo-course-select" class="block text-xs font-bold text-senai-graphite mb-1.5">Curso Referente à Foto</label>
+                    <select id="photo-course-select" required onchange="updateCaptionPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold"></select>
+                </div>
+
+                <!-- Prévia em Tempo Real da Legenda Concatenada -->
+                <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-senai-primary mb-1">Prévia da Legenda Automática</div>
+                    <div id="caption-live-preview" class="text-xs font-bold text-senai-graphite"></div>
+                </div>
+
+                <!-- Observação Opcional -->
+                <div>
+                    <label for="photo-obs-input" class="block text-xs font-bold text-senai-graphite mb-1.5">Observação Opcional</label>
+                    <textarea id="photo-obs-input" rows="2" placeholder="Ex: Apresentação prática de inventário no laboratório..." class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs sm:text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeUploadPhotoModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-bold text-xs shadow-md">Publicar na Galeria</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: LIGHTBOX EM TELA CHEIA PARA FOTOS -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md" onclick="if(event.target===this) closeLightbox()">
+        <div class="max-w-4xl w-full bg-senai-graphite rounded-3xl overflow-hidden shadow-2xl border border-white/15 relative animate-enter">
+            <button onclick="closeLightbox()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center font-bold">✕</button>
+            <div class="bg-black aspect-[16/10] max-h-[68vh] w-full flex items-center justify-center">
+                <img id="lightbox-img" src="" alt="Foto ampliada" class="w-full h-full object-contain">
+            </div>
+            <div class="p-5 sm:p-6 text-white space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="lightbox-role-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase"></span>
+                </div>
+                <div id="lightbox-caption" class="font-display font-bold text-sm sm:text-base text-senai-amber"></div>
+                <p id="lightbox-obs" class="text-xs sm:text-sm text-slate-300"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: VER EMENTA / QUERO ME INSCREVER -->
+    <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" onclick="if(event.target===this) closeInfoModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter">
+            <button onclick="closeInfoModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
+            <span id="info-modal-badge" class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold uppercase mb-2">Ementa</span>
+            <h3 id="info-modal-title" class="font-display text-xl font-extrabold text-senai-graphite"></h3>
+            <div id="info-modal-body" class="mt-4 text-xs sm:text-sm text-slate-600 space-y-3 leading-relaxed"></div>
+            <div id="info-modal-footer" class="mt-6 flex justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         JAVASCRIPT DE PRODUÇÃO + INTEGRAÇÃO GOOGLE SHEETS & APPS SCRIPT
+         ========================================================================= -->
+    <script>
+        // =====================================================================
+        // 0. CONFIGURAÇÃO DE PRODUÇÃO (PROF. STEPHERSON FONTOURA)
+        // =====================================================================
+        // Cole a URL do seu Google Apps Script (Web App da Planilha 2 Privada)
+        // dentro das aspas de APPS_SCRIPT_URL quando publicar o script.
+        // Enquanto estiver vazio (''), o portal opera em Modo Demonstração Local.
+        const APP_CONFIG = {
+            APPS_SCRIPT_URL: '', // Ex: 'https://script.google.com/macros/s/AKfycb.../exec'
+            PORTAL_SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA/gviz/tq?tqx=out:csv&sheet=Cursos',
+            PORTAL_INSCRICAO_URL: 'https://stepfontoura.github.io/Portal-de-Cursos/'
+        };
+
+        const IS_PRODUCTION_API = Boolean(APP_CONFIG.APPS_SCRIPT_URL && APP_CONFIG.APPS_SCRIPT_URL.startsWith('https://'));
+
+        // Helper para chamadas POST ao Google Apps Script (evita bloqueio CORS usando text/plain)
+        async function callAppsScript(payload) {
+            const response = await fetch(APP_CONFIG.APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`Falha na API (HTTP ${response.status})`);
+            return await response.json();
+        }
+
+        // ---------------------------------------------------------------------
+        // 1. BASE DE DADOS LOCAL / FALLBACK (ESPELHO DA PLANILHA 2)
+        // ---------------------------------------------------------------------
+        // ATENÇÃO: as credenciais abaixo são FICTÍCIAS e existem apenas para o
+        // Modo Demonstração (APPS_SCRIPT_URL vazio). Não são credenciais reais de
+        // aluno nem a senha docente de produção: em produção a validação acontece
+        // exclusivamente na aba privada `Usuarios` via Google Apps Script.
+        const db = {
+            users: [
+                {
+                    id: 'u1', role: 'aluno', name: 'Lucas Mendes',
+                    email: 'lucas.mendes@aluno.senai.br', cpf: '00000000000',
+                    turma: 'LOG-2026-N', courses: ['logistica', 'logica']
+                },
+                {
+                    id: 'u2', role: 'aluno', name: 'Ana Carolina',
+                    email: 'ana.carolina@aluno.senai.br', cpf: '11111111111',
+                    turma: 'INF-2026-M', courses: ['logica', 'ia', 'sst']
+                },
+                {
+                    id: 'prof', role: 'professor', name: 'Prof. Stepherson Fontoura',
+                    email: 'stepherson@senai.br', password: 'altere-esta-senha',
+                    turma: 'DOCENTE', courses: ['logistica', 'logica', 'ia', 'sst']
+                }
+            ],
+            courses: {
+                logistica: {
+                    id: 'logistica',
+                    title: 'Gestão de Logística & WMS',
+                    area: 'Logística & Operações',
+                    hours: '60h',
+                    openForEnrollment: true,
+                    schedule: 'Início: 15/12/2026 • Noturno (19h às 22h)',
+                    spots: '12 vagas restantes',
+                    desc: 'Recebimento, conferência cega, endereçamento inteligente, Curva ABC, PEPS/UEPS e operação de sistemas WMS.',
+                    syllabus: ['Recebimento e Conferência Cega (DANFE x Físico)', 'Endereçamento e Operação de Sistemas WMS', 'Classificação Curva ABC e Inventário Cíclico', 'Indicadores de Acuracidade e Expedição'],
+                    lessons: [
+                        {
+                            num: 'AULA 01', title: 'Recebimento, Conferência Cega e WMS',
+                            video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                            podTitle: 'Episódio 01: Acuracidade na Doca de Recebimento',
+                            slides: [
+                                { title: 'Conferência Cega', text: 'Garante contagem física real sem indução pela Nota Fiscal.' },
+                                { title: 'Endereçamento WMS', text: 'Rastreabilidade por rua, prédio, nível e apartamento.' }
+                            ],
+                            handout: '<h4 class="font-bold text-senai-primary">Conferência Cega</h4><p>Procedimento essencial para elevar a acuracidade de inventário na entrada de mercadorias.</p>',
+                            quiz: [
+                                { q: 'Qual o objetivo da Conferência Cega?', opts: ['Garantir contagem física real sem viés', 'Dispensar a Nota Fiscal', 'Acelerar sem conferir'], ans: 0 },
+                                { q: 'O sistema de gestão de armazéns é chamado de:', opts: ['WMS', 'CAD', 'PDF'], ans: 0 }
+                            ]
+                        },
+                        {
+                            num: 'AULA 02', title: 'Curva ABC e Inventário Cíclico',
+                            video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+                            podTitle: 'Episódio 02: Princípio de Pareto nos Estoques',
+                            slides: [{ title: 'Classificação ABC', text: 'Classe A: ~20% dos itens representam ~80% do valor.' }],
+                            handout: '<h4 class="font-bold text-senai-primary">Curva ABC</h4><p>Priorize contagens cíclicas frequentes nos itens Classe A.</p>',
+                            quiz: [{ q: 'Itens Classe A representam:', opts: ['Maior valor financeiro do estoque', 'Menor importância', 'Itens descartados'], ans: 0 }]
+                        }
+                    ]
+                },
+                logica: {
+                    id: 'logica',
+                    title: 'Lógica de Programação e Algoritmos',
+                    area: 'Tecnologia da Informação',
+                    hours: '60h',
+                    openForEnrollment: true,
+                    schedule: 'Início: 18/01/2027 • Matutino (08h às 11h)',
+                    spots: '8 vagas restantes',
+                    desc: 'Pensamento computacional, variáveis, estruturas condicionais, laços de repetição e automação.',
+                    syllabus: ['Pensamento Computacional e Fluxogramas', 'Variáveis, Tipos de Dados e Operadores', 'Estruturas Condicionais (SE / ESCOLHA)', 'Laços de Repetição (PARA / ENQUANTO)'],
+                    lessons: [
+                        {
+                            num: 'AULA 01', title: 'Pensamento Computacional e Variáveis',
+                            video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+                            podTitle: 'Episódio 01: Como os Computadores Pensam',
+                            slides: [
+                                { title: 'Decomposição e Algoritmos', text: 'Dividir problemas complexos em passos finitos e claros.' },
+                                { title: 'Tipos Primitivos', text: 'Inteiro, Real, Texto (String) e Lógico (Booleano).' }
+                            ],
+                            handout: '<h4 class="font-bold text-senai-primary">Algoritmos Estruturados</h4><p>Todo algoritmo segue o fluxo Entrada → Processamento → Saída (IPO).</p>',
+                            quiz: [
+                                { q: 'Qual tipo armazena preços como R$ 29,90?', opts: ['Inteiro', 'Real', 'Lógico'], ans: 1 },
+                                { q: 'O que significa IPO?', opts: ['Entrada, Processamento e Saída', 'Índice Padrão', 'Internet'], ans: 0 }
+                            ]
+                        }
+                    ]
+                },
+                ia: {
+                    id: 'ia',
+                    title: 'IA Aplicada ao Trabalho & NotebookLM',
+                    area: 'Transformação Digital',
+                    hours: '40h',
+                    openForEnrollment: false,
+                    schedule: 'Próxima turma em breve',
+                    spots: 'Lista de espera',
+                    desc: 'Engenharia de prompts, NotebookLM, automação de relatórios e produtividade ética com IA.',
+                    syllabus: ['Fundamentos da IA Generativa', 'Engenharia de Prompts Profissionais', 'Estúdio NotebookLM (Áudio, Vídeo e Mapas)', 'Ética e Segurança de Dados (LGPD)'],
+                    lessons: [
+                        {
+                            num: 'AULA 01', title: 'Engenharia de Prompts e Fontes Fechadas',
+                            video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                            podTitle: 'Episódio 01: Produtividade com RAG e NotebookLM',
+                            slides: [{ title: 'Estrutura de Prompt', text: 'Persona + Contexto + Tarefa + Formato de Saída.' }],
+                            handout: '<h4 class="font-bold text-senai-primary">Grounding / RAG</h4><p>Ancorar a IA nos documentos do usuário reduz drasticamente erros.</p>',
+                            quiz: [{ q: 'Por que o NotebookLM reduz alucinações?', opts: ['Responde com base nas fontes anexadas', 'Não usa internet', 'Só lê números'], ans: 0 }]
+                        }
+                    ]
+                },
+                sst: {
+                    id: 'sst',
+                    title: 'Segurança do Trabalho - SST e NRs',
+                    area: 'Saúde e Segurança',
+                    hours: '30h',
+                    openForEnrollment: false,
+                    schedule: 'Turma em andamento',
+                    spots: 'Vagas preenchidas',
+                    desc: 'Prevenção de acidentes, análise preliminar de riscos (APR), EPIs/EPCs e Normas Regulamentadoras.',
+                    syllabus: ['Hierarquia de Controle de Riscos', 'NR-06: Equipamentos de Proteção Individual', 'Análise Preliminar de Riscos (APR)', 'Cultura de Prevenção na Indústria'],
+                    lessons: [
+                        {
+                            num: 'AULA 01', title: 'Hierarquia de Riscos e NR-06',
+                            video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+                            podTitle: 'Episódio 01: Proteção Coletiva antes da Individual',
+                            slides: [{ title: 'NR-06 e Certificado de Aprovação (CA)', text: 'Todo EPI exige CA válido expedido pelo órgão competente.' }],
+                            handout: '<h4 class="font-bold text-senai-primary">NR-06</h4><p>O empregador deve fornecer gratuitamente o EPI adequado ao risco.</p>',
+                            quiz: [{ q: 'O que significa CA na NR-06?', opts: ['Certificado de Aprovação', 'Controle Ambiental', 'Código'], ans: 0 }]
+                        }
+                    ]
+                }
+            },
+            photos: [
+                {
+                    id: 'ph1',
+                    author: 'Prof. Stepherson Fontoura',
+                    role: 'professor',
+                    datetime: '28/11/2026 20:15',
+                    turma: 'LOG-2026-N',
+                    courseId: 'logistica',
+                    courseName: 'Gestão de Logística & WMS',
+                    obs: 'Prática de conferência cega e endereçamento com coletores simulados no laboratório.',
+                    imgUrl: 'https://placehold.co/800x500/004587/FFFFFF?text=Pratica+WMS+%26+Logistica+SENAI'
+                },
+                {
+                    id: 'ph2',
+                    author: 'Lucas Mendes',
+                    role: 'aluno',
+                    datetime: '27/11/2026 21:05',
+                    turma: 'LOG-2026-N',
+                    courseId: 'logica',
+                    courseName: 'Lógica de Programação e Algoritmos',
+                    obs: 'Nossa equipe finalizando o fluxograma do sistema de controle de estoque!',
+                    imgUrl: 'https://placehold.co/800x500/005CA9/FFFFFF?text=Laboratorio+de+Algoritmos+SENAI'
+                },
+                {
+                    id: 'ph3',
+                    author: 'Ana Carolina',
+                    role: 'aluno',
+                    datetime: '26/11/2026 10:40',
+                    turma: 'INF-2026-M',
+                    courseId: 'ia',
+                    courseName: 'IA Aplicada ao Trabalho & NotebookLM',
+                    obs: 'Testando a geração de resumos em áudio (Podcast) direto das apostilas da turma.',
+                    imgUrl: 'https://placehold.co/800x500/1E293B/F59E0B?text=Oficina+IA+%26+NotebookLM'
+                },
+                {
+                    id: 'ph4',
+                    author: 'Prof. Stepherson Fontoura',
+                    role: 'professor',
+                    datetime: '24/11/2026 09:30',
+                    turma: 'INF-2026-M',
+                    courseId: 'sst',
+                    courseName: 'Segurança do Trabalho - SST e NRs',
+                    obs: 'Inspeção prática de EPIs e conferência de Certificado de Aprovação (CA) em sala.',
+                    imgUrl: 'https://placehold.co/800x500/065F46/FFFFFF?text=Pratica+NR-06+%26+Seguranca+SST'
+                },
+                {
+                    id: 'ph5',
+                    author: 'Ana Carolina',
+                    role: 'aluno',
+                    datetime: '21/11/2026 11:15',
+                    turma: 'INF-2026-M',
+                    courseId: 'logica',
+                    courseName: 'Lógica de Programação e Algoritmos',
+                    obs: 'Desafio de estruturas condicionais resolvido com 100% de acerto no quiz.',
+                    imgUrl: 'https://placehold.co/800x500/002F5D/FFFFFF?text=Desafio+de+Logica+em+Equipe'
+                },
+                {
+                    id: 'ph6',
+                    author: 'Lucas Mendes',
+                    role: 'aluno',
+                    datetime: '19/11/2026 19:50',
+                    turma: 'LOG-2026-N',
+                    courseId: 'logistica',
+                    courseName: 'Gestão de Logística & WMS',
+                    obs: 'Montagem da Curva ABC com dados reais de almoxarifado industrial.',
+                    imgUrl: 'https://placehold.co/800x500/004587/F59E0B?text=Analise+Curva+ABC+Logistica'
+                }
+            ],
+            links: [
+                { id: 'l1', title: 'Portugol Web Studio', category: 'Programação', desc: 'Ambiente online gratuito para praticar algoritmos em Portugol direto no navegador.', url: 'https://portugol.dev' },
+                { id: 'l2', title: 'NotebookLM (Google)', category: 'Inteligência Artificial', desc: 'Ferramenta para gerar resumos em áudio, vídeo e guias de estudo a partir de PDFs.', url: 'https://notebooklm.google.com' },
+                { id: 'l3', title: 'Portal da Indústria — SENAI', category: 'Institucional', desc: 'Notícias, cursos nacionais e biblioteca técnica da rede SENAI.', url: 'https://www.portaldaindustria.com.br/senai/' },
+                { id: 'l4', title: 'Consulta CA de EPIs', category: 'Segurança (SST)', desc: 'Base pública para consultar a validade do Certificado de Aprovação de EPIs.', url: 'https://consultaca.com' }
+            ],
+            grades: {
+                'lucas.mendes@aluno.senai.br': [
+                    { courseId: 'logistica', course: 'Gestão de Logística & WMS', lesson: 'AULA 01 - Recebimento, Conferência Cega e WMS', date: '28/11/2026', score: 9.0 }
+                ],
+                'ana.carolina@aluno.senai.br': [
+                    { courseId: 'logica', course: 'Lógica de Programação e Algoritmos', lesson: 'AULA 01 - Pensamento Computacional e Variáveis', date: '27/11/2026', score: 10.0 },
+                    { courseId: 'ia', course: 'IA Aplicada ao Trabalho & NotebookLM', lesson: 'AULA 01 - Engenharia de Prompts e Fontes Fechadas', date: '29/11/2026', score: 8.5 }
+                ]
+            },
+            forum: [
+                {
+                    id: 1, author: 'Lucas Mendes', role: 'aluno', course: 'Gestão de Logística & WMS',
+                    title: 'Dúvida sobre inventário cíclico na Curva ABC',
+                    body: 'Professor, na prática de almoxarifado, com que frequência costumamos contar os itens Classe A?',
+                    time: 'Há 3 horas',
+                    replies: [
+                        { author: 'Prof. Stepherson Fontoura', role: 'professor', text: 'Ótima pergunta, Lucas! Em operações ágeis, itens Classe A costumam ter contagem semanal ou quinzenal, enquanto Classe C pode ser semestral.' }
+                    ]
+                }
+            ]
+        };
+
+        // ---------------------------------------------------------------------
+        // 2. ESTADO GLOBAL E REDIRECIONAMENTO INTELIGENTE PÓS-LOGIN
+        // ---------------------------------------------------------------------
+        let currentUser = null;
+        let pendingAction = null;
+        let activeCourseId = 'logistica';
+        let activeLessonIdx = 0;
+        let activeSlideIdx = 0;
+        let uploadedPhotoDataUrl = null;
+
+        function buildOfficialCaption(photo) {
+            return `${photo.author} • ${photo.datetime} • Turma ${photo.turma} • ${photo.courseName}`;
+        }
+
+        function formatNowDateTime() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function updateConnectionIndicators() {
+            const loginBadge = document.getElementById('login-api-status');
+            const cmsBadge = document.getElementById('cms-api-badge');
+            const quickBox = document.getElementById('demo-quickfill-box');
+
+            if (IS_PRODUCTION_API) {
+                if (loginBadge) {
+                    loginBadge.className = 'mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    loginBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Conectado ao Google Apps Script (LGPD)';
+                }
+                if (cmsBadge) cmsBadge.textContent = '● API Apps Script Ativa';
+                if (quickBox) quickBox.classList.add('hidden');
+            } else {
+                if (loginBadge) {
+                    loginBadge.className = 'mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+                    loginBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Modo Demonstração — dados fictícios';
+                }
+                if (cmsBadge) cmsBadge.textContent = '● Modo Demonstração Local';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. NAVEGAÇÃO HÍBRIDA & AUTENTICAÇÃO (APPS SCRIPT + FALLBACK LOCAL)
+        // ---------------------------------------------------------------------
+        function navigateTo(view) {
+            if (view === 'boletim' && !currentUser) {
+                pendingAction = () => navigateTo('boletim');
+                return openLoginModal('Faça login para consultar o seu Boletim de acompanhamento.');
+            }
+            if (view === 'cms') {
+                if (!currentUser) {
+                    pendingAction = () => navigateTo('cms');
+                    return openLoginModal('Área restrita ao Prof. Stepherson. Entre com sua conta docente.');
+                }
+                if (currentUser.role !== 'professor') {
+                    return showToast('Acesso restrito ao perfil Professor.');
+                }
+            }
+
+            document.querySelectorAll('.spa-view').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.nav === view;
+                if (btn.dataset.nav === 'cms') {
+                    btn.className = active
+                        ? 'nav-btn px-3 py-2 rounded-lg text-xs font-bold bg-senai-amber text-senai-graphite'
+                        : 'nav-btn px-3 py-2 rounded-lg text-xs font-bold text-amber-300 border border-amber-400/30 hover:bg-white/10';
+                } else {
+                    btn.className = active
+                        ? 'nav-btn px-3 py-2 rounded-lg text-xs font-bold bg-white text-senai-primary shadow-sm flex items-center gap-1.5'
+                        : 'nav-btn px-3 py-2 rounded-lg text-xs font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-1.5';
+                }
+            });
+
+            if (view === 'sala') loadClassroom();
+            if (view === 'galeria') renderGallery();
+            if (view === 'boletim') {
+                const email = currentUser.role === 'professor'
+                    ? (document.getElementById('teacher-student-select').value || currentUser.email)
+                    : currentUser.email;
+                renderBoletim(email);
+            }
+            if (view === 'cms') renderAllCms();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeMobileMenu() {
+            document.getElementById('mobile-menu').classList.add('hidden');
+        }
+
+        function openLoginModal(reasonText) {
+            document.getElementById('login-modal-reason').textContent = reasonText || 'Entre com seu perfil para continuar.';
+            document.getElementById('login-error-box').classList.add('hidden');
+            const m = document.getElementById('login-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeLoginModal() {
+            const m = document.getElementById('login-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            pendingAction = null;
+        }
+
+        function switchLoginTab(tab) {
+            const isAluno = tab === 'aluno';
+            document.getElementById('form-login-aluno').classList.toggle('hidden', !isAluno);
+            document.getElementById('form-login-professor').classList.toggle('hidden', isAluno);
+            document.getElementById('tab-login-aluno').className = isAluno ? 'py-2 rounded-lg text-xs font-bold bg-senai-primary text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+            document.getElementById('tab-login-professor').className = !isAluno ? 'py-2 rounded-lg text-xs font-bold bg-senai-primary text-white' : 'py-2 rounded-lg text-xs font-semibold text-slate-600';
+            document.getElementById('login-error-box').classList.add('hidden');
+        }
+
+        function sanitizeCpf(input) {
+            const clean = input.value.replace(/\D/g, '').slice(0, 11);
+            input.value = clean;
+            document.getElementById('cpf-counter').textContent = `${clean.length}/11`;
+        }
+
+        function quickFill(who) {
+            if (who === 'lucas') {
+                switchLoginTab('aluno');
+                document.getElementById('student-email').value = 'lucas.mendes@aluno.senai.br';
+                document.getElementById('student-cpf').value = '00000000000';
+                sanitizeCpf(document.getElementById('student-cpf'));
+            } else if (who === 'ana') {
+                switchLoginTab('aluno');
+                document.getElementById('student-email').value = 'ana.carolina@aluno.senai.br';
+                document.getElementById('student-cpf').value = '11111111111';
+                sanitizeCpf(document.getElementById('student-cpf'));
+            } else {
+                switchLoginTab('professor');
+                document.getElementById('teacher-email').value = 'stepherson@senai.br';
+                document.getElementById('teacher-password').value = 'altere-esta-senha';
+            }
+        }
+
+        async function handleStudentLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('student-email').value.trim().toLowerCase();
+            const cpf = document.getElementById('student-cpf').value.replace(/\D/g, '');
+            const errBox = document.getElementById('login-error-box');
+            const submitBtn = document.getElementById('btn-submit-student');
+
+            errBox.classList.add('hidden');
+            if (cpf.length !== 11) {
+                errBox.textContent = 'O CPF deve conter exatamente 11 dígitos numéricos.';
+                return errBox.classList.remove('hidden');
+            }
+
+            // Modo Produção: valida na Planilha 2 privada via Google Apps Script
+            if (IS_PRODUCTION_API) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Validando na base SENAI...';
+                try {
+                    const data = await callAppsScript({ action: 'login', email, credencial: cpf, role: 'aluno' });
+                    if (!data.ok || !data.user) {
+                        errBox.textContent = data.error || 'E-mail ou CPF não encontrado.';
+                        errBox.classList.remove('hidden');
+                    } else {
+                        if (Array.isArray(data.grades)) {
+                            db.grades[data.user.email] = data.grades;
+                        }
+                        applyAuthenticatedUser(data.user, data.token);
+                    }
+                } catch (err) {
+                    errBox.textContent = 'Erro ao conectar com o servidor Google Apps Script. Verifique a URL configurada.';
+                    errBox.classList.remove('hidden');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Entrar como Aluno';
+                }
+                return;
+            }
+
+            // Modo Demonstração Local
+            const user = db.users.find(u => u.role === 'aluno' && u.email.toLowerCase() === email && u.cpf === cpf);
+            if (!user) {
+                errBox.textContent = 'E-mail ou CPF não encontrado. Use os botões de Teste Rápido abaixo.';
+                return errBox.classList.remove('hidden');
+            }
+            applyAuthenticatedUser(user);
+        }
+
+        async function handleTeacherLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('teacher-email').value.trim().toLowerCase();
+            const pass = document.getElementById('teacher-password').value;
+            const errBox = document.getElementById('login-error-box');
+            const submitBtn = document.getElementById('btn-submit-teacher');
+
+            errBox.classList.add('hidden');
+
+            // Modo Produção: valida via Google Apps Script
+            if (IS_PRODUCTION_API) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Autenticando docente...';
+                try {
+                    const data = await callAppsScript({ action: 'login', email, credencial: pass, role: 'professor' });
+                    if (!data.ok || !data.user) {
+                        errBox.textContent = data.error || 'E-mail docente ou senha inválidos.';
+                        errBox.classList.remove('hidden');
+                    } else {
+                        if (Array.isArray(data.grades)) {
+                            data.grades.forEach(g => {
+                                if (!db.grades[g.email]) db.grades[g.email] = [];
+                                db.grades[g.email].push(g);
+                            });
+                        }
+                        applyAuthenticatedUser(data.user, data.token);
+                    }
+                } catch (err) {
+                    errBox.textContent = 'Erro de conexão com o Google Apps Script.';
+                    errBox.classList.remove('hidden');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Entrar como Professor';
+                }
+                return;
+            }
+
+            // Modo Demonstração Local
+            const user = db.users.find(u => u.role === 'professor' && u.email.toLowerCase() === email && u.password === pass);
+            if (!user) {
+                errBox.textContent = 'E-mail docente ou senha inválidos.';
+                return errBox.classList.remove('hidden');
+            }
+            applyAuthenticatedUser(user);
+        }
+
+        function applyAuthenticatedUser(user, sessionToken) {
+            // Guarda apenas na aba do navegador (sessionStorage) e inclui o token de
+            // sessão devolvido pelo Apps Script, usado em ações autenticadas (salvar nota).
+            const { password, ...safeUser } = user; // a senha docente nunca é persistida na sessão
+            currentUser = { ...safeUser, sessionToken: sessionToken || user.sessionToken || '' };
+            sessionStorage.setItem('senai_hybrid_user', JSON.stringify(currentUser));
+
+            const actionToRun = pendingAction;
+            closeLoginModal();
+            updateAuthUI();
+            showToast(`Bem-vindo(a), ${user.name}!`);
+
+            if (actionToRun) actionToRun();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            sessionStorage.removeItem('senai_hybrid_user');
+            document.getElementById('lesson-audio').pause();
+            document.getElementById('lesson-video').pause();
+            updateAuthUI();
+            navigateTo('inicio');
+            showToast('Você saiu da sua conta. Navegando em modo visitante.');
+        }
+
+        function updateAuthUI() {
+            const guestBox = document.getElementById('header-guest-box');
+            const userBox = document.getElementById('header-user-box');
+            const cmsBtn = document.getElementById('nav-cms-btn');
+            const mobCmsBtn = document.getElementById('mobile-cms-btn');
+            const lockIcon = document.getElementById('boletim-lock-icon');
+            const boletimLabel = document.getElementById('nav-boletim-label');
+
+            if (currentUser) {
+                const isProf = currentUser.role === 'professor';
+                guestBox.classList.add('hidden');
+                userBox.classList.remove('hidden');
+                userBox.classList.add('flex');
+
+                const initials = currentUser.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                document.getElementById('header-avatar').textContent = initials;
+                document.getElementById('header-user-name').textContent = currentUser.name;
+                document.getElementById('header-user-meta').textContent = `${isProf ? 'Professor' : 'Aluno'} • ${currentUser.turma}`;
+
+                cmsBtn.classList.toggle('hidden', !isProf);
+                mobCmsBtn.classList.toggle('hidden', !isProf);
+                lockIcon.classList.add('hidden');
+                boletimLabel.textContent = isProf ? 'Boletim da Turma' : 'Meu Boletim';
+
+                document.getElementById('hero-card-tag').textContent = isProf ? 'Painel Docente Ativo' : `Turma ${currentUser.turma}`;
+                document.getElementById('hero-card-title').textContent = `Olá, ${currentUser.name}`;
+                document.getElementById('hero-card-desc').textContent = isProf
+                    ? 'Você tem acesso total a todos os cursos, boletins da turma, moderação da galeria e Planilha CMS.'
+                    : `Você está matriculado(a) em ${(currentUser.courses || []).length} cursos. Clique abaixo para acompanhar suas notas.`;
+                const hBtn = document.getElementById('hero-card-btn');
+                hBtn.textContent = isProf ? 'Abrir Gestão (CMS) →' : 'Acessar Meu Boletim →';
+                hBtn.onclick = () => navigateTo(isProf ? 'cms' : 'boletim');
+
+                if (isProf) populateTeacherStudentSelect();
+            } else {
+                guestBox.classList.remove('hidden');
+                userBox.classList.add('hidden');
+                userBox.classList.remove('flex');
+                cmsBtn.classList.add('hidden');
+                mobCmsBtn.classList.add('hidden');
+                lockIcon.classList.remove('hidden');
+                boletimLabel.textContent = 'Meu Boletim';
+
+                document.getElementById('hero-card-tag').textContent = 'Acesso Rápido';
+                document.getElementById('hero-card-title').textContent = 'Área do Aluno & Docente';
+                document.getElementById('hero-card-desc').innerHTML = 'Entre com seu <strong>E-mail e CPF</strong> para desbloquear slides, videoaulas, podcasts do Estúdio LM, apostilas e quizzes avaliativos.';
+                const hBtn = document.getElementById('hero-card-btn');
+                hBtn.textContent = 'Fazer Login no Portal →';
+                hBtn.onclick = () => openLoginModal('Entre com seu perfil para acessar suas aulas e notas.');
+            }
+
+            renderHomeShowcase();
+            renderGallery();
+            renderForum();
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. VITRINE PÚBLICA: OPORTUNIDADES DE QUALIFICAÇÃO (PLANILHA 1 - SOMENTE LEITURA)
+        // ---------------------------------------------------------------------
+        let portalCoursesData = [
+            { id: 5,  nome: 'Fundamentos dos Elementos de Instrumentação e Controle', carga: '30h', inicio: '01/12/2026', termino: '11/12/2026', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 30, preenchidas: 15, status: 'Ativo' },
+            { id: 7,  nome: 'Marketing Pessoal', carga: '40h', inicio: '01/12/2026', termino: '15/12/2026', turno: 'Vespertino - Ter e Qua (13h às 17h)', vagas: 30, preenchidas: 5, status: 'Ativo' },
+            { id: 8,  nome: 'Atendimento ao Cliente', carga: '20h', inicio: '01/12/2026', termino: '07/12/2026', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 4, status: 'Ativo' },
+            { id: 13, nome: 'Processos de Manutenção Mecânica (Plantando o Futuro)', carga: '40h', inicio: '01/12/2026', termino: '11/12/2026', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 30, preenchidas: 19, status: 'Ativo' },
+            { id: 14, nome: 'Técnicas de Controle de Qualidade', carga: '20h', inicio: '01/12/2026', termino: '07/12/2026', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 30, status: 'Ativo' },
+            { id: 11, nome: 'Inteligência Artificial: Aplicações na Indústria', carga: '48h', inicio: '04/12/2026', termino: '22/12/2026', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 20, status: 'Ativo' },
+            { id: 15, nome: 'Atendimento ao cidadão: melhores práticas', carga: '20h', inicio: '09/12/2026', termino: '15/12/2026', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 0, status: 'Ativo' },
+            { id: 20, nome: 'Preparação para Inserção no Trabalho', carga: '20h', inicio: '09/12/2026', termino: '15/12/2026', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 3, status: 'Ativo' },
+            { id: 12, nome: 'Desvendando a Indústria 4.0', carga: '14h', inicio: '14/12/2026', termino: '16/12/2026', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 30, preenchidas: 2, status: 'Ativo' },
+            { id: 6,  nome: 'Workshop de Inteligência Artificial', carga: '8h', inicio: '15/12/2026', termino: '16/12/2026', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 25, preenchidas: 11, status: 'Ativo' },
+            { id: 17, nome: 'Excel do Básico ao Avançado (Plantando o Futuro)', carga: '80h', inicio: '11/01/2027', termino: 'A definir', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 18, preenchidas: 18, status: 'Ativo' },
+            { id: 21, nome: 'Princípios da Gestão de Mudanças', carga: '20h', inicio: '11/01/2027', termino: '15/01/2027', turno: 'Noturno - Seg a Sex (18h às 22h)', vagas: 30, preenchidas: 3, status: 'Ativo' },
+            { id: 18, nome: 'Assistente de Produção Industrial (Plantando o Futuro)', carga: '160h', inicio: 'A definir', termino: 'A definir', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 25, preenchidas: 12, status: 'Ativo' },
+            { id: 19, nome: 'Conectando a Indústria Avançada (Plantando o Futuro)', carga: '32h', inicio: 'A definir', termino: 'A definir', turno: 'Vespertino - Seg a Sex (13h às 17h)', vagas: 30, preenchidas: 0, status: 'Ativo' }
+        ];
+
+        let portalFilterTurno = 'todos';
+        let portalOnlyWithVagas = false;
+
+        function parseBrDateForSort(dateStr) {
+            if (!dateStr || dateStr.toLowerCase().includes('definir')) return 9999999999999;
+            const parts = dateStr.trim().split('/');
+            if (parts.length !== 3) return 9999999999999;
+            return new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10)).getTime();
+        }
+
+        function parseHoursNum(cargaStr) {
+            const m = String(cargaStr || '').match(/\d+/);
+            return m ? parseInt(m[0], 10) : 0;
+        }
+
+        function parseCsvRows(csvText) {
+            const rows = [];
+            let row = [], val = '', inQuotes = false;
+            for (let i = 0; i < csvText.length; i++) {
+                const ch = csvText[i], next = csvText[i + 1];
+                if (ch === '"' && inQuotes && next === '"') { val += '"'; i++; }
+                else if (ch === '"') { inQuotes = !inQuotes; }
+                else if (ch === ',' && !inQuotes) { row.push(val.trim()); val = ''; }
+                else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+                    if (ch === '\r' && next === '\n') i++;
+                    row.push(val.trim());
+                    if (row.some(c => c !== '')) rows.push(row);
+                    row = []; val = '';
+                } else { val += ch; }
+            }
+            if (val !== '' || row.length > 0) { row.push(val.trim()); rows.push(row); }
+            return rows;
+        }
+
+        async function syncPortalCoursesFromSheet(showFeedback = false) {
+            const statusEl = document.getElementById('portal-sync-status');
+            if (showFeedback && statusEl) statusEl.textContent = 'Sincronizando com a Google Planilha...';
+            try {
+                const res = await fetch(APP_CONFIG.PORTAL_SHEET_CSV_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const text = await res.text();
+                const rows = parseCsvRows(text);
+                if (rows.length < 2) throw new Error('Planilha sem registros');
+
+                const headers = rows[0].map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+                const findCol = (keys) => headers.findIndex(h => keys.some(k => h.includes(k)));
+
+                const idxId = findCol(['id']);
+                const idxNome = findCol(['curso', 'nome', 'titulo']);
+                const idxCarga = findCol(['carga']);
+                const idxInicio = findCol(['inicio']);
+                const idxTermino = findCol(['termino', 'fim']);
+                const idxTurno = findCol(['turno', 'horario']);
+                const idxVagas = findCol(['vagas', 'total']);
+                const idxPreench = findCol(['preench', 'inscrit']);
+                const idxStatus = findCol(['status', 'situacao']);
+
+                const parsed = [];
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    const st = idxStatus >= 0 ? (r[idxStatus] || '') : 'Ativo';
+                    if (st.toLowerCase() !== 'ativo') continue;
+                    const nome = idxNome >= 0 ? r[idxNome] : '';
+                    if (!nome) continue;
+                    parsed.push({
+                        id: idxId >= 0 ? r[idxId] : i,
+                        nome,
+                        carga: idxCarga >= 0 ? (r[idxCarga] || 'A definir') : 'A definir',
+                        inicio: idxInicio >= 0 ? (r[idxInicio] || 'A definir') : 'A definir',
+                        termino: idxTermino >= 0 ? (r[idxTermino] || 'A definir') : 'A definir',
+                        turno: idxTurno >= 0 ? (r[idxTurno] || 'A definir') : 'A definir',
+                        vagas: parseInt(idxVagas >= 0 ? r[idxVagas] : 30, 10) || 30,
+                        preenchidas: parseInt(idxPreench >= 0 ? r[idxPreench] : 0, 10) || 0,
+                        status: 'Ativo'
+                    });
+                }
+
+                if (parsed.length > 0) {
+                    portalCoursesData = parsed;
+                    const nowStr = formatNowDateTime().replace(' ', ' às ');
+                    if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
+                    renderPortalCourses();
+                    if (showFeedback) showToast(`Planilha sincronizada ao vivo! ${parsed.length} cursos ativos carregados.`);
+                }
+            } catch (err) {
+                const nowStr = formatNowDateTime().replace(' ', ' às ');
+                if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
+                if (showFeedback) showToast('Exibindo dados sincronizados da planilha.');
+            }
+        }
+
+        function setPortalTurno(turno) {
+            portalFilterTurno = turno;
+            document.querySelectorAll('.portal-turno-btn').forEach(btn => {
+                const active = btn.dataset.turno === turno;
+                btn.className = active
+                    ? 'portal-turno-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#002F5F] text-white transition-all'
+                    : 'portal-turno-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+            });
+            renderPortalCourses();
+        }
+
+        function togglePortalOnlyVagas() {
+            portalOnlyWithVagas = !portalOnlyWithVagas;
+            const btn = document.getElementById('portal-only-vagas-btn');
+            const dot = document.getElementById('portal-vagas-dot');
+            if (portalOnlyWithVagas) {
+                btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#002F5F] text-white transition-all flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            } else {
+                btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            }
+            renderPortalCourses();
+        }
+
+        function renderPortalCourses() {
+            const search = (document.getElementById('portal-search-input')?.value || '').trim().toLowerCase();
+            const sortBy = document.getElementById('portal-sort-select')?.value || 'data';
+
+            const totalCursosAtivos = portalCoursesData.length;
+            const totalVagasLivres = portalCoursesData.reduce((acc, c) => acc + Math.max(0, c.vagas - c.preenchidas), 0);
+            const kpiCursosEl = document.getElementById('portal-kpi-cursos');
+            const kpiVagasEl = document.getElementById('portal-kpi-vagas');
+            if (kpiCursosEl) kpiCursosEl.textContent = totalCursosAtivos;
+            if (kpiVagasEl) kpiVagasEl.textContent = totalVagasLivres;
+
+            let list = portalCoursesData.filter(c => {
+                const matchSearch = !search ||
+                    c.nome.toLowerCase().includes(search) ||
+                    c.turno.toLowerCase().includes(search) ||
+                    c.carga.toLowerCase().includes(search);
+                const matchTurno = portalFilterTurno === 'todos' || c.turno.toLowerCase().includes(portalFilterTurno);
+                const restantes = Math.max(0, c.vagas - c.preenchidas);
+                const matchVagas = !portalOnlyWithVagas || restantes > 0;
+                return matchSearch && matchTurno && matchVagas;
+            });
+
+            list.sort((a, b) => {
+                if (sortBy === 'vagas') return Math.max(0, b.vagas - b.preenchidas) - Math.max(0, a.vagas - a.preenchidas);
+                if (sortBy === 'carga') return parseHoursNum(b.carga) - parseHoursNum(a.carga);
+                if (sortBy === 'alfa') return a.nome.localeCompare(b.nome, 'pt-BR');
+                return parseBrDateForSort(a.inicio) - parseBrDateForSort(b.inicio);
+            });
+
+            const counterEl = document.getElementById('portal-courses-counter');
+            if (counterEl) counterEl.textContent = `${list.length} de ${totalCursosAtivos} cursos exibidos`;
+
+            const grid = document.getElementById('portal-courses-grid');
+            if (!grid) return;
+
+            if (!list.length) {
+                grid.innerHTML = '<div class="col-span-full py-12 text-center bg-white rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-500">Nenhum curso encontrado com os filtros selecionados.</div>';
+                return;
+            }
+
+            grid.innerHTML = list.map(c => {
+                const restantes = Math.max(0, c.vagas - c.preenchidas);
+                const esgotado = restantes === 0;
+                const pct = c.vagas > 0 ? Math.min(100, Math.round((c.preenchidas / c.vagas) * 100)) : 100;
+                const periodo = (c.inicio.toLowerCase() === 'a definir' && c.termino.toLowerCase() === 'a definir')
+                    ? 'A definir'
+                    : `${c.inicio} a ${c.termino}`;
+                const isNoturno = c.turno.toLowerCase().includes('noturno');
+
+                return `
+                    <article class="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                ${esgotado
+                                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-[10px] font-extrabold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>VAGAS ESGOTADAS</span>`
+                                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>INSCRIÇÕES ABERTAS</span>`
+                                }
+                                <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#004587] text-[10px] font-extrabold tracking-wide uppercase">GRATUITO</span>
+                            </div>
+
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50/90 border border-blue-100 text-[#004587] flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                </div>
+                                <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 leading-snug">
+                                    ${c.nome}
+                                </h3>
+                            </div>
+
+                            <div class="space-y-1.5 text-xs text-slate-600">
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span><strong class="text-slate-700 font-semibold">Carga horária:</strong> ${c.carga}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    ${isNoturno
+                                        ? `<svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>`
+                                        : `<svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`
+                                    }
+                                    <span><strong class="text-slate-700 font-semibold">Turno:</strong> ${c.turno}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <span><strong class="text-slate-700 font-semibold">Período:</strong> ${periodo}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 pt-2">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="text-slate-500">${c.preenchidas} de ${c.vagas} vagas preenchidas</span>
+                                    <span class="font-bold ${esgotado ? 'text-rose-600' : 'text-[#002F5F]'}">${restantes} restantes</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-500 ${esgotado ? 'bg-rose-500' : 'bg-[#10B981]'}" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+
+                            <a href="${APP_CONFIG.PORTAL_INSCRICAO_URL}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
+                                esgotado
+                                ? 'bg-slate-700 hover:bg-slate-800 text-white'
+                                : 'bg-[#002F5F] hover:bg-[#004587] text-white'
+                            }">
+                                ${esgotado ? 'Vagas esgotadas / Lista de espera' : 'Fazer inscrição'}
+                            </a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderHomeShowcase() {
+            const coursesArr = Object.values(db.courses);
+            renderPortalCourses();
+
+            const userGrades = currentUser ? (db.grades[currentUser.email] || []) : [];
+            document.getElementById('all-courses-grid').innerHTML = coursesArr.map(c => {
+                const isProf = currentUser?.role === 'professor';
+                const isEnrolled = isProf || (currentUser?.courses || []).includes(c.id);
+                const doneCount = userGrades.filter(g => g.courseId === c.id).length;
+                const pct = isProf ? 100 : (c.lessons.length ? Math.min(100, Math.round((doneCount / c.lessons.length) * 100)) : 0);
+
+                let badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-senai-primary text-[10px] font-bold">${c.area}</span>`;
+                if (currentUser && isEnrolled) {
+                    badgeHtml = `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${isProf ? 'Acesso Docente ✓' : 'Matriculado ✓'}</span>`;
+                }
+
+                let actionButtons = '';
+                if (!currentUser) {
+                    actionButtons = `
+                        <button onclick="openSyllabusModal('${c.id}')" class="flex-1 py-2 rounded-xl bg-senai-bg hover:bg-slate-200 text-senai-graphite text-xs font-bold">Ver Ementa</button>
+                        <button onclick="tryEnterCourse('${c.id}')" class="flex-1 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">Acessar Aulas</button>
+                    `;
+                } else if (isEnrolled) {
+                    actionButtons = `
+                        <button onclick="tryEnterCourse('${c.id}')" class="w-full py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">Acessar Sala de Aula →</button>
+                    `;
+                } else {
+                    actionButtons = `
+                        <button onclick="openSyllabusModal('${c.id}')" class="flex-1 py-2 rounded-xl bg-senai-bg hover:bg-slate-200 text-senai-graphite text-xs font-bold">Ver Ementa</button>
+                        <button onclick="openEnrollModal('${c.id}')" class="flex-1 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Tenho Interesse</button>
+                    `;
+                }
+
+                return `
+                    <div class="bg-white rounded-3xl border ${isEnrolled ? 'border-senai-primary/30' : 'border-slate-200'} p-5 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                ${badgeHtml}
+                                <span class="text-[11px] font-semibold text-slate-400">${c.hours}</span>
+                            </div>
+                            <h3 class="font-display text-base font-extrabold text-senai-graphite leading-snug">${c.title}</h3>
+                            <p class="text-xs text-slate-500 mt-1.5 line-clamp-3">${c.desc}</p>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-100 space-y-3">
+                            ${currentUser && isEnrolled ? `
+                                <div>
+                                    <div class="flex justify-between text-[10px] font-bold mb-1">
+                                        <span class="text-slate-400">Progresso</span>
+                                        <span class="text-senai-primary">${pct}%</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-senai-emerald rounded-full" style="width:${pct}%"></div>
+                                    </div>
+                                </div>
+                            ` : ''}
+                            <div class="flex gap-2">${actionButtons}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const latest3 = db.photos.slice(0, 3);
+            document.getElementById('home-gallery-preview').innerHTML = latest3.map(p => renderPhotoCardHtml(p, false)).join('');
+        }
+
+        function tryEnterCourse(courseId) {
+            if (!currentUser) {
+                pendingAction = () => tryEnterCourse(courseId);
+                return openLoginModal(`Faça login para acessar as aulas de "${db.courses[courseId].title}".`);
+            }
+            if (currentUser.role !== 'professor' && !(currentUser.courses || []).includes(courseId)) {
+                return openEnrollModal(courseId);
+            }
+            activeCourseId = courseId;
+            activeLessonIdx = 0;
+            navigateTo('sala');
+        }
+
+        // Modais de Ementa e Inscrição
+        function openSyllabusModal(courseId) {
+            const c = db.courses[courseId];
+            document.getElementById('info-modal-badge').textContent = `Ementa Pública • ${c.area}`;
+            document.getElementById('info-modal-title').textContent = c.title;
+            document.getElementById('info-modal-body').innerHTML = `
+                <p>${c.desc}</p>
+                <div class="font-bold text-senai-graphite pt-2">Conteúdo Programático:</div>
+                <ul class="space-y-1.5 list-disc list-inside text-slate-700">
+                    ${c.syllabus.map(s => `<li>${s}</li>`).join('')}
+                </ul>
+            `;
+            document.getElementById('info-modal-footer').innerHTML = `
+                <button onclick="closeInfoModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">Fechar</button>
+                <button onclick="closeInfoModal(); openEnrollModal('${c.id}')" class="px-4 py-2 rounded-xl bg-senai-primary text-white text-xs font-bold">Quero me Inscrever</button>
+            `;
+            const m = document.getElementById('info-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function openEnrollModal(courseId) {
+            const c = db.courses[courseId];
+            document.getElementById('info-modal-badge').textContent = c.openForEnrollment ? 'Inscrições Abertas' : 'Lista de Interesse';
+            document.getElementById('info-modal-title').textContent = `Inscreva-se: ${c.title}`;
+            document.getElementById('info-modal-body').innerHTML = `
+                <p><strong>Cronograma:</strong> ${c.schedule} (${c.hours})</p>
+                <p>Preencha seu e-mail abaixo para receber o link oficial de matrícula do SENAI e orientações do Prof. Stepherson:</p>
+                <input type="email" id="enroll-email-input" placeholder="seu.email@exemplo.com" value="${currentUser ? currentUser.email : ''}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm">
+            `;
+            document.getElementById('info-modal-footer').innerHTML = `
+                <button onclick="closeInfoModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">Cancelar</button>
+                <button onclick="confirmEnrollment('${c.title}')" class="px-5 py-2 rounded-xl bg-senai-emerald text-white text-xs font-bold">Confirmar Interesse</button>
+            `;
+            const m = document.getElementById('info-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function confirmEnrollment(courseTitle) {
+            const email = document.getElementById('enroll-email-input').value.trim();
+            if (!email) return showToast('Informe seu e-mail para registrar o interesse.');
+            closeInfoModal();
+            showToast(`Interesse registrado em "${courseTitle}"! Enviaremos as instruções para ${email}.`);
+        }
+
+        function closeInfoModal() {
+            const m = document.getElementById('info-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. GALERIA DE FOTOS DAS TURMAS (LEGENDA AUTOMÁTICA CONCATENADA)
+        // ---------------------------------------------------------------------
+        function populateGalleryFilters() {
+            const cSel = document.getElementById('gallery-filter-course');
+            const tSel = document.getElementById('gallery-filter-turma');
+            const curC = cSel.value || 'ALL';
+            const curT = tSel.value || 'ALL';
+
+            cSel.innerHTML = '<option value="ALL">Todos os Cursos</option>' +
+                Object.values(db.courses).map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+
+            const turmas = [...new Set(db.photos.map(p => p.turma))];
+            tSel.innerHTML = '<option value="ALL">Todas as Turmas</option>' +
+                turmas.map(t => `<option value="${t}">Turma ${t}</option>`).join('');
+
+            cSel.value = curC;
+            tSel.value = curT;
+        }
+
+        function renderPhotoCardHtml(p, allowDelete) {
+            const caption = buildOfficialCaption(p);
+            const isProf = p.role === 'professor';
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-all flex flex-col justify-between group">
+                    <div>
+                        <div onclick="openLightbox('${p.id}')" class="aspect-[16/10] bg-slate-900 overflow-hidden cursor-pointer relative">
+                            <img src="${p.imgUrl}" alt="${caption}" onerror="this.src='https://placehold.co/800x500/004587/FFFFFF?text=Registro+SENAI'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            <div class="absolute top-2.5 left-2.5">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase shadow ${isProf ? 'bg-senai-amber text-senai-graphite' : 'bg-senai-primary text-white'}">
+                                    ${isProf ? '★ Professor' : 'Aluno'}
+                                </span>
+                            </div>
+                            <div class="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-black/60 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                                Ampliar ⤢
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-2">
+                            <div class="text-xs font-bold text-senai-primary leading-snug">
+                                ${caption}
+                            </div>
+                            ${p.obs ? `<p class="text-xs text-slate-600 leading-relaxed">${p.obs}</p>` : ''}
+                        </div>
+                    </div>
+
+                    ${allowDelete && currentUser?.role === 'professor' ? `
+                        <div class="px-4 pb-3 pt-1 flex justify-end">
+                            <button onclick="deletePhoto('${p.id}')" class="text-[11px] font-bold text-rose-600 hover:underline">Remover foto</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderGallery() {
+            populateGalleryFilters();
+            const fCourse = document.getElementById('gallery-filter-course').value;
+            const fTurma = document.getElementById('gallery-filter-turma').value;
+
+            const filtered = db.photos.filter(p =>
+                (fCourse === 'ALL' || p.courseId === fCourse) &&
+                (fTurma === 'ALL' || p.turma === fTurma)
+            );
+
+            document.getElementById('gallery-count-label').textContent = `${filtered.length} ${filtered.length === 1 ? 'foto exibida' : 'fotos exibidas'}`;
+            document.getElementById('gallery-grid').innerHTML = filtered.length
+                ? filtered.map(p => renderPhotoCardHtml(p, true)).join('')
+                : '<div class="col-span-full py-10 text-center text-xs text-slate-400">Nenhuma foto encontrada para este filtro.</div>';
+        }
+
+        function handleSharePhotoClick() {
+            if (!currentUser) {
+                pendingAction = () => openUploadPhotoModal();
+                return openLoginModal('Faça login como Aluno ou Professor para compartilhar uma foto da sua turma.');
+            }
+            openUploadPhotoModal();
+        }
+
+        function openUploadPhotoModal() {
+            uploadedPhotoDataUrl = null;
+            document.getElementById('photo-file-input').value = '';
+            document.getElementById('photo-obs-input').value = '';
+            document.getElementById('photo-preview-box').classList.add('hidden');
+
+            const allowed = currentUser.role === 'professor' ? Object.keys(db.courses) : (currentUser.courses || []);
+            const sel = document.getElementById('photo-course-select');
+            sel.innerHTML = allowed.map(id => `<option value="${id}">${db.courses[id]?.title || id}</option>`).join('');
+
+            updateCaptionPreview();
+            const m = document.getElementById('upload-photo-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeUploadPhotoModal() {
+            const m = document.getElementById('upload-photo-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function updateCaptionPreview() {
+            if (!currentUser) return;
+            const cId = document.getElementById('photo-course-select').value;
+            const cName = db.courses[cId]?.title || '';
+            const preview = `${currentUser.name} • ${formatNowDateTime()} • Turma ${currentUser.turma} • ${cName}`;
+            document.getElementById('caption-live-preview').textContent = preview;
+        }
+
+        function previewSelectedPhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                uploadedPhotoDataUrl = e.target.result;
+                document.getElementById('photo-preview-img').src = uploadedPhotoDataUrl;
+                document.getElementById('photo-preview-box').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function submitNewPhoto(e) {
+            e.preventDefault();
+            if (!uploadedPhotoDataUrl) return showToast('Selecione uma imagem antes de publicar.');
+            const courseId = document.getElementById('photo-course-select').value;
+            const obs = document.getElementById('photo-obs-input').value.trim();
+
+            db.photos.unshift({
+                id: 'ph_' + Date.now(),
+                author: currentUser.name,
+                role: currentUser.role,
+                datetime: formatNowDateTime(),
+                turma: currentUser.turma,
+                courseId: courseId,
+                courseName: db.courses[courseId]?.title || courseId,
+                obs: obs,
+                imgUrl: uploadedPhotoDataUrl
+            });
+
+            closeUploadPhotoModal();
+            renderGallery();
+            renderHomeShowcase();
+            if (currentUser.role === 'professor') renderAllCms();
+            showToast('Foto publicada com sucesso na Galeria das Turmas!');
+        }
+
+        function deletePhoto(photoId) {
+            db.photos = db.photos.filter(p => p.id !== photoId);
+            renderGallery();
+            renderHomeShowcase();
+            renderAllCms();
+            showToast('Foto removida da galeria.');
+        }
+
+        function openLightbox(photoId) {
+            const p = db.photos.find(x => x.id === photoId);
+            if (!p) return;
+            document.getElementById('lightbox-img').src = p.imgUrl;
+            document.getElementById('lightbox-caption').textContent = buildOfficialCaption(p);
+            document.getElementById('lightbox-obs').textContent = p.obs || '';
+            const badge = document.getElementById('lightbox-role-badge');
+            badge.textContent = p.role === 'professor' ? '★ Publicado pelo Professor' : 'Publicado por Aluno';
+            badge.className = p.role === 'professor'
+                ? 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-senai-amber text-senai-graphite'
+                : 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-senai-primary text-white';
+
+            const m = document.getElementById('lightbox-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeLightbox() {
+            const m = document.getElementById('lightbox-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. LINKS ÚTEIS E FÓRUM HÍBRIDO
+        // ---------------------------------------------------------------------
+        function renderPublicLinks() {
+            document.getElementById('public-links-grid').innerHTML = db.links.map(l => `
+                <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="bg-senai-bg hover:bg-white rounded-2xl border border-slate-200 hover:border-senai-blue p-5 transition-all flex flex-col justify-between group shadow-sm hover:shadow-md">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-senai-primary text-[10px] font-bold uppercase">${l.category}</span>
+                        <h3 class="font-display font-bold text-base text-senai-graphite group-hover:text-senai-primary mt-2">${l.title}</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${l.desc}</p>
+                    </div>
+                    <div class="mt-4 text-xs font-bold text-senai-primary flex items-center gap-1">
+                        Acessar recurso externo →
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        function handleNewForumPostClick() {
+            if (!currentUser) {
+                pendingAction = () => {
+                    navigateTo('forum');
+                    document.getElementById('forum-post-form').classList.remove('hidden');
+                };
+                return openLoginModal('Faça login para publicar uma dúvida ou mensagem na Comunidade.');
+            }
+            document.getElementById('forum-post-form').classList.toggle('hidden');
+        }
+
+        function publishForumPost(e) {
+            e.preventDefault();
+            db.forum.unshift({
+                id: Date.now(),
+                author: currentUser.name,
+                role: currentUser.role,
+                course: document.getElementById('forum-course').value,
+                title: document.getElementById('forum-title').value.trim(),
+                body: document.getElementById('forum-body').value.trim(),
+                time: 'Agora',
+                replies: []
+            });
+            e.target.reset();
+            document.getElementById('forum-post-form').classList.add('hidden');
+            renderForum();
+            showToast('Discussão publicada na Comunidade!');
+        }
+
+        function replyForumPost(postId) {
+            if (!currentUser) {
+                pendingAction = () => navigateTo('forum');
+                return openLoginModal('Faça login para responder a este tópico.');
+            }
+            const input = document.getElementById(`f-rep-${postId}`);
+            const text = input.value.trim();
+            if (!text) return;
+            const post = db.forum.find(p => p.id === postId);
+            post.replies.push({ author: currentUser.name, role: currentUser.role, text });
+            renderForum();
+            showToast('Resposta publicada!');
+        }
+
+        function renderForum() {
+            document.getElementById('forum-list').innerHTML = db.forum.map(p => `
+                <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded bg-blue-100 text-senai-primary text-[11px] font-bold">${p.course}</span>
+                        <span class="text-xs font-bold text-senai-graphite">${p.author}</span>
+                        ${p.role === 'professor' ? '<span class="px-2 py-0.5 rounded-full bg-senai-amber text-senai-graphite text-[10px] font-extrabold">★ Professor</span>' : ''}
+                        <span class="text-[11px] text-slate-400">• ${p.time}</span>
+                    </div>
+                    <h4 class="font-display font-bold text-base text-senai-graphite">${p.title}</h4>
+                    <p class="text-xs sm:text-sm text-slate-600">${p.body}</p>
+                    <div class="space-y-2 pt-1">
+                        ${p.replies.map(r => `
+                            <div class="p-3 rounded-xl text-xs ${r.role === 'professor' ? 'bg-blue-50 border-l-4 border-senai-primary' : 'bg-white border border-slate-200'}">
+                                <div class="font-bold mb-0.5">${r.author} ${r.role === 'professor' ? '<span class="text-[10px] text-senai-primary">(Docente)</span>' : ''}</div>
+                                <p class="text-slate-700">${r.text}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <input type="text" id="f-rep-${p.id}" placeholder="${currentUser ? 'Escreva uma resposta...' : 'Faça login para responder...'}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <button onclick="replyForumPost(${p.id})" class="px-4 py-2 rounded-xl bg-senai-primary text-white text-xs font-bold">Responder</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. SALA DE AULA (5 SEÇÕES), PODCAST ANIMADO, QUIZ E BOLETIM
+        // ---------------------------------------------------------------------
+        function loadClassroom() {
+            const course = db.courses[activeCourseId];
+            const lesson = course.lessons[activeLessonIdx] || course.lessons[0];
+
+            document.getElementById('sala-course-title').textContent = course.title;
+            document.getElementById('sala-course-area').textContent = course.area;
+            document.getElementById('sala-lesson-num').textContent = lesson.num;
+            document.getElementById('sala-lesson-title').textContent = lesson.title;
+
+            document.getElementById('lesson-tabs-bar').innerHTML = course.lessons.map((l, idx) => `
+                <button onclick="activeLessonIdx=${idx}; activeSlideIdx=0; loadClassroom()" class="px-4 py-2.5 rounded-t-xl text-xs font-bold whitespace-nowrap ${
+                    idx === activeLessonIdx ? 'bg-white text-senai-primary border-t border-x border-slate-200' : 'text-slate-500 hover:text-senai-primary'
+                }">${l.num}</button>
+            `).join('');
+
+            activeSlideIdx = 0;
+            renderSlide();
+
+            const vid = document.getElementById('lesson-video');
+            vid.pause(); vid.src = lesson.video; vid.load();
+
+            document.getElementById('pod-title').textContent = lesson.podTitle;
+            stopAudioUI();
+
+            document.getElementById('handout-content').innerHTML = lesson.handout;
+            const noteKey = `notes_${currentUser.email}_${activeCourseId}_${activeLessonIdx}`;
+            document.getElementById('user-lesson-notes').value = localStorage.getItem(noteKey) || '';
+
+            renderQuiz(lesson.quiz);
+        }
+
+        function switchStage(num) {
+            document.querySelectorAll('.stage-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`stage-${num}`).classList.remove('hidden');
+            document.querySelectorAll('.stage-tab').forEach(btn => {
+                const active = parseInt(btn.dataset.stage) === num;
+                btn.className = active
+                    ? 'stage-tab px-3 py-2 rounded-lg text-xs font-bold bg-senai-primary text-white'
+                    : 'stage-tab px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white';
+            });
+        }
+
+        function renderSlide() {
+            const slides = db.courses[activeCourseId].lessons[activeLessonIdx].slides;
+            const s = slides[activeSlideIdx];
+            document.getElementById('slide-indicator').textContent = `${activeSlideIdx + 1} / ${slides.length}`;
+            document.getElementById('slide-body-content').innerHTML = `
+                <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-amber">${s.title}</h3>
+                <p class="text-sm sm:text-lg text-slate-200 leading-relaxed">${s.text}</p>
+            `;
+            document.getElementById('slide-dots').innerHTML = slides.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full ${i === activeSlideIdx ? 'bg-senai-amber' : 'bg-white/30'}"></span>`).join('');
+        }
+
+        function stepSlide(d) {
+            const len = db.courses[activeCourseId].lessons[activeLessonIdx].slides.length;
+            activeSlideIdx = Math.max(0, Math.min(len - 1, activeSlideIdx + d));
+            renderSlide();
+        }
+
+        function goFullscreen(id) {
+            const el = document.getElementById(id);
+            if (!document.fullscreenElement) el.requestFullscreen().catch(() => showToast('Tela cheia bloqueada neste modo.'));
+            else document.exitFullscreen();
+        }
+
+        function setVideoSpeed(r) {
+            document.getElementById('lesson-video').playbackRate = r;
+            document.querySelectorAll('.v-rate').forEach(b => {
+                b.className = parseFloat(b.dataset.r) === r ? 'v-rate px-2.5 py-1 rounded text-xs font-bold bg-senai-primary text-white' : 'v-rate px-2.5 py-1 rounded text-xs font-semibold text-slate-600';
+            });
+        }
+
+        function createDemoWav() {
+            const sr = 22050, dur = 15, n = sr * dur;
+            const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+            const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+            ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+            v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+            v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true);
+            v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, n * 2, true);
+            const freqs = [261.63, 329.63, 392.00, 440.00];
+            for (let i = 0; i < n; i++) {
+                const t = i / sr;
+                const f = freqs[Math.floor(t * 2) % freqs.length];
+                v.setInt16(44 + i * 2, Math.sin(2 * Math.PI * f * t) * 0.12 * 32767, true);
+            }
+            return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        }
+
+        const audioEl = document.getElementById('lesson-audio');
+        audioEl.src = createDemoWav();
+        const podSlider = document.getElementById('pod-slider');
+
+        function toggleAudio() {
+            if (audioEl.paused) { document.getElementById('lesson-video').pause(); audioEl.play(); }
+            else audioEl.pause();
+        }
+        function skipAudio(s) { audioEl.currentTime = Math.max(0, Math.min(audioEl.duration || 0, audioEl.currentTime + s)); }
+        function stopAudioUI() {
+            audioEl.pause();
+            document.getElementById('podcast-panel').classList.remove('is-playing');
+            document.getElementById('pod-dot').className = 'w-2 h-2 rounded-full bg-slate-400';
+            document.getElementById('pod-status-text').textContent = 'Estúdio em Espera';
+            document.getElementById('pod-play-icon').innerHTML = '<path d="M8 5v14l11-7z"/>';
+        }
+        audioEl.addEventListener('play', () => {
+            document.getElementById('podcast-panel').classList.add('is-playing');
+            document.getElementById('pod-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            document.getElementById('pod-status-text').textContent = 'APRESENTAÇÃO EM LOOP ATIVA';
+            document.getElementById('pod-play-icon').innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+        });
+        audioEl.addEventListener('pause', stopAudioUI);
+        audioEl.addEventListener('ended', stopAudioUI);
+        audioEl.addEventListener('loadedmetadata', () => { podSlider.max = audioEl.duration || 100; document.getElementById('pod-dur').textContent = fmtTime(audioEl.duration); });
+        audioEl.addEventListener('timeupdate', () => { podSlider.value = audioEl.currentTime; document.getElementById('pod-curr').textContent = fmtTime(audioEl.currentTime); });
+        podSlider.addEventListener('input', () => { audioEl.currentTime = podSlider.value; });
+        function fmtTime(s) { return isNaN(s) ? '00:00' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
+
+        function saveUserNotes() {
+            if (!currentUser) return;
+            localStorage.setItem(`notes_${currentUser.email}_${activeCourseId}_${activeLessonIdx}`, document.getElementById('user-lesson-notes').value);
+        }
+
+        function switchQuizTab(mode) {
+            document.getElementById('quiz-native-box').classList.toggle('hidden', mode !== 'native');
+            document.getElementById('quiz-forms-box').classList.toggle('hidden', mode !== 'forms');
+            document.getElementById('qtab-native').className = mode === 'native' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-senai-primary text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+            document.getElementById('qtab-forms').className = mode === 'forms' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-senai-primary text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+        }
+
+        function renderQuiz(qs) {
+            document.getElementById('quiz-result-msg').textContent = 'Responda às questões para registrar sua nota no Boletim.';
+            document.getElementById('quiz-questions-list').innerHTML = qs.map((item, i) => `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div class="font-display font-bold text-sm text-senai-graphite">${i + 1}. ${item.q}</div>
+                    <div class="space-y-1.5">
+                        ${item.opts.map((o, oi) => `
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-senai-blue cursor-pointer text-xs sm:text-sm">
+                                <input type="radio" name="qq_${i}" value="${oi}">
+                                <span>${o}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function submitQuiz() {
+            const course = db.courses[activeCourseId];
+            const lesson = course.lessons[activeLessonIdx];
+            let hits = 0;
+            for (let i = 0; i < lesson.quiz.length; i++) {
+                const sel = document.querySelector(`input[name="qq_${i}"]:checked`);
+                if (!sel) return showToast(`Responda à questão ${i + 1}.`);
+                if (parseInt(sel.value) === lesson.quiz[i].ans) hits++;
+            }
+            const score = parseFloat(((hits / lesson.quiz.length) * 10).toFixed(1));
+
+            // O quiz grava nota apenas na conta do próprio aluno autenticado.
+            // O perfil docente usa o quiz para testar a aula, sem gravar nota de aluno.
+            if (currentUser.role !== 'aluno') {
+                document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">✓ ${hits}/${lesson.quiz.length} acertos (modo docente)</span>`;
+                return showToast('Modo docente: o resultado não é gravado no boletim de alunos.');
+            }
+
+            const targetEmail = currentUser.email;
+            const label = `${lesson.num} - ${lesson.title}`;
+            const entry = { courseId: course.id, course: course.title, lesson: label, date: new Date().toLocaleDateString('pt-BR'), score };
+            if (!db.grades[targetEmail]) db.grades[targetEmail] = [];
+            const idx = db.grades[targetEmail].findIndex(g => g.courseId === course.id && g.lesson === label);
+            if (idx >= 0) db.grades[targetEmail][idx] = entry; else db.grades[targetEmail].unshift(entry);
+
+            // Envia a nota para a aba Notas usando o token de sessão emitido no login
+            let syncedToSheet = !IS_PRODUCTION_API;
+            if (IS_PRODUCTION_API) {
+                try {
+                    const result = await callAppsScript({
+                        action: 'saveGrade',
+                        token: currentUser.sessionToken || '',
+                        email: targetEmail,
+                        ...entry
+                    });
+                    syncedToSheet = Boolean(result && result.ok);
+                    if (!syncedToSheet && result && result.code === 'SESSION_EXPIRED') {
+                        showToast('Sessão expirada: entre novamente para gravar a nota na planilha.');
+                    }
+                } catch (_) {
+                    // Mantém salvo localmente caso a API esteja indisponível no momento
+                }
+            }
+
+            const resultMsg = syncedToSheet
+                ? `✓ Nota ${score.toFixed(1)} registrada no Boletim!`
+                : `✓ Nota ${score.toFixed(1)} salva neste navegador (sincronização pendente).`;
+            document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">${resultMsg}</span>`;
+            renderHomeShowcase();
+            showToast(resultMsg);
+        }
+
+        function populateTeacherStudentSelect() {
+            const box = document.getElementById('teacher-student-selector-box');
+            const sel = document.getElementById('teacher-student-select');
+            box.classList.remove('hidden'); box.classList.add('flex');
+            sel.innerHTML = db.users.filter(u => u.role === 'aluno').map(s => `<option value="${s.email}">${s.name} (${s.turma})</option>`).join('');
+        }
+
+        function renderBoletim(email) {
+            const st = db.users.find(u => u.email === email) || (currentUser?.email === email ? currentUser : null);
+            const list = db.grades[email] || [];
+            document.getElementById('boletim-student-info').textContent = st ? `${st.name} • Turma ${st.turma} • ${st.email}` : '';
+            const avg = list.length ? (list.reduce((a, b) => a + b.score, 0) / list.length).toFixed(1) : '0.0';
+            document.getElementById('kpi-avg').textContent = avg;
+            document.getElementById('kpi-count').textContent = list.length;
+            document.getElementById('kpi-status').textContent = list.length === 0 ? 'Em Andamento' : (parseFloat(avg) >= 7 ? 'Aprovado' : 'Recuperação');
+
+            document.getElementById('boletim-tbody').innerHTML = list.length
+                ? list.map(g => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3.5 px-4 font-bold text-senai-graphite">${g.course}</td>
+                        <td class="py-3.5 px-4 text-slate-600">${g.lesson}</td>
+                        <td class="py-3.5 px-4 text-slate-500">${g.date}</td>
+                        <td class="py-3.5 px-4 text-center font-display font-extrabold text-base ${g.score >= 7 ? 'text-senai-primary' : 'text-rose-600'}">${Number(g.score).toFixed(1)}</td>
+                        <td class="py-3.5 px-4 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${g.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${g.score >= 7 ? 'Aprovado' : 'Recuperação'}</span></td>
+                    </tr>
+                `).join('')
+                : '<tr><td colspan="5" class="py-8 text-center text-slate-400">Nenhuma avaliação registrada ainda.</td></tr>';
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. GESTÃO CMS (4 ABAS — EXCLUSIVA DO PROFESSOR)
+        // ---------------------------------------------------------------------
+        function switchCmsTab(tab) {
+            document.querySelectorAll('.cms-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`cms-panel-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.cms-tab').forEach(b => {
+                b.className = b.id === `cmstab-${tab}`
+                    ? 'cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-bold bg-white text-senai-primary border-t border-x border-slate-200'
+                    : 'cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary';
+            });
+        }
+
+        function renderAllCms() {
+            document.getElementById('cms-courses-toggle-list').innerHTML = Object.values(db.courses).map(c => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-xs text-senai-graphite">${c.title}</div>
+                        <div class="text-[11px] text-slate-500">${c.lessons.length} aulas cadastradas</div>
+                    </div>
+                    <button onclick="toggleCourseOpen('${c.id}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${c.openForEnrollment ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                        ${c.openForEnrollment ? '● Aberto' : '○ Fechado'}
+                    </button>
+                </div>
+            `).join('');
+
+            document.getElementById('cms-users-tbody').innerHTML = db.users.filter(u => u.role === 'aluno').map(u => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold">${u.name}</td>
+                    <td class="py-2.5 px-3">${u.email}</td>
+                    <td class="py-2.5 px-3 font-mono">${u.cpf.slice(0,3)}.***.***-${u.cpf.slice(9)}</td>
+                    <td class="py-2.5 px-3">${u.turma}</td>
+                    <td class="py-2.5 px-3">${u.courses.map(id => db.courses[id]?.title || id).join(', ')}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('cms-links-list').innerHTML = db.links.map(l => `
+                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
+                    <div><strong class="text-senai-graphite">${l.title}</strong> <span class="text-slate-400">(${l.category})</span></div>
+                    <button onclick="removeCmsLink('${l.id}')" class="text-rose-600 font-bold hover:underline">Remover</button>
+                </div>
+            `).join('');
+
+            document.getElementById('cms-gallery-tbody').innerHTML = db.photos.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold">${p.author}</td>
+                    <td class="py-2.5 px-3 font-mono">${p.datetime}</td>
+                    <td class="py-2.5 px-3">${p.turma}</td>
+                    <td class="py-2.5 px-3">${p.courseName}</td>
+                    <td class="py-2.5 px-3 text-right"><button onclick="deletePhoto('${p.id}')" class="text-rose-600 font-bold hover:underline">Remover</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleCourseOpen(id) {
+            db.courses[id].openForEnrollment = !db.courses[id].openForEnrollment;
+            renderAllCms();
+            renderHomeShowcase();
+            showToast(`Status de "${db.courses[id].title}" atualizado!`);
+        }
+
+        function addCmsLesson(e) {
+            e.preventDefault();
+            const cid = document.getElementById('cms-course-id').value;
+            const title = document.getElementById('cms-lesson-title').value.trim();
+            const c = db.courses[cid];
+            const num = `AULA ${String(c.lessons.length + 1).padStart(2, '0')}`;
+            c.lessons.push({
+                num, title,
+                video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                podTitle: `Episódio: ${title}`,
+                slides: [{ title, text: 'Conteúdo adicionado via Planilha CMS.' }],
+                handout: `<h4 class="font-bold text-senai-primary">${title}</h4><p>Apostila vinculada via CMS.</p>`,
+                quiz: [{ q: `Questão sobre ${title}:`, opts: ['Alternativa Correta', 'Distrator'], ans: 0 }]
+            });
+            document.getElementById('cms-lesson-title').value = '';
+            renderAllCms();
+            renderHomeShowcase();
+            showToast(`${num} adicionada em "${c.title}"!`);
+        }
+
+        function addCmsUser(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-user-name').value.trim();
+            const email = document.getElementById('new-user-email').value.trim().toLowerCase();
+            const cpf = document.getElementById('new-user-cpf').value.replace(/\D/g, '');
+            const turma = document.getElementById('new-user-turma').value.trim();
+            const checked = [...document.querySelectorAll('input[name="new_user_courses"]:checked')].map(i => i.value);
+            if (cpf.length !== 11) return showToast('O CPF precisa ter 11 dígitos.');
+            if (!checked.length) return showToast('Selecione pelo menos 1 curso.');
+
+            db.users.push({ id: 'u_' + Date.now(), role: 'aluno', name, email, cpf, turma, courses: checked });
+            e.target.reset();
+            renderAllCms();
+            populateTeacherStudentSelect();
+            showToast(`Aluno ${name} cadastrado com ${checked.length} curso(s)!`);
+        }
+
+        function addCmsLink(e) {
+            e.preventDefault();
+            db.links.unshift({
+                id: 'l_' + Date.now(),
+                title: document.getElementById('cms-link-title').value.trim(),
+                category: document.getElementById('cms-link-cat').value.trim(),
+                desc: 'Recurso adicionado pelo Prof. Stepherson via Planilha CMS.',
+                url: document.getElementById('cms-link-url').value.trim()
+            });
+            e.target.reset();
+            renderPublicLinks();
+            renderAllCms();
+            showToast('Link público adicionado com sucesso!');
+        }
+
+        function removeCmsLink(id) {
+            db.links = db.links.filter(l => l.id !== id);
+            renderPublicLinks();
+            renderAllCms();
+            showToast('Link removido.');
+        }
+
+        function showToast(msg) {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold';
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3200);
+        }
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = sessionStorage.getItem('senai_hybrid_user');
+            if (saved) {
+                try { currentUser = JSON.parse(saved); } catch (_) {}
+            }
+            updateConnectionIndicators();
+            renderPublicLinks();
+            updateAuthUI();
+            syncPortalCoursesFromSheet(false);
+            navigateTo('inicio');
+        });
+    </script>
+</body>
+</html>

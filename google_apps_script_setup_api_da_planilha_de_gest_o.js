@@ -1,0 +1,623 @@
+/**
+ * ============================================================================
+ * PORTAL DOS ALUNOS — PROF. STEPHERSON FONTOURA (PADRÃO SENAI)
+ * Script de Criação Automática da Base (5 abas + sessões) + API Web App (LGPD)
+ * ============================================================================
+ *
+ * COMO USAR:
+ * 1. Crie uma Google Planilha em branco no seu Google Drive (deixe-a PRIVADA).
+ * 2. Vá em: Extensões > Apps Script.
+ * 3. Apague o código inicial, cole TODO este arquivo e salve (Ctrl + S).
+ * 4. No topo do editor, selecione a função "setupPortalSENAI" e clique em "Executar".
+ *    (Na primeira vez, clique em Revisar Permissões > Avançado > Acessar projeto).
+ * 5. Depois, clique em: Implantar > Nova implantação > App da Web
+ *    - Executar como: Eu
+ *    - Quem pode acessar: Qualquer pessoa
+ * 6. Copie a URL gerada e cole em APP_CONFIG.APPS_SCRIPT_URL no seu index.html.
+ *
+ * SEGURANÇA (LGPD):
+ * - A aba `Usuarios` NUNCA deve ser publicada como CSV público. Ela só é lida
+ *   por este script, que roda com a sua conta e devolve apenas os dados do
+ *   próprio usuário autenticado.
+ * - Toda gravação de nota exige um token de sessão emitido no login e só é
+ *   aceita para a própria conta do aluno (ou por um perfil professor).
+ * - Login com limite de tentativas: após LOGIN_MAX_ATTEMPTS falhas para o mesmo
+ *   e-mail, novas tentativas são bloqueadas por LOGIN_BLOCK_SECONDS.
+ */
+
+// Cores Institucionais SENAI para formatação das abas
+const SENAI_HEADER_BG = '#004587';
+const SENAI_HEADER_FG = '#FFFFFF';
+const SENAI_ZEBRA_BG  = '#F1F5F9';
+
+// Parâmetros de segurança da API
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // Token válido por 8 horas
+const LOGIN_MAX_ATTEMPTS = 5;              // Falhas permitidas por e-mail...
+const LOGIN_BLOCK_SECONDS = 15 * 60;       // ...dentro desta janela (15 minutos)
+const MAX_SESSION_ROWS = 500;              // Limpeza automática da aba Sessoes
+
+/**
+ * Adiciona um menu personalizado na Google Planilha ao abri-la
+ */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Portal SENAI')
+    .addItem('1. Criar / Reconstruir Abas do Portal', 'setupPortalSENAI')
+    .addToUi();
+}
+
+/**
+ * FUNÇÃO DE 1 CLIQUE: Cria as abas, formata cabeçalhos, protege CPF como texto
+ * e preenche dados iniciais de exemplo para testes imediatos.
+ */
+function setupPortalSENAI() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Definição estruturada das abas da Planilha 2 (Privada)
+  const schemas = [
+    {
+      name: 'Cursos_Aulas',
+      headers: [
+        'Curso_ID', 'Nome_Curso', 'Area', 'Carga_Horaria', 'Nr_Aula',
+        'Titulo_Aula', 'Link_Slides', 'Link_Video', 'Link_Audio', 'Link_PDF', 'Link_Forms'
+      ],
+      rows: [
+        [
+          'logistica', 'Gestão de Logística & WMS', 'Logística & Operações', '60h', 'AULA 01',
+          'Recebimento, Conferência Cega e WMS', '', '', '', '', ''
+        ],
+        [
+          'logistica', 'Gestão de Logística & WMS', 'Logística & Operações', '60h', 'AULA 02',
+          'Curva ABC e Inventário Cíclico', '', '', '', '', ''
+        ],
+        [
+          'logica', 'Lógica de Programação e Algoritmos', 'Tecnologia da Informação', '60h', 'AULA 01',
+          'Pensamento Computacional e Variáveis', '', '', '', '', ''
+        ],
+        [
+          'ia', 'IA Aplicada ao Trabalho & NotebookLM', 'Transformação Digital', '40h', 'AULA 01',
+          'Engenharia de Prompts e Fontes Fechadas', '', '', '', '', ''
+        ],
+        [
+          'sst', 'Segurança do Trabalho - SST e NRs', 'Saúde e Segurança', '30h', 'AULA 01',
+          'Hierarquia de Riscos e NR-06', '', '', '', '', ''
+        ]
+      ],
+      textColumns: []
+    },
+    {
+      name: 'Usuarios',
+      headers: ['Email', 'CPF_ou_Senha', 'Nome_Completo', 'Perfil', 'Turma', 'Cursos_Liberados'],
+      // ATENÇÃO: credenciais FICTÍCIAS, apenas para o primeiro teste.
+      // Troque por alunos reais e por uma senha docente forte antes de divulgar o portal.
+      rows: [
+        ['lucas.mendes@aluno.senai.br', '00000000000', 'Lucas Mendes', 'aluno', 'LOG-2026-N', 'logistica,logica'],
+        ['ana.carolina@aluno.senai.br', '11111111111', 'Ana Carolina', 'aluno', 'INF-2026-M', 'logica,ia,sst'],
+        ['stepherson@senai.br', 'altere-esta-senha', 'Prof. Stepherson Fontoura', 'professor', 'DOCENTE', 'TODOS']
+      ],
+      // Coluna B (índice 2) formatada como Texto Simples para nunca perder zero à esquerda no CPF
+      textColumns: [2]
+    },
+    {
+      name: 'Links_Uteis',
+      headers: ['ID', 'Titulo', 'Categoria', 'Descricao', 'URL'],
+      rows: [
+        ['l1', 'Portugol Web Studio', 'Programação', 'Ambiente online gratuito para praticar algoritmos em Portugol.', 'https://portugol.dev'],
+        ['l2', 'NotebookLM (Google)', 'Inteligência Artificial', 'Ferramenta para gerar resumos em áudio, vídeo e guias de estudo.', 'https://notebooklm.google.com'],
+        ['l3', 'Portal da Indústria — SENAI', 'Institucional', 'Notícias, cursos nacionais e biblioteca técnica da rede SENAI.', 'https://www.portaldaindustria.com.br/senai/'],
+        ['l4', 'Consulta CA de EPIs', 'Segurança (SST)', 'Base pública para consultar a validade do CA de EPIs.', 'https://consultaca.com']
+      ],
+      textColumns: []
+    },
+    {
+      name: 'Galeria_Fotos',
+      headers: ['ID', 'Autor', 'Perfil', 'DataHora', 'Turma', 'Curso_ID', 'Nome_Curso', 'Observacao', 'URL_Imagem'],
+      rows: [
+        [
+          'ph1', 'Prof. Stepherson Fontoura', 'professor', '28/11/2026 20:15', 'LOG-2026-N',
+          'logistica', 'Gestão de Logística & WMS',
+          'Prática de conferência cega e endereçamento no laboratório.',
+          'https://placehold.co/800x500/004587/FFFFFF?text=Pratica+WMS+SENAI'
+        ]
+      ],
+      textColumns: [4]
+    },
+    {
+      name: 'Notas',
+      headers: ['Email_Aluno', 'CPF', 'Curso_ID', 'Nome_Curso', 'Aula', 'Data', 'Nota'],
+      rows: [
+        ['lucas.mendes@aluno.senai.br', '00000000000', 'logistica', 'Gestão de Logística & WMS', 'AULA 01 - Recebimento, Conferência Cega e WMS', '28/11/2026', 9.0],
+        ['ana.carolina@aluno.senai.br', '11111111111', 'logica', 'Lógica de Programação e Algoritmos', 'AULA 01 - Pensamento Computacional e Variáveis', '27/11/2026', 10.0]
+      ],
+      textColumns: [2, 6]
+    },
+    {
+      // Aba interna de controle de sessões — não é exposta ao portal.
+      name: 'Sessoes',
+      headers: ['Token_Hash', 'Email', 'Perfil', 'CriadoEm_ms', 'ExpiraEm_ms'],
+      rows: [],
+      textColumns: [1, 2, 3]
+    }
+  ];
+
+  // Cria ou atualiza cada aba
+  schemas.forEach(schema => {
+    let sheet = ss.getSheetByName(schema.name);
+    if (!sheet) {
+      sheet = ss.insertSheet(schema.name);
+    } else {
+      sheet.clear();
+    }
+
+    // Força formato Texto Simples nas colunas críticas ANTES de gravar os valores
+    schema.textColumns.forEach(colIndex => {
+      sheet.getRange(1, colIndex, 1000, 1).setNumberFormat('@');
+    });
+
+    // Cabeçalho
+    const headerRange = sheet.getRange(1, 1, 1, schema.headers.length);
+    headerRange.setValues([schema.headers]);
+    headerRange
+      .setBackground(SENAI_HEADER_BG)
+      .setFontColor(SENAI_HEADER_FG)
+      .setFontWeight('bold')
+      .setHorizontalAlignment('left')
+      .setVerticalAlignment('middle');
+    sheet.setRowHeight(1, 32);
+    sheet.setFrozenRows(1);
+
+    // Dados de exemplo
+    if (schema.rows.length > 0) {
+      const dataRange = sheet.getRange(2, 1, schema.rows.length, schema.headers.length);
+      dataRange.setValues(schema.rows);
+      dataRange.setVerticalAlignment('middle');
+
+      // Zebrado suave para facilitar leitura
+      for (let r = 0; r < schema.rows.length; r++) {
+        if (r % 2 === 1) {
+          sheet.getRange(r + 2, 1, 1, schema.headers.length).setBackground(SENAI_ZEBRA_BG);
+        }
+      }
+    }
+
+    // Ajusta largura automática das colunas com pequena folga
+    for (let c = 1; c <= schema.headers.length; c++) {
+      sheet.autoResizeColumn(c);
+      const w = sheet.getColumnWidth(c);
+      sheet.setColumnWidth(c, Math.min(Math.max(w + 24, 110), 380));
+    }
+  });
+
+  // Remove a aba padrão vazia "Página1" ou "Sheet1" se existir
+  ['Página1', 'Sheet1'].forEach(defaultName => {
+    const defaultSheet = ss.getSheetByName(defaultName);
+    if (defaultSheet && ss.getSheets().length > 1) {
+      ss.deleteSheet(defaultSheet);
+    }
+  });
+
+  // Posiciona na aba Usuarios
+  ss.setActiveSheet(ss.getSheetByName('Usuarios'));
+
+  try {
+    SpreadsheetApp.getUi().alert(
+      'Portal SENAI configurado com sucesso!\n\n' +
+      'As abas foram criadas e formatadas:\n' +
+      '• Cursos_Aulas\n• Usuarios (CPF como Texto Simples)\n• Links_Uteis\n' +
+      '• Galeria_Fotos\n• Notas\n• Sessoes (controle interno de tokens)\n\n' +
+      'Troque as credenciais de exemplo por dados reais antes de divulgar.\n' +
+      'Agora clique em: Implantar > Nova implantação > App da Web.'
+    );
+  } catch (e) {
+    // Execução direta via editor Apps Script sem UI ativa
+    Logger.log('Setup concluído com sucesso! As abas foram criadas.');
+  }
+}
+
+/**
+ * ============================================================================
+ * API WEB APP (LGPD) — CONEXÃO DIRETA COM O index.html
+ * ============================================================================
+ */
+
+/**
+ * Endpoint GET simples para testar no navegador se a API está online
+ */
+function doGet() {
+  return jsonResponse({
+    ok: true,
+    service: 'API Portal dos Alunos — Prof. Stepherson Fontoura (SENAI)',
+    status: 'Online',
+    timestamp: new Date().toISOString()
+  });
+}
+
+/**
+ * Endpoint POST principal.
+ * Ações aceitas: `login`, `saveGrade` (exige token) e `logout`.
+ */
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonResponse({ ok: false, error: 'Requisição vazia.' });
+    }
+
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action || 'login';
+
+    if (action === 'login') {
+      return handleLoginAction(payload);
+    }
+
+    if (action === 'saveGrade') {
+      return handleSaveGradeAction(payload);
+    }
+
+    if (action === 'logout') {
+      return handleLogoutAction(payload);
+    }
+
+    return jsonResponse({ ok: false, error: 'Ação não reconhecida: ' + action });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'Erro interno: ' + err.message });
+  }
+}
+
+/**
+ * Login com limite de tentativas.
+ * Valida E-mail + CPF (Aluno) ou E-mail + Senha (Professor) na aba Usuarios,
+ * emite um token de sessão e devolve apenas os dados permitidos ao usuário.
+ */
+function handleLoginAction(payload) {
+  const email = String(payload.email || '').trim().toLowerCase();
+  const rawCred = String(payload.credencial || '').trim();
+  const cleanCpf = rawCred.replace(/\D/g, '');
+  const requestedRole = String(payload.role || '').trim().toLowerCase();
+
+  if (!email || !rawCred) {
+    return jsonResponse({ ok: false, error: 'Informe e-mail e credencial.' });
+  }
+
+  // ---- Limite de tentativas por e-mail (proteção contra força bruta) ----
+  const rateKey = 'login_fail_' + hashToken_(email).slice(0, 24);
+  if (isLoginBlocked_(rateKey)) {
+    return jsonResponse({
+      ok: false,
+      code: 'RATE_LIMITED',
+      error: 'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.'
+    });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetUsers = ss.getSheetByName('Usuarios');
+  if (!sheetUsers) {
+    return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  const rows = sheetUsers.getDataRange().getDisplayValues();
+  let matchedUser = null;
+
+  for (let i = 1; i < rows.length; i++) {
+    const rowEmail = String(rows[i][0] || '').trim().toLowerCase();
+    const rowCred  = String(rows[i][1] || '').trim();
+    const rowName  = String(rows[i][2] || '').trim();
+    const rowRole  = String(rows[i][3] || '').trim().toLowerCase();
+    const rowTurma = String(rows[i][4] || '').trim();
+    const rowCoursesRaw = String(rows[i][5] || '').trim();
+
+    if (!rowEmail || rowEmail !== email) continue;
+    if (requestedRole && rowRole !== requestedRole) continue;
+
+    const credOk = (rowRole === 'aluno')
+      ? (rowCred.replace(/\D/g, '') === cleanCpf && cleanCpf.length === 11)
+      : safeEquals_(rowCred, rawCred);
+
+    if (credOk) {
+      const coursesList = rowCoursesRaw.toUpperCase() === 'TODOS'
+        ? ['logistica', 'logica', 'ia', 'sst']
+        : rowCoursesRaw.split(',').map(c => c.trim()).filter(Boolean);
+
+      matchedUser = {
+        email: rowEmail,
+        name: rowName,
+        role: rowRole,
+        turma: rowTurma,
+        courses: coursesList
+      };
+      break;
+    }
+  }
+
+  if (!matchedUser) {
+    registerLoginFailure_(rateKey);
+    // Atraso pequeno para desencorajar tentativas automatizadas em sequência
+    Utilities.sleep(400);
+    return jsonResponse({ ok: false, error: 'E-mail ou credencial inválidos.' });
+  }
+
+  clearLoginFailures_(rateKey);
+
+  // Carrega as notas correspondentes da aba Notas
+  const sheetNotas = ss.getSheetByName('Notas');
+  const grades = [];
+
+  if (sheetNotas) {
+    const notaRows = sheetNotas.getDataRange().getDisplayValues();
+    for (let j = 1; j < notaRows.length; j++) {
+      const nEmail = String(notaRows[j][0] || '').trim().toLowerCase();
+      if (!nEmail) continue;
+
+      if (matchedUser.role === 'professor' || nEmail === matchedUser.email) {
+        const rawScore = String(notaRows[j][6] || '0').replace(',', '.');
+        grades.push({
+          email: nEmail,
+          courseId: String(notaRows[j][2] || '').trim(),
+          course: String(notaRows[j][3] || '').trim(),
+          lesson: String(notaRows[j][4] || '').trim(),
+          date: String(notaRows[j][5] || '').trim(),
+          score: parseFloat(rawScore) || 0
+        });
+      }
+    }
+  }
+
+  const token = createSession_(matchedUser.email, matchedUser.role);
+
+  return jsonResponse({
+    ok: true,
+    token: token,
+    expiresInSeconds: Math.floor(SESSION_TTL_MS / 1000),
+    user: matchedUser,
+    grades: grades
+  });
+}
+
+/**
+ * Grava ou atualiza a nota de um aluno na aba Notas ao finalizar um Quiz no portal.
+ * Exige token de sessão válido: aluno grava apenas a própria nota, professor grava qualquer uma.
+ */
+function handleSaveGradeAction(payload) {
+  const session = validateSession_(payload.token);
+  if (!session) {
+    return jsonResponse({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Sessão inválida ou expirada. Faça login novamente.'
+    });
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  const courseId = String(payload.courseId || '').trim();
+  const course = String(payload.course || '').trim();
+  const lesson = String(payload.lesson || '').trim();
+  const date = String(payload.date || '').trim();
+  const score = Number(payload.score);
+
+  if (!email || !courseId || !lesson || isNaN(score)) {
+    return jsonResponse({ ok: false, error: 'Dados incompletos para salvar nota.' });
+  }
+
+  if (score < 0 || score > 10) {
+    return jsonResponse({ ok: false, error: 'Nota fora do intervalo permitido (0 a 10).' });
+  }
+
+  // Aluno só pode gravar a própria nota; professor pode lancar para qualquer aluno.
+  if (session.role !== 'professor' && session.email !== email) {
+    return jsonResponse({ ok: false, error: 'Sem permissão para gravar nota de outro usuário.' });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetNotas = ss.getSheetByName('Notas');
+  if (!sheetNotas) {
+    return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
+  }
+
+  // Busca o CPF do aluno na aba Usuarios (para manter a tabela Notas completa)
+  let cpfAluno = '';
+  const sheetUsers = ss.getSheetByName('Usuarios');
+  if (sheetUsers) {
+    const uRows = sheetUsers.getDataRange().getDisplayValues();
+    for (let i = 1; i < uRows.length; i++) {
+      if (String(uRows[i][0] || '').trim().toLowerCase() === email) {
+        cpfAluno = String(uRows[i][1] || '').replace(/\D/g, '');
+        break;
+      }
+    }
+  }
+
+  // Verifica se já existe nota para este aluno + curso + aula (atualiza em vez de duplicar)
+  const nRows = sheetNotas.getDataRange().getDisplayValues();
+  for (let r = 1; r < nRows.length; r++) {
+    const rEmail = String(nRows[r][0] || '').trim().toLowerCase();
+    const rCourseId = String(nRows[r][2] || '').trim();
+    const rLesson = String(nRows[r][4] || '').trim();
+
+    if (rEmail === email && rCourseId === courseId && rLesson === lesson) {
+      sheetNotas.getRange(r + 1, 6, 1, 2).setValues([[date, score]]);
+      return jsonResponse({ ok: true, updated: true });
+    }
+  }
+
+  // Caso seja nova avaliação, insere nova linha
+  sheetNotas.appendRow([email, cpfAluno, courseId, course, lesson, date, score]);
+  return jsonResponse({ ok: true, created: true });
+}
+
+/**
+ * Encerra a sessão: remove o token do controle interno.
+ */
+function handleLogoutAction(payload) {
+  const cleanToken = String(payload.token || '').trim();
+  if (!cleanToken) {
+    return jsonResponse({ ok: true, loggedOut: false });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Sessoes');
+  if (!sheet || sheet.getLastRow() < 2) {
+    return jsonResponse({ ok: true, loggedOut: false });
+  }
+
+  const tokenHash = hashToken_(cleanToken);
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][0] || '').trim() === tokenHash) {
+      sheet.deleteRow(i + 2);
+      return jsonResponse({ ok: true, loggedOut: true });
+    }
+  }
+
+  return jsonResponse({ ok: true, loggedOut: false });
+}
+
+/**
+ * ============================================================================
+ * SESSÕES E PROTEÇÃO CONTRA FORÇA BRUTA
+ * ============================================================================
+ */
+
+/**
+ * Cria um token aleatório de 256 bits, guarda só o hash SHA-256 na planilha
+ * e devolve o token em texto puro apenas para o navegador que fez o login.
+ */
+function createSession_(email, role) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ensureSessionSheet_(ss);
+
+  purgeExpiredSessions_(sheet);
+
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  const now = Date.now();
+  sheet.appendRow([hashToken_(token), email, role, now, now + SESSION_TTL_MS]);
+
+  return token;
+}
+
+/**
+ * Valida o token recebido e devolve { email, role } ou null se inválido/expirado.
+ */
+function validateSession_(token) {
+  const cleanToken = String(token || '').trim();
+  if (!cleanToken) return null;
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Sessoes');
+  if (!sheet || sheet.getLastRow() < 2) return null;
+
+  const tokenHash = hashToken_(cleanToken);
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+  const now = Date.now();
+
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() !== tokenHash) continue;
+
+    const expiresAt = Number(rows[i][4]) || 0;
+    if (expiresAt <= now) return null;
+
+    return {
+      email: String(rows[i][1] || '').trim().toLowerCase(),
+      role: String(rows[i][2] || '').trim().toLowerCase()
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Garante que a aba interna `Sessoes` exista, já formatada.
+ */
+function ensureSessionSheet_(ss) {
+  let sheet = ss.getSheetByName('Sessoes');
+  if (sheet) return sheet;
+
+  sheet = ss.insertSheet('Sessoes');
+  const headers = ['Token_Hash', 'Email', 'Perfil', 'CriadoEm_ms', 'ExpiraEm_ms'];
+  const headerRange = sheet.getRange(1, 1, 1, headers.length);
+  headerRange.setValues([headers]);
+  headerRange
+    .setBackground(SENAI_HEADER_BG)
+    .setFontColor(SENAI_HEADER_FG)
+    .setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
+/**
+ * Remove sessões expiradas e limita o crescimento da aba.
+ */
+function purgeExpiredSessions_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  const now = Date.now();
+  let removeCount = 0;
+
+  // Percorre de baixo para cima para poder apagar linhas sem deslocar índices
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const expiresAt = Number(rows[i][4]) || 0;
+    const expired = expiresAt <= now;
+    const overflow = (rows.length - removeCount) > MAX_SESSION_ROWS;
+    if (expired || overflow) {
+      sheet.deleteRow(i + 2);
+      removeCount++;
+    }
+  }
+}
+
+/**
+ * Chave de cache por e-mail: bloqueia novas tentativas após N falhas na janela.
+ */
+function isLoginBlocked_(rateKey) {
+  const attempts = Number(CacheService.getScriptCache().get(rateKey)) || 0;
+  return attempts >= LOGIN_MAX_ATTEMPTS;
+}
+
+function registerLoginFailure_(rateKey) {
+  const cache = CacheService.getScriptCache();
+  const attempts = (Number(cache.get(rateKey)) || 0) + 1;
+  cache.put(rateKey, String(attempts), LOGIN_BLOCK_SECONDS);
+}
+
+function clearLoginFailures_(rateKey) {
+  CacheService.getScriptCache().remove(rateKey);
+}
+
+/**
+ * Hash SHA-256 em hexadecimal — usado para tokens e para chaves de rate limit
+ * (evita guardar token em texto puro na planilha e e-mail em chave de cache).
+ */
+function hashToken_(value) {
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(value),
+    Utilities.Charset.UTF_8
+  );
+  return digest.map(function (byte) {
+    const unsigned = byte < 0 ? byte + 256 : byte;
+    return ('0' + unsigned.toString(16)).slice(-2);
+  }).join('');
+}
+
+/**
+ * Comparação de strings em tempo constante (evita vazar o tamanho do segredo).
+ */
+function safeEquals_(a, b) {
+  const left = String(a);
+  const right = String(b);
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) {
+    diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Helper padronizado de resposta JSON
+ */
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

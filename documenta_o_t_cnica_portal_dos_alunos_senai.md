@@ -1,0 +1,254 @@
+# Documentação Técnica e Guia Prático de Implementação
+## Portal dos Alunos — Prof. Stepherson Fontoura (Padrão SENAI)
+
+**Versão:** 1.0  
+**Data:** 30/11/2026  
+**Autoria / Idealização:** Prof. Stepherson Fontoura  
+**Stack Tecnológica:** HTML5, Tailwind CSS (CDN), JavaScript Vanilla (SPA Single-File), Google Sheets (CMS), Google Apps Script (API / LGPD), NotebookLM Studio e GitHub Pages.
+
+---
+
+## 1. Visão Geral e Arquitetura do Projeto
+
+O **Portal dos Alunos** foi projetado sob o conceito de **Portal Híbrido (Vitrine Aberta + Área Restrita Sob Demanda)** em um único arquivo HTML (`index.html`), com custo zero de hospedagem e banco de dados gerenciado diretamente por planilhas do Google.
+
+### 1.1. O que é Público vs. O que é Restrito
+
+| Módulo do Portal | Acesso Visitante | Acesso Aluno (Logado) | Acesso Professor (Gestor) |
+| :--- | :---: | :---: | :---: |
+| **Oportunidades de Qualificação** (Planilha SENAI) | Livre | Livre | Livre |
+| **Catálogo de Cursos & Ementas** | Livre (ver ementa) | Livre + Selo *Matriculado* | Acesso Total |
+| **Galeria de Fotos das Turmas** | Leitura + Lightbox | Leitura + Publicar Foto | Leitura + Publicar + Moderar |
+| **Links Úteis & Recursos** | Livre | Livre | Livre + Gerenciar |
+| **Comunidade & Fórum** | Somente Leitura | Ler, Postar e Responder | Ler, Postar, Responder (Selo Docente) |
+| **Sala de Aula (5 Seções Multimídia)** | Bloqueado (Abre Login) | Apenas Cursos Matriculados | Todos os Cursos |
+| **Boletim de Acompanhamento** | Bloqueado (Abre Login) | Boletim Individual | Boletim de Toda a Turma |
+| **Gestão CMS (4 Abas)** | Oculto | Oculto | Acesso Exclusivo |
+
+### 1.2. Diagrama de Arquitetura e Fluxo de Dados
+
+```text
++-----------------------------------------------------------------------+
+|                    NAVEGADOR DO USUÁRIO (FRONT-END)                   |
+|        Portal dos Alunos (index.html hospedado no GitHub Pages)       |
+|   [Vitrine Pública]  [Sala de Aula]  [Galeria]  [Boletim]  [CMS]      |
++-----------------+----------------------------------+------------------+
+                  |                                  |
+    Leitura CSV   | (Somente Leitura / Público)      | HTTPS POST (Privado / LGPD)
+    (Cursos)      v                                  v
++-----------------------------------+  +--------------------------------+
+|  Google Planilha 1 (Pública)      |  |  Google Apps Script (Web App)  |
+|  "Gestao_Cursos_SENAI"            |  |  Valida E-mail + CPF / Senha   |
+|  Aba: Cursos (14 cursos ativos)   |  +---------------+----------------+
++-----------------------------------+                  |
+                                                       v
+                                       +--------------------------------+
+                                       |  Google Planilha 2 (Privada)   |
+                                       |  Abas: Cursos_Aulas, Usuarios, |
+                                       |  Links_Uteis, Galeria, Notas   |
+                                       +--------------------------------+
+                                                       ^
+                  +------------------------------------+
+                  | Links incorporados (/preview e Forms)
++-----------------------------------------------------------------------+
+|              ECOSSISTEMA DE CONTEÚDO (GOOGLE WORKSPACE)               |
+|  [NotebookLM Studio: Vídeo/Áudio]  [Google Drive]  [Google Forms]     |
++-----------------------------------------------------------------------+
+```
+
+### 1.3. Identidade Visual Institucional (Paleta SENAI)
+
+Para manter consistência profissional em futuras atualizações, utilize sempre os tokens de cor e tipografia abaixo:
+
+* **Azul SENAI Primário:** `#004587` (Cabeçalhos, botões principais, destaques institucionais)
+* **Azul SENAI Secundário / Hover:** `#005CA9`
+* **Azul Marinho Profundo:** `#002F5D` (Botões de inscrição, gradientes do Hero e área de cursos)
+* **Grafite Corporativo:** `#1E293B` (Títulos principais e textos de alto contraste)
+* **Fundo Geral (Cinza Claro):** `#F1F5F9` e `#F4F6F9` (Área de cards)
+* **Âmbar / Destaque Pedagógico:** `#F59E0B` / Hover `#D97706` (Botões de ação, selos do professor e alertas)
+* **Verde Esmeralda (Status Positivo):** `#10B981` (Barras de vagas, selo *Inscrições Abertas*, *Matriculado*)
+* **Tipografia:** `Plus Jakarta Sans` (Títulos e KPIs) e `Inter` (Corpo de texto e tabelas).
+
+---
+
+## 2. Passo 1: Preparação das Mídias no NotebookLM e Google Drive
+
+Antes de cadastrar uma aula na planilha, prepare os objetos educacionais no **Estúdio do NotebookLM**:
+
+1. **Crie um caderno no NotebookLM** com a apostila, slides e referências da aula.
+2. **Gere os artefatos no Estúdio:**
+   * **Video Overview (Vídeo Explicativo):** Faça o download do arquivo `.mp4`.
+   * **Audio Overview (Resumo em Áudio / Podcast):** Faça o download do arquivo `.wav` ou `.mp3`.
+3. **Hospede no Google Drive (ou pasta do repositório GitHub):**
+   * Crie uma pasta no Google Drive chamada `Portal_Alunos_Midias` com permissão *"Qualquer pessoa com o link pode ver"*.
+   * Suba o vídeo (`.mp4`), o áudio (`.mp3`/`.wav`) e a apostila (`.pdf`).
+   * **Truque para Embed (Incorporação Direta):** Ao copiar o link de compartilhamento do Google Drive, troque o final `/view?usp=sharing` por `/preview`.
+     * *Exemplo:* `https://drive.google.com/file/d/ID_DO_ARQUIVO/preview`
+4. **Slides e Avaliações:**
+   * **Google Slides:** Em *Arquivo → Compartilhar → Publicar na Web → Incorporar*, copie a URL do `iframe`.
+   * **Google Forms:** Ative a opção *"Criar teste"* nas configurações do formulário e vincule a resposta à aba `Notas` da sua planilha privada.
+
+---
+
+## 3. Passo 2: Modelagem das Google Planilhas (Base de Dados)
+
+O portal trabalha com **duas planilhas independentes** para separar o que é público (vitrine de cursos abertos) do que é sensível (CPFs e notas dos alunos).
+
+### 3.1. Planilha 1 — Oportunidades de Qualificação (Somente Leitura)
+
+Esta planilha já está em produção e **não deve ter sua estrutura alterada**:
+
+* **ID da Planilha:** `11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA`
+* **Aba utilizada:** `Cursos`
+* **Endpoint CSV utilizado pelo JavaScript:**
+  ```text
+  https://docs.google.com/spreadsheets/d/11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA/gviz/tq?tqx=out:csv&sheet=Cursos
+  ```
+* **Colunas mapeadas automaticamente pelo código:**
+  `ID` | `Curso` | `Carga Horaria` | `Inicio` | `Termino` | `Turno` | `Vagas Totais` | `Vagas Preenchidas` | `Status` | `Link do Grupo`
+* **Regras de negócio aplicadas no portal:**
+  1. Filtra exclusivamente linhas onde `Status` = `Ativo`.
+  2. Calcula `Vagas Restantes = Vagas Totais - Vagas Preenchidas`.
+  3. Exibe o selo `INSCRIÇÕES ABERTAS` (verde) se restarem vagas, ou `VAGAS ESGOTADAS` (vermelho) se for `0`.
+  4. O botão **Fazer inscrição** redireciona o candidato para o portal oficial de inscrições: `https://stepfontoura.github.io/Portal-de-Cursos/`.
+
+### 3.2. Planilha 2 — Base Privada do Portal dos Alunos (5 abas + sessões)
+
+Crie uma nova Google Planilha **privada** (sem compartilhamento público) com as seguintes abas:
+
+#### Aba 1: `Cursos_Aulas`
+| Curso_ID | Nome_Curso | Area | Carga_Horaria | Nr_Aula | Titulo_Aula | Link_Slides | Link_Video | Link_Audio | Link_PDF | Link_Forms |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `logistica` | Gestão de Logística & WMS | Logística | 60h | AULA 01 | Conferência Cega | `url...` | `url...` | `url...` | `url...` | `url...` |
+
+#### Aba 2: `Usuarios` (Acesso Restrito via Apps Script)
+| Email | CPF_ou_Senha | Nome_Completo | Perfil | Turma | Cursos_Liberados |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `lucas.mendes@aluno.senai.br` | `00000000000` | Lucas Mendes | `aluno` | `LOG-2026-N` | `logistica,logica` |
+| `stepherson@senai.br` | `SuaSenhaForte` | Prof. Stepherson Fontoura | `professor` | `DOCENTE` | `TODOS` |
+
+> **Atenção:** A coluna `Cursos_Liberados` aceita múltiplos IDs separados por vírgula, permitindo que um mesmo aluno esteja matriculado em vários cursos simultaneamente.
+
+#### Aba 3: `Links_Uteis`
+| ID | Titulo | Categoria | Descricao | URL |
+| :--- | :--- | :--- | :--- | :--- |
+| `l1` | Portugol Web Studio | Programação | Ambiente online para algoritmos | `https://portugol.dev` |
+
+#### Aba 4: `Galeria_Fotos`
+| ID | Autor | Perfil | DataHora | Turma | Curso_ID | Nome_Curso | Observacao | URL_Imagem |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `ph1` | Prof. Stepherson | `professor` | `28/11/2026 20:15` | `LOG-2026-N` | `logistica` | Gestão de Logística & WMS | Prática WMS | `url...` |
+
+#### Aba 5: `Notas`
+| Email_Aluno | CPF | Curso_ID | Nome_Curso | Aula | Data | Nota |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `lucas.mendes@aluno.senai.br` | `00000000000` | `logistica` | Gestão de Logística & WMS | AULA 01 | `28/11/2026` | `9.0` |
+
+#### Aba 6: `Sessoes` (controle interno)
+
+Criada automaticamente pelo script. Guarda apenas o **hash SHA-256** dos tokens emitidos
+no login, com e-mail, perfil e data de expiração — nenhum token em texto puro é gravado
+na planilha. Não é exposta ao portal e não precisa ser editada manualmente.
+
+---
+
+## 4. Passo 3: Segurança (LGPD) e Autenticação com Google Apps Script
+
+> **Regra Crítica de Segurança:** Nunca publique a aba `Usuarios` como CSV público. Caso contrário, qualquer pessoa poderia inspecionar o código-fonte do site e baixar os CPFs de todos os alunos.
+
+Para autenticar com segurança e custo zero, utilize o **Google Apps Script** como intermediário (API):
+
+### 4.1. Como configurar na prática
+1. Abra a **Planilha 2 (Privada)**.
+2. No menu superior, clique em **Extensões → Apps Script**.
+3. Apague o conteúdo inicial e cole **todo** o arquivo `google_apps_script_setup_api_da_planilha_de_gest_o.js` deste repositório e salve.
+
+> O script completo (criação das abas + API) fica nesse arquivo, e não mais embutido nesta
+documentação, para que ninguém copie uma versão desatualizada do código. Ele já implementa:
+>
+> * **Token de sessão** por login (256 bits), com apenas o hash SHA-256 gravado na aba `Sessoes` e validade de 8 horas.
+> * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
+> * **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a própria nota.
+
+4. Clique em **Implantar → Nova implantação → Tipo: App da Web**.
+5. Configure:
+   * **Executar como:** *Eu (sua conta Google)*.
+   * **Quem pode acessar:** *Qualquer pessoa*.
+6. Copie a **URL do App da Web** gerada e use-a no `fetch()` da função de login no front-end.
+
+---
+
+## 5. Passo 4: Anatomia do Código Front-End (`index.html`)
+
+Todo o portal foi construído como uma **SPA (Single Page Application)** em arquivo único (`index.html`), sem necessidade de Node.js, build ou servidores pagos.
+
+### 5.1. Navegação SPA e Redirecionamento Pós-Login
+* As telas são seções `<section id="view-...">` alternadas pela função `navigateTo(view)`.
+* Quando um visitante tenta acessar uma área restrita (ex.: clicar em *Acessar Aulas*, *Meu Boletim* ou *+ Compartilhar Foto*), o portal:
+  1. Salva a intenção do usuário na variável global `pendingAction`.
+  2. Abre o modal de login (`openLoginModal`) explicando o motivo.
+  3. Após autenticar, executa automaticamente `pendingAction()`, levando o aluno direto ao destino sem perder o contexto.
+* A sessão fica mantida na aba do navegador via `sessionStorage.setItem('senai_hybrid_user', ...)`, incluindo o `sessionToken` devolvido pelo Apps Script — usado para autenticar a gravação de notas no quiz.
+
+### 5.2. Módulo "Oportunidades de Qualificação" (Integração Planilha SENAI)
+* **Leitura ao Vivo:** A função `syncPortalCoursesFromSheet()` faz um `fetch()` na URL CSV da planilha `Gestao_Cursos_SENAI` e converte o texto em objetos JavaScript usando o parser nativo `parseCsvRows()`.
+* **Carregamento Instantâneo (Fallback):** Os 14 cursos ativos já vêm pré-carregados no array `portalCoursesData` para evitar tela em branco caso a rede do aluno bloqueie momentaneamente o Google Sheets.
+* **Filtros em Tempo Real:** A função `renderPortalCourses()` aplica simultaneamente busca textual, filtro de turno (`Todos`, `Vespertino`, `Noturno`), toggle `Somente com vagas` e ordenação (`data de início`, `mais vagas`, `carga horária` ou `alfabética`).
+
+### 5.3. Sala de Aula Multimídia (As 5 Seções)
+1. **01 — Slides:** Navegação por lâminas com suporte nativo à API `element.requestFullscreen()` para projeção em tela cheia.
+2. **02 — Videoaula:** Player HTML5 com seletor de velocidade (`1x`, `1.25x`, `1.5x`, `2x`) e tela cheia.
+3. **03 — Áudio / Podcast com Estúdio em Loop:**
+   * A animação visual (anéis pulsantes, avatares flutuantes e barras de equalizador) é controlada exclusivamente por CSS `@keyframes` vinculados à classe `.is-playing`.
+   * Os listeners `play`, `pause` e `ended` do elemento `<audio>` adicionam ou removem `.is-playing` automaticamente, garantindo que o loop só rode enquanto o áudio estiver tocando.
+4. **04 — Apostila & Caderno de Anotações:** Layout dividido (*split view*) com leitura à esquerda e bloco de notas à direita salvo automaticamente no `localStorage` com chave composta: `notes_{email}_{courseId}_{lessonIdx}`.
+5. **05 — Quiz Avaliativo:** Alternador entre **Quiz Nativo** (corrige na hora, calcula nota de `0` a `10` e injeta no Boletim) e **Google Forms Embutido**.
+
+### 5.4. Galeria de Fotos das Turmas e Regra de Legenda Automática
+* Qualquer visitante visualiza as fotos, filtra por **Curso** ou **Turma** e amplia no **Lightbox** em tela cheia.
+* Ao clicar em **+ Compartilhar Foto da Turma** (exige login), o sistema lê a imagem selecionada via `FileReader` (`readAsDataURL`) e gera automaticamente a legenda oficial através da função `buildOfficialCaption(photo)`:
+  ```text
+  [Nome do Usuário Logado] • [DD/MM/AAAA HH:mm] • Turma [Turma] • [Nome do Curso]
+  ```
+* O perfil **Professor** possui permissão extra para moderar e remover fotos tanto diretamente nos cards quanto na **Aba 4 do CMS**.
+
+---
+
+## 6. Passo 5: Publicação Gratuita no GitHub Pages
+
+Siga este roteiro prático para colocar o portal no ar:
+
+1. **Crie um repositório no GitHub** (ex.: `portal-alunos-stepherson`), marcado como **Public**.
+2. **Envie o repositório local** (o arquivo principal já está nomeado como `index.html` na raiz):
+   ```bash
+   git remote add origin https://github.com/SEU_USUARIO/portal-alunos-stepherson.git
+   git push -u origin main
+   ```
+   As mídias de `01 - CURSOS/` não são enviadas: elas ficam no Google Drive (veja `.gitignore`).
+3. **Ative o GitHub Pages:**
+   * Acesse **Settings → Pages**.
+   * Em *Build and deployment → Source*, selecione **Deploy from a branch**.
+   * Em *Branch*, escolha `main` e pasta `/ (root)`, depois clique em **Save**.
+4. Aguarde cerca de 1 a 2 minutos. O endereço público ficará disponível em:
+   `https://SEU_USUARIO.github.io/portal-alunos-stepherson/`
+
+---
+
+## 7. Checklist de Testes e Solução de Problemas (Troubleshooting)
+
+### 7.1. Checklist Antes de Divulgar aos Alunos
+- [ ] Testar a página inicial em aba anônima (modo Visitante) verificando se os cursos abertos, ementas, galeria e links úteis carregam sem pedir login.
+- [ ] Testar login de **Aluno** digitando CPF com pontos e traços (confirmar se o campo limpa automaticamente para 11 dígitos).
+- [ ] Confirmar que um aluno matriculado em 2 cursos não consegue abrir as aulas de um 3º curso.
+- [ ] Responder a um Quiz Nativo e conferir se a nota aparece imediatamente em **Meu Boletim**.
+- [ ] Testar upload de foto na Galeria e conferir a legenda concatenada (`Nome • Data/Hora • Turma • Curso`).
+- [ ] Testar login de **Professor** e verificar se a aba **Gestão (CMS)** e o **Boletim da Turma** ficam visíveis.
+
+### 7.2. Solução de Problemas Comuns
+
+| Sintoma | Causa Provável | Como Resolver |
+| :--- | :--- | :--- |
+| **Cursos da planilha não atualizam ao vivo** | Planilha não está visível para *"Qualquer pessoa com o link"* ou nome da aba mudou. | Verifique se a aba se chama exatamente `Cursos` e se o compartilhamento de leitura está ativo. |
+| **Vídeo ou PDF do Google Drive aparece com erro de permissão** | Arquivo no Drive está restrito apenas ao proprietário. | Altere o compartilhamento do arquivo para *"Qualquer pessoa com o link (Leitor)"* e use `/preview` no final da URL. |
+| **Login do Apps Script falha com erro de CORS** | No `fetch()`, foi enviado cabeçalho `Content-Type: application/json` (que dispara *preflight* bloqueado pelo Google). | Envie a requisição `POST` com `Content-Type: text/plain;charset=utf-8` contendo o `JSON.stringify(...)` no `body`. |
+| **Aluno não consegue logar com CPF** | CPF cadastrado na planilha sem o zero à esquerda (planilha formatou como número). | Formate a coluna `CPF_ou_Senha` na Google Planilha como **Texto simples** (*Formatar → Número → Texto simples*). |

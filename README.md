@@ -1,0 +1,122 @@
+# Portal dos Alunos — SENAI
+
+Portal web dos alunos do **Prof. Stepherson Fontoura** (SENAI), construído como uma
+SPA de arquivo único, com identidade visual institucional, área do aluno, sala de aula
+multimídia, boletim e um CMS simplificado para o docente.
+
+Sem build, sem servidor pago e sem dependências de npm: apenas **HTML + CSS (Tailwind via CDN) + JavaScript**
+e, para os dados privados, **Google Planilhas + Google Apps Script**.
+
+---
+
+## Visão geral
+
+| Item | Descrição |
+| :--- | :--- |
+| `index.html` | Portal completo (SPA de arquivo único, ~2.5 mil linhas) |
+| `google_apps_script_setup_api_da_planilha_de_gest_o.js` | Cria as abas da planilha privada e publica a API Web App |
+| `documenta_o_t_cnica_portal_dos_alunos_senai.md` | Documentação técnica detalhada |
+| `01 - CURSOS/` | **Mídias das aulas** — mantidas no Google Drive, fora do repositório |
+
+### O que o portal oferece
+
+- **Vitrine de cursos** com busca, filtro por turno, filtro de vagas e ordenação,
+  carregada ao vivo de uma planilha pública e com fallback local.
+- **Login de aluno** (e-mail + CPF) e **login docente** (e-mail + senha).
+- **Sala de aula em 5 etapas**: slides, videoaula, áudio/podcast com estúdio animado,
+  apostila com caderno de anotações e quiz avaliativo.
+- **Boletim** com notas do quiz, média e situação do aluno.
+- **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
+- **Modo demonstração** completo quando a API ainda não está configurada.
+
+---
+
+## Rodando localmente
+
+Não há instalação de dependências. Basta abrir o `index.html` no navegador:
+
+```bash
+# opção 1: abrir o arquivo direto
+start index.html
+
+# opção 2: servir a pasta (recomendado para testar o fetch da planilha)
+python -m http.server 8080
+# depois acesse http://127.0.0.1:8080
+```
+
+Sem `APPS_SCRIPT_URL` configurada, o portal inicia em **Modo Demonstração** com dados
+fictícios — inclusive os botões de preenchimento rápido no modal de login.
+
+---
+
+## Conectando a planilha privada (produção)
+
+1. Crie uma **Google Planilha em branco e privada** no seu Drive.
+2. Abra **Extensões → Apps Script**.
+3. Cole todo o conteúdo de `google_apps_script_setup_api_da_planilha_de_gest_o.js` e salve.
+4. Execute a função `setupPortalSENAI` (menu **Portal SENAI → 1. Criar / Reconstruir Abas**).
+   Ela cria e formata as abas `Cursos_Aulas`, `Usuarios`, `Links_Uteis`, `Galeria_Fotos`,
+   `Notas` e a aba interna `Sessoes`.
+5. Publique em **Implantar → Nova implantação → App da Web**:
+   - *Executar como*: **Eu**
+   - *Quem pode acessar*: **Qualquer pessoa**
+6. Copie a URL `/exec` e cole em `APP_CONFIG.APPS_SCRIPT_URL` no topo do JavaScript do `index.html`.
+
+A partir daí o selo do modal de login passa de *“Modo Demonstração — dados fictícios”*
+para *“Conectado ao Google Apps Script (LGPD)”*.
+
+### Credenciais de exemplo (fictícias)
+
+As credenciais versionadas no código existem **somente** para o modo demonstração.
+Nenhuma delas vale em produção, e o login de produção só consulta a aba privada `Usuarios`.
+
+| Perfil | E-mail | Credencial (fictícia) |
+| :--- | :--- | :--- |
+| Aluno | `lucas.mendes@aluno.senai.br` | `00000000000` |
+| Aluno | `ana.carolina@aluno.senai.br` | `11111111111` |
+| Professor | `stepherson@senai.br` | `altere-esta-senha` |
+
+> Troque essas linhas na aba `Usuarios` por dados reais e use uma senha docente forte.
+
+---
+
+## Segurança e LGPD
+
+- A aba `Usuarios` **nunca** deve ser publicada como CSV. Ela é lida apenas pelo
+  Apps Script, que executa com a conta do docente.
+- O login devolve **apenas** os dados do próprio usuário autenticado (as notas de outros
+  alunos só são retornadas para o perfil professor).
+- **Token de sessão**: cada login gera um token aleatório de 256 bits, válido por 8 horas.
+  A planilha guarda somente o hash SHA-256 do token, na aba interna `Sessoes`.
+- **Limite de tentativas**: após 5 falhas de login para o mesmo e-mail, novas tentativas
+  ficam bloqueadas por 15 minutos.
+- **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a
+  própria nota; o professor pode lançar notas de qualquer aluno.
+- `localStorage` é usado apenas para as anotações de aula do próprio aluno; a sessão fica
+  em `sessionStorage` (some ao fechar a aba).
+- Nenhum CPF real, senha docente ou chave de API deve ser commitado neste repositório.
+
+---
+
+## Mídias das aulas
+
+Vídeos, slides, áudios e PDFs **não ficam neste repositório** (são pesados e mudam com
+frequência). Eles permanecem no **Google Drive** e são referenciados pelas colunas
+`Link_Slides`, `Link_Video`, `Link_Audio` e `Link_PDF` da aba `Cursos_Aulas`.
+A pasta local `01 - CURSOS/` está no `.gitignore`.
+
+---
+
+## Publicação (GitHub Pages)
+
+1. Envie o repositório para o GitHub.
+2. Em **Settings → Pages**, selecione *Deploy from a branch* → branch `main` → pasta `/ (root)`.
+3. O site fica disponível em `https://<usuario>.github.io/<repositorio>/`.
+
+O arquivo principal precisa se chamar `index.html` na raiz — é exatamente o nome usado aqui.
+
+---
+
+## Licença
+
+Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE).
