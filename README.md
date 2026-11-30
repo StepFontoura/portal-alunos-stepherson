@@ -54,9 +54,11 @@ fictícios — inclusive os botões de preenchimento rápido no modal de login.
 1. Crie uma **Google Planilha em branco e privada** no seu Drive.
 2. Abra **Extensões → Apps Script**.
 3. Cole todo o conteúdo de `google_apps_script_setup_api_da_planilha_de_gest_o.js` e salve.
-4. Execute a função `setupPortalSENAI` (menu **Portal SENAI → 1. Criar / Reconstruir Abas**).
+4. Execute a função `setupPortalSENAI` (menu **Portal SENAI → 1. Criar / Atualizar Abas**).
    Ela cria e formata as abas `Cursos_Aulas`, `Usuarios`, `Links_Uteis`, `Galeria_Fotos`,
-   `Notas` e a aba interna `Sessoes`.
+   `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que já tem dados,
+   as abas existentes são preservadas (só o cabeçalho é conferido) e os dados de exemplo
+   entram apenas em abas novas ou vazias.
 5. Publique em **Implantar → Nova implantação → App da Web**:
    - *Executar como*: **Eu**
    - *Quem pode acessar*: **Qualquer pessoa**
@@ -88,6 +90,8 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   alunos só são retornadas para o perfil professor).
 - **Token de sessão**: cada login gera um token aleatório de 256 bits, válido por 8 horas.
   A planilha guarda somente o hash SHA-256 do token, na aba interna `Sessoes`.
+- **Sair revoga a sessão**: o botão **Sair** chama a ação `logout` e remove o hash do token
+  da aba `Sessoes`, encerrando o acesso antes das 8 horas.
 - **Limite de tentativas**: após 5 falhas de login para o mesmo e-mail, novas tentativas
   ficam bloqueadas por 15 minutos.
 - **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a

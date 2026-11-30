@@ -1501,7 +1501,8 @@
             if (actionToRun) actionToRun();
         }
 
-        function handleLogout() {
+        async function handleLogout() {
+            const token = currentUser && currentUser.sessionToken ? currentUser.sessionToken : '';
             currentUser = null;
             sessionStorage.removeItem('senai_hybrid_user');
             document.getElementById('lesson-audio').pause();
@@ -1509,6 +1510,16 @@
             updateAuthUI();
             navigateTo('inicio');
             showToast('Você saiu da sua conta. Navegando em modo visitante.');
+
+            // Revoga o token no Apps Script (ação logout), encerrando a sessão antes
+            // das 8 horas. Se a API falhar, a saída local já aconteceu e continua valendo.
+            if (token && IS_PRODUCTION_API) {
+                try {
+                    await callAppsScript({ action: 'logout', token: token });
+                } catch (err) {
+                    console.warn('Não foi possível revogar a sessão no servidor:', err);
+                }
+            }
         }
 
         function updateAuthUI() {

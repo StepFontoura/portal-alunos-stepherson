@@ -10,6 +10,8 @@
  * 3. Apague o código inicial, cole TODO este arquivo e salve (Ctrl + S).
  * 4. No topo do editor, selecione a função "setupPortalSENAI" e clique em "Executar".
  *    (Na primeira vez, clique em Revisar Permissões > Avançado > Acessar projeto).
+ *    Pode executar quantas vezes precisar: em planilha que já tem dados, as abas
+ *    existentes são preservadas (só o cabeçalho é conferido) e nenhum registro é apagado.
  * 5. Depois, clique em: Implantar > Nova implantação > App da Web
  *    - Executar como: Eu
  *    - Quem pode acessar: Qualquer pessoa
@@ -42,16 +44,19 @@ const MAX_SESSION_ROWS = 500;              // Limpeza automática da aba Sessoes
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Portal SENAI')
-    .addItem('1. Criar / Reconstruir Abas do Portal', 'setupPortalSENAI')
+    .addItem('1. Criar / Atualizar Abas do Portal', 'setupPortalSENAI')
     .addToUi();
 }
 
 /**
- * FUNÇÃO DE 1 CLIQUE: Cria as abas, formata cabeçalhos, protege CPF como texto
- * e preenche dados iniciais de exemplo para testes imediatos.
+ * FUNÇÃO DE 1 CLIQUE: Cria as abas que faltam, formata cabeçalhos e protege CPF
+ * como texto. É NÃO DESTRUTIVA: abas que já existem mantêm os dados, e os dados
+ * de exemplo entram apenas em abas novas ou totalmente vazias.
  */
 function setupPortalSENAI() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const prepared = [];
+  const preserved = [];
 
   // Definição estruturada das abas da Planilha 2 (Privada)
   const schemas = [
@@ -140,58 +145,81 @@ function setupPortalSENAI() {
     }
   ];
 
-  // Cria ou atualiza cada aba
+  // Cria ou atualiza cada aba SEM apagar dados existentes.
   schemas.forEach(schema => {
     let sheet = ss.getSheetByName(schema.name);
-    if (!sheet) {
-      sheet = ss.insertSheet(schema.name);
-    } else {
-      sheet.clear();
-    }
+    const isNewSheet = !sheet;
+    if (isNewSheet) sheet = ss.insertSheet(schema.name);
 
-    // Força formato Texto Simples nas colunas críticas ANTES de gravar os valores
-    schema.textColumns.forEach(colIndex => {
-      sheet.getRange(1, colIndex, 1000, 1).setNumberFormat('@');
-    });
+    const lastColumn = Math.max(sheet.getLastColumn(), 1);
+    const currentHeaders = sheet.getLastRow() > 0
+      ? sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0].map(h => String(h).trim())
+      : [];
+    const headerIsEmpty = currentHeaders.every(h => h === '');
+    const headersMatch = schema.headers.every((h, i) => currentHeaders[i] === h);
+    const seedSamples = isNewSheet || sheet.getLastRow() === 0;
 
-    // Cabeçalho
-    const headerRange = sheet.getRange(1, 1, 1, schema.headers.length);
-    headerRange.setValues([schema.headers]);
-    headerRange
-      .setBackground(SENAI_HEADER_BG)
-      .setFontColor(SENAI_HEADER_FG)
-      .setFontWeight('bold')
-      .setHorizontalAlignment('left')
-      .setVerticalAlignment('middle');
-    sheet.setRowHeight(1, 32);
-    sheet.setFrozenRows(1);
+    if (seedSamples || headerIsEmpty) {
+      // Aba nova ou vazia: grava cabeçalho, formatação e (só aqui) dados de exemplo.
+      schema.textColumns.forEach(colIndex => {
+        sheet.getRange(1, colIndex, 1000, 1).setNumberFormat('@');
+      });
 
-    // Dados de exemplo
-    if (schema.rows.length > 0) {
-      const dataRange = sheet.getRange(2, 1, schema.rows.length, schema.headers.length);
-      dataRange.setValues(schema.rows);
-      dataRange.setVerticalAlignment('middle');
+      const headerRange = sheet.getRange(1, 1, 1, schema.headers.length);
+      headerRange.setValues([schema.headers]);
+      headerRange
+        .setBackground(SENAI_HEADER_BG)
+        .setFontColor(SENAI_HEADER_FG)
+        .setFontWeight('bold')
+        .setHorizontalAlignment('left')
+        .setVerticalAlignment('middle');
+      sheet.setRowHeight(1, 32);
+      sheet.setFrozenRows(1);
 
-      // Zebrado suave para facilitar leitura
-      for (let r = 0; r < schema.rows.length; r++) {
-        if (r % 2 === 1) {
-          sheet.getRange(r + 2, 1, 1, schema.headers.length).setBackground(SENAI_ZEBRA_BG);
+      // Dados de exemplo SOMENTE na criação: nunca misturam com registros reais.
+      if (seedSamples && schema.rows.length > 0) {
+        const dataRange = sheet.getRange(2, 1, schema.rows.length, schema.headers.length);
+        dataRange.setValues(schema.rows);
+        dataRange.setVerticalAlignment('middle');
+
+        // Zebrado suave para facilitar leitura
+        for (let r = 0; r < schema.rows.length; r++) {
+          if (r % 2 === 1) {
+            sheet.getRange(r + 2, 1, 1, schema.headers.length).setBackground(SENAI_ZEBRA_BG);
+          }
         }
       }
+      prepared.push(schema.name);
+    } else if (headersMatch) {
+      // Aba em uso com o cabeçalho esperado: só reaplica o visual, sem tocar nos dados.
+      const headerRange = sheet.getRange(1, 1, 1, schema.headers.length);
+      headerRange
+        .setBackground(SENAI_HEADER_BG)
+        .setFontColor(SENAI_HEADER_FG)
+        .setFontWeight('bold')
+        .setHorizontalAlignment('left')
+        .setVerticalAlignment('middle');
+      sheet.setRowHeight(1, 32);
+      sheet.setFrozenRows(1);
+      preserved.push(schema.name + ' (' + Math.max(sheet.getLastRow() - 1, 0) + ' linha(s))');
+    } else {
+      // Cabeçalho diferente do padrão: preserva a aba inteira e apenas avisa.
+      preserved.push(schema.name + ' (cabeçalho diferente — não alterada)');
     }
 
     // Ajusta largura automática das colunas com pequena folga
-    for (let c = 1; c <= schema.headers.length; c++) {
+    for (let c = 1; c <= Math.max(schema.headers.length, lastColumn); c++) {
       sheet.autoResizeColumn(c);
       const w = sheet.getColumnWidth(c);
       sheet.setColumnWidth(c, Math.min(Math.max(w + 24, 110), 380));
     }
   });
 
-  // Remove a aba padrão vazia "Página1" ou "Sheet1" se existir
+  // Remove a aba padrão "Página1"/"Sheet1" apenas se ela estiver realmente vazia
   ['Página1', 'Sheet1'].forEach(defaultName => {
     const defaultSheet = ss.getSheetByName(defaultName);
-    if (defaultSheet && ss.getSheets().length > 1) {
+    const isEmpty = defaultSheet && defaultSheet.getLastRow() === 0 && defaultSheet.getLastColumn() === 0;
+    if (isEmpty && ss.getSheets().length > 1) {
       ss.deleteSheet(defaultSheet);
     }
   });
@@ -199,18 +227,23 @@ function setupPortalSENAI() {
   // Posiciona na aba Usuarios
   ss.setActiveSheet(ss.getSheetByName('Usuarios'));
 
+  const summary = [
+    prepared.length ? 'Abas criadas/formatadas: ' + prepared.join(', ') : '',
+    preserved.length ? 'Abas preservadas: ' + preserved.join(', ') : ''
+  ].filter(Boolean).join('\n');
+
   try {
     SpreadsheetApp.getUi().alert(
-      'Portal SENAI configurado com sucesso!\n\n' +
-      'As abas foram criadas e formatadas:\n' +
-      '• Cursos_Aulas\n• Usuarios (CPF como Texto Simples)\n• Links_Uteis\n' +
-      '• Galeria_Fotos\n• Notas\n• Sessoes (controle interno de tokens)\n\n' +
-      'Troque as credenciais de exemplo por dados reais antes de divulgar.\n' +
+      'Portal SENAI configurado!\n\n' +
+      summary + '\n\n' +
+      'Nenhum dado existente foi apagado: abas que já tinham registros foram mantidas.\n' +
+      'Os dados de exemplo entram apenas em abas novas ou vazias — troque-os pelas\n' +
+      'credenciais reais antes de divulgar o portal.\n\n' +
       'Agora clique em: Implantar > Nova implantação > App da Web.'
     );
   } catch (e) {
     // Execução direta via editor Apps Script sem UI ativa
-    Logger.log('Setup concluído com sucesso! As abas foram criadas.');
+    Logger.log('Setup concluído. ' + summary);
   }
 }
 

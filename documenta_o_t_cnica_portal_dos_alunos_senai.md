@@ -169,12 +169,17 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 > * **Token de sessão** por login (256 bits), com apenas o hash SHA-256 gravado na aba `Sessoes` e validade de 8 horas.
 > * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
 > * **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a própria nota.
+> * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
 
-4. Clique em **Implantar → Nova implantação → Tipo: App da Web**.
-5. Configure:
+4. Execute a função `setupPortalSENAI` (**Executar** no editor ou menu **Portal SENAI → 1. Criar / Atualizar Abas**).
+   Ela é **não destrutiva**: cria apenas as abas que faltam, confere o cabeçalho das existentes
+   e preserva todos os registros de uma planilha que já esteja em uso. Os dados de exemplo entram
+   somente em abas novas ou vazias.
+5. Clique em **Implantar → Nova implantação → Tipo: App da Web**.
+6. Configure:
    * **Executar como:** *Eu (sua conta Google)*.
    * **Quem pode acessar:** *Qualquer pessoa*.
-6. Copie a **URL do App da Web** gerada e use-a no `fetch()` da função de login no front-end.
+7. Copie a **URL do App da Web** gerada e use-a no `fetch()` da função de login no front-end.
 
 ---
 
@@ -189,6 +194,7 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
   2. Abre o modal de login (`openLoginModal`) explicando o motivo.
   3. Após autenticar, executa automaticamente `pendingAction()`, levando o aluno direto ao destino sem perder o contexto.
 * A sessão fica mantida na aba do navegador via `sessionStorage.setItem('senai_hybrid_user', ...)`, incluindo o `sessionToken` devolvido pelo Apps Script — usado para autenticar a gravação de notas no quiz.
+* O botão **Sair** (`handleLogout`) limpa a sessão local e chama a ação `logout` do Apps Script, que revoga o token antes do vencimento de 8 horas.
 
 ### 5.2. Módulo "Oportunidades de Qualificação" (Integração Planilha SENAI)
 * **Leitura ao Vivo:** A função `syncPortalCoursesFromSheet()` faz um `fetch()` na URL CSV da planilha `Gestao_Cursos_SENAI` e converte o texto em objetos JavaScript usando o parser nativo `parseCsvRows()`.
