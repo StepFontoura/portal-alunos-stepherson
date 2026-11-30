@@ -1095,9 +1095,12 @@
         // Cole a URL do seu Google Apps Script (Web App da Planilha 2 Privada)
         // dentro das aspas de APPS_SCRIPT_URL quando publicar o script.
         // Enquanto estiver vazio (''), o portal opera em Modo Demonstração Local.
+        // Com a URL preenchida, a vitrine de cursos vem do Web App (ação
+        // `listarCursos`) direto da planilha privada — não precisa publicar aba.
         const APP_CONFIG = {
             APPS_SCRIPT_URL: '', // Ex: 'https://script.google.com/macros/s/AKfycb.../exec'
-            PORTAL_SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/11vtN3EGUCG_DmNdDtJ1klIna3qujaH9i7e1FVRpAFEA/gviz/tq?tqx=out:csv&sheet=Cursos',
+            // Reserva: só funciona se a aba Cursos for publicada na web como CSV.
+            PORTAL_SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/1TWeh1FVldjyyy0BRXWDm0qJtYurKcNbk8iYxdw8yBcM/gviz/tq?tqx=out:csv&sheet=Cursos',
             PORTAL_INSCRICAO_URL: 'https://stepfontoura.github.io/Portal-de-Cursos/'
         };
 
@@ -1752,61 +1755,102 @@
             return rows;
         }
 
+        // Lê a aba Cursos pelo Web App. A planilha continua privada: o Apps Script
+        // roda como o dono e devolve apenas as colunas da vitrine (nunca Usuarios).
+        async function fetchPortalCoursesFromApi() {
+            if (!IS_PRODUCTION_API) return null;
+
+            const data = await callAppsScript({ action: 'listarCursos' });
+            if (!data || !data.ok || !Array.isArray(data.cursos)) return null;
+
+            return data.cursos.map((c, i) => ({
+                id: c.id || String(i + 1),
+                nome: String(c.nome || '').trim(),
+                carga: c.carga || 'A definir',
+                inicio: c.inicio || 'A definir',
+                termino: c.termino || 'A definir',
+                turno: c.turno || 'A definir',
+                vagas: parseInt(c.vagas, 10) || 30,
+                preenchidas: parseInt(c.preenchidas, 10) || 0,
+                status: 'Ativo'
+            })).filter(c => c.nome);
+        }
+
+        // Reserva: converte o CSV publicado da aba Cursos (só existe quando a aba é pública).
+        function parseCoursesFromCsv(text) {
+            const rows = parseCsvRows(text);
+            if (rows.length < 2) return [];
+
+            const headers = rows[0].map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+            const findCol = (keys) => headers.findIndex(h => keys.some(k => h.includes(k)));
+
+            const idxId = findCol(['id']);
+            const idxNome = findCol(['curso', 'nome', 'titulo']);
+            const idxCarga = findCol(['carga']);
+            const idxInicio = findCol(['inicio']);
+            const idxTermino = findCol(['termino', 'fim']);
+            const idxTurno = findCol(['turno', 'horario']);
+            const idxVagas = findCol(['vagas', 'total']);
+            const idxPreench = findCol(['preench', 'inscrit']);
+            const idxStatus = findCol(['status', 'situacao']);
+
+            const parsed = [];
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                const st = idxStatus >= 0 ? (r[idxStatus] || '') : 'Ativo';
+                if (st.toLowerCase() !== 'ativo') continue;
+                const nome = idxNome >= 0 ? r[idxNome] : '';
+                if (!nome) continue;
+                parsed.push({
+                    id: idxId >= 0 ? r[idxId] : i,
+                    nome,
+                    carga: idxCarga >= 0 ? (r[idxCarga] || 'A definir') : 'A definir',
+                    inicio: idxInicio >= 0 ? (r[idxInicio] || 'A definir') : 'A definir',
+                    termino: idxTermino >= 0 ? (r[idxTermino] || 'A definir') : 'A definir',
+                    turno: idxTurno >= 0 ? (r[idxTurno] || 'A definir') : 'A definir',
+                    vagas: parseInt(idxVagas >= 0 ? r[idxVagas] : 30, 10) || 30,
+                    preenchidas: parseInt(idxPreench >= 0 ? r[idxPreench] : 0, 10) || 0,
+                    status: 'Ativo'
+                });
+            }
+            return parsed;
+        }
+
         async function syncPortalCoursesFromSheet(showFeedback = false) {
             const statusEl = document.getElementById('portal-sync-status');
             if (showFeedback && statusEl) statusEl.textContent = 'Sincronizando com a Google Planilha...';
+
+            let parsedFromSheet = null;
+
+            // 1) Caminho principal: Web App do Apps Script (funciona com a planilha privada).
             try {
-                const res = await fetch(APP_CONFIG.PORTAL_SHEET_CSV_URL, { cache: 'no-store' });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const text = await res.text();
-                const rows = parseCsvRows(text);
-                if (rows.length < 2) throw new Error('Planilha sem registros');
-
-                const headers = rows[0].map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-                const findCol = (keys) => headers.findIndex(h => keys.some(k => h.includes(k)));
-
-                const idxId = findCol(['id']);
-                const idxNome = findCol(['curso', 'nome', 'titulo']);
-                const idxCarga = findCol(['carga']);
-                const idxInicio = findCol(['inicio']);
-                const idxTermino = findCol(['termino', 'fim']);
-                const idxTurno = findCol(['turno', 'horario']);
-                const idxVagas = findCol(['vagas', 'total']);
-                const idxPreench = findCol(['preench', 'inscrit']);
-                const idxStatus = findCol(['status', 'situacao']);
-
-                const parsed = [];
-                for (let i = 1; i < rows.length; i++) {
-                    const r = rows[i];
-                    const st = idxStatus >= 0 ? (r[idxStatus] || '') : 'Ativo';
-                    if (st.toLowerCase() !== 'ativo') continue;
-                    const nome = idxNome >= 0 ? r[idxNome] : '';
-                    if (!nome) continue;
-                    parsed.push({
-                        id: idxId >= 0 ? r[idxId] : i,
-                        nome,
-                        carga: idxCarga >= 0 ? (r[idxCarga] || 'A definir') : 'A definir',
-                        inicio: idxInicio >= 0 ? (r[idxInicio] || 'A definir') : 'A definir',
-                        termino: idxTermino >= 0 ? (r[idxTermino] || 'A definir') : 'A definir',
-                        turno: idxTurno >= 0 ? (r[idxTurno] || 'A definir') : 'A definir',
-                        vagas: parseInt(idxVagas >= 0 ? r[idxVagas] : 30, 10) || 30,
-                        preenchidas: parseInt(idxPreench >= 0 ? r[idxPreench] : 0, 10) || 0,
-                        status: 'Ativo'
-                    });
-                }
-
-                if (parsed.length > 0) {
-                    portalCoursesData = parsed;
-                    portalCoursesPage = 1;
-                    const nowStr = formatNowDateTime().replace(' ', ' às ');
-                    if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
-                    renderPortalCourses();
-                    if (showFeedback) showToast(`Planilha sincronizada ao vivo! ${parsed.length} cursos ativos carregados.`);
-                }
+                parsedFromSheet = await fetchPortalCoursesFromApi();
             } catch (err) {
-                const nowStr = formatNowDateTime().replace(' ', ' às ');
-                if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
-                if (showFeedback) showToast('Exibindo dados sincronizados da planilha.');
+                parsedFromSheet = null;
+            }
+
+            // 2) Reserva: CSV publicado na web (só existe se a aba Cursos for pública).
+            if (!parsedFromSheet || parsedFromSheet.length === 0) {
+                try {
+                    const res = await fetch(APP_CONFIG.PORTAL_SHEET_CSV_URL, { cache: 'no-store' });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const csvCourses = parseCoursesFromCsv(await res.text());
+                    parsedFromSheet = csvCourses.length > 0 ? csvCourses : null;
+                } catch (err) {
+                    parsedFromSheet = null;
+                }
+            }
+
+            const nowStr = formatNowDateTime().replace(' ', ' às ');
+            if (statusEl) statusEl.textContent = `Atualizado em ${nowStr}`;
+
+            if (parsedFromSheet && parsedFromSheet.length > 0) {
+                portalCoursesData = parsedFromSheet;
+                portalCoursesPage = 1;
+                renderPortalCourses();
+                if (showFeedback) showToast(`Planilha sincronizada! ${parsedFromSheet.length} cursos ativos carregados.`);
+            } else if (showFeedback) {
+                showToast('Não foi possível ler a planilha agora. Exibindo os últimos dados carregados.');
             }
         }
 

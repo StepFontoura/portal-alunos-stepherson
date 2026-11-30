@@ -69,13 +69,18 @@ fictícios — inclusive os botões de preenchimento rápido no modal de login.
 
 ### Vitrine pública a partir da sua planilha
 
-A lista **Cursos disponíveis** do portal lê a aba `Cursos` no formato CSV. Na planilha:
-**Arquivo → Compartilhar → Publicar na Web → aba `Cursos` → CSV**, copie a URL e cole em
-`APP_CONFIG.PORTAL_SHEET_CSV_URL`. Enquanto isso não for feito, o portal usa a planilha
-pública atual e o fallback local de 14 cursos.
+Com `APPS_SCRIPT_URL` preenchida, a lista **Cursos disponíveis** lê a aba `Cursos` pelo
+próprio Web App (ação `listarCursos`). A planilha continua privada: o script roda como o
+dono e devolve apenas as colunas da vitrine, já filtradas por `Status = Ativo` — não é
+preciso publicar aba nenhuma.
 
-> Só a aba `Cursos` pode ser publicada. `Usuarios`, `Notas` e `Sessoes` contêm dados
-> pessoais e ficam privadas, lidas apenas pelo Apps Script.
+O caminho de reserva continua existindo: se `APP_CONFIG.PORTAL_SHEET_CSV_URL` apontar
+para uma aba `Cursos` publicada como CSV (**Arquivo → Compartilhar → Publicar na Web**),
+ela alimenta a vitrine mesmo sem o Web App. Sem nenhum dos dois, o portal usa o fallback
+local de 14 cursos.
+
+> Se for publicar, publique somente a aba `Cursos`. `Usuarios`, `Notas` e `Sessoes`
+> contêm dados pessoais e ficam privadas, lidas apenas pelo Apps Script.
 
 ### Alternativa: o próprio script cria a planilha
 

@@ -445,9 +445,11 @@ function inserirCatalogoCursos() {
     SpreadsheetApp.getUi().alert(
       'Catálogo atualizado!\n\n' + resumo + '\n\n' +
       'Ajuste Carga_Horaria, Inicio, Termino, Turno e Vagas de cada turma.\n' +
-      'Para a vitrine do portal ler esta aba, publique-a como CSV\n' +
-      '(Arquivo > Compartilhar > Publicar na Web > CSV) e cole a URL em\n' +
-      'APP_CONFIG.PORTAL_SHEET_CSV_URL no index.html.'
+      'A vitrine do portal lê esta aba pelo Web App (ação listarCursos),\n' +
+      'que já é publicado junto com a API — a planilha continua privada.\n' +
+      'Se a implantação ainda não foi publicada, use: Implantar > Nova\n' +
+      'implantação > App da Web e cole a URL /exec em\n' +
+      'APP_CONFIG.APPS_SCRIPT_URL no index.html.'
     );
   } catch (e) {
     Logger.log('Catálogo atualizado. ' + resumo);
@@ -461,9 +463,15 @@ function inserirCatalogoCursos() {
  */
 
 /**
- * Endpoint GET simples para testar no navegador se a API está online
+ * Endpoint GET simples para testar no navegador se a API está online.
+ * Com ?action=cursos devolve a vitrine (mesma resposta do POST listarCursos),
+ * o que permite conferir a leitura da aba `Cursos` sem sair do navegador.
  */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'cursos') {
+    return handleListCoursesAction_();
+  }
+
   return jsonResponse({
     ok: true,
     service: 'API Portal dos Alunos — Prof. Stepherson Fontoura (SENAI)',
@@ -474,7 +482,7 @@ function doGet() {
 
 /**
  * Endpoint POST principal.
- * Ações aceitas: `login`, `saveGrade` (exige token) e `logout`.
+ * Ações aceitas: `login`, `saveGrade` (exige token), `logout` e `listarCursos`.
  */
 function doPost(e) {
   try {
@@ -497,10 +505,85 @@ function doPost(e) {
       return handleLogoutAction(payload);
     }
 
+    if (action === 'listarCursos') {
+      return handleListCoursesAction_();
+    }
+
     return jsonResponse({ ok: false, error: 'Ação não reconhecida: ' + action });
   } catch (err) {
     return jsonResponse({ ok: false, error: 'Erro interno: ' + err.message });
   }
+}
+
+/**
+ * Vitrine pública: devolve somente os cursos com Status = Ativo da aba `Cursos`.
+ * A planilha continua privada — o Web App roda como o dono e expõe apenas as
+ * colunas da vitrine, sem tocar em `Usuarios`, `Notas` ou `Sessoes`.
+ */
+function handleListCoursesAction_() {
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Cursos');
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: 'Aba Cursos não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  if (rows.length < 2) return jsonResponse({ ok: true, cursos: [], total: 0 });
+
+  const headers = rows[0].map(function (h) {
+    return String(h || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '_');
+  });
+  const col = function (keys) {
+    return headers.findIndex(function (h) { return keys.some(function (k) { return h.indexOf(k) !== -1; }); });
+  };
+
+  const idx = {
+    id: col(['id']),
+    nome: col(['curso', 'nome', 'titulo']),
+    carga: col(['carga']),
+    inicio: col(['inicio']),
+    termino: col(['termino', 'fim']),
+    turno: col(['turno', 'horario']),
+    vagas: col(['vagas']),
+    preenchidas: col(['preench', 'inscrit']),
+    status: col(['status', 'situacao'])
+  };
+
+  const texto = function (linha, posicao, padrao) {
+    if (posicao < 0) return padrao;
+    const valor = String(linha[posicao] == null ? '' : linha[posicao]).trim();
+    return valor || padrao;
+  };
+  const numero = function (linha, posicao, padrao) {
+    if (posicao < 0) return padrao;
+    const valor = parseInt(String(linha[posicao] || '').replace(/\D/g, ''), 10);
+    return isNaN(valor) ? padrao : valor;
+  };
+
+  const cursos = [];
+  for (let i = 1; i < rows.length; i++) {
+    const linha = rows[i];
+    const status = texto(linha, idx.status, 'Ativo').toLowerCase();
+    if (status !== 'ativo') continue;
+
+    const nome = texto(linha, idx.nome, '');
+    if (!nome) continue;
+
+    cursos.push({
+      id: texto(linha, idx.id, String(i)),
+      nome: nome,
+      carga: texto(linha, idx.carga, 'A definir'),
+      inicio: texto(linha, idx.inicio, 'A definir'),
+      termino: texto(linha, idx.termino, 'A definir'),
+      turno: texto(linha, idx.turno, 'A definir'),
+      vagas: numero(linha, idx.vagas, 30),
+      preenchidas: numero(linha, idx.preenchidas, 0)
+    });
+  }
+
+  return jsonResponse({ ok: true, cursos: cursos, total: cursos.length });
 }
 
 /**

@@ -124,8 +124,10 @@ Crie uma nova Google Planilha **privada** (sem compartilhamento público) com as
 Essa aba alimenta a vitrine **Cursos disponíveis** do portal. O script já a cria com o
 catálogo de 34 cursos do docente (`CATALOGO_CURSOS`), e o menu
 **Portal SENAI → 2. Inserir Catálogo de Cursos** acrescenta apenas os IDs que faltam, sem
-tocar nas linhas existentes. Publique-a em **Arquivo → Compartilhar → Publicar na Web → CSV**
-e cole a URL em `APP_CONFIG.PORTAL_SHEET_CSV_URL`.
+tocar nas linhas existentes. A leitura é feita pelo Web App (ação `listarCursos`), então a
+aba pode continuar privada; publicá-la como CSV
+(**Arquivo → Compartilhar → Publicar na Web**) e colar a URL em
+`APP_CONFIG.PORTAL_SHEET_CSV_URL` serve apenas como caminho de reserva.
 
 #### Aba 1: `Cursos_Aulas`
 | Curso_ID | Nome_Curso | Area | Carga_Horaria | Nr_Aula | Titulo_Aula | Link_Slides | Link_Video | Link_Audio | Link_PDF | Link_Forms |
