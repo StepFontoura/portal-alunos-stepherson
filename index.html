@@ -608,16 +608,21 @@
                         <button onclick="goFullscreen('slides-box')" class="px-3.5 py-1.5 rounded-lg bg-senai-graphite hover:bg-slate-700 text-white text-xs font-semibold">Tela Cheia</button>
                     </div>
                 </div>
-                <div id="slides-box" class="bg-slate-900 p-6 sm:p-10 aspect-[16/9] max-h-[500px] w-full flex flex-col justify-between text-white">
-                    <div class="flex justify-between text-xs text-blue-300 border-b border-white/15 pb-3">
-                        <span class="font-bold uppercase tracking-wider">SENAI • Material Expositivo</span>
-                        <span>Prof. Stepherson Fontoura</span>
+                <div id="slides-box" class="relative bg-slate-900 aspect-[16/9] max-h-[500px] w-full">
+                    <div id="slides-demo-box" class="p-6 sm:p-10 h-full w-full flex flex-col justify-between text-white">
+                        <div class="flex justify-between text-xs text-blue-300 border-b border-white/15 pb-3">
+                            <span class="font-bold uppercase tracking-wider">SENAI • Material Expositivo</span>
+                            <span>Prof. Stepherson Fontoura</span>
+                        </div>
+                        <div id="slide-body-content" class="my-auto max-w-3xl mx-auto text-center space-y-4"></div>
+                        <div class="flex items-center justify-between pt-3 border-t border-white/15">
+                            <button onclick="stepSlide(-1)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">← Anterior</button>
+                            <div id="slide-dots" class="flex gap-1.5"></div>
+                            <button onclick="stepSlide(1)" class="px-4 py-2 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite text-xs font-bold">Próximo →</button>
+                        </div>
                     </div>
-                    <div id="slide-body-content" class="my-auto max-w-3xl mx-auto text-center space-y-4"></div>
-                    <div class="flex items-center justify-between pt-3 border-t border-white/15">
-                        <button onclick="stepSlide(-1)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">← Anterior</button>
-                        <div id="slide-dots" class="flex gap-1.5"></div>
-                        <button onclick="stepSlide(1)" class="px-4 py-2 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite text-xs font-bold">Próximo →</button>
+                    <div id="slide-embed-box" class="hidden absolute inset-0 bg-white">
+                        <iframe id="slide-embed-frame" title="Slides da aula" class="w-full h-full" allowfullscreen></iframe>
                     </div>
                 </div>
             </div>
@@ -636,13 +641,15 @@
                             <button onclick="setVideoSpeed(1.5)" class="v-rate px-2.5 py-1 rounded text-xs font-semibold text-slate-600" data-r="1.5">1.5x</button>
                             <button onclick="setVideoSpeed(2)" class="v-rate px-2.5 py-1 rounded text-xs font-semibold text-slate-600" data-r="2">2x</button>
                         </div>
+                        <a id="lesson-video-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-senai-graphite text-xs font-semibold">Abrir em nova aba ↗</a>
                         <button onclick="goFullscreen('lesson-video')" class="px-3.5 py-1.5 rounded-lg bg-senai-graphite hover:bg-slate-700 text-white text-xs font-semibold">Tela Cheia</button>
                     </div>
                 </div>
-                <div class="bg-slate-950 aspect-video max-h-[500px] w-full">
+                <div class="relative bg-slate-950 aspect-video max-h-[500px] w-full">
                     <video id="lesson-video" class="w-full h-full object-contain" controls preload="metadata">
                         <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4">
                     </video>
+                    <iframe id="lesson-video-frame" title="Videoaula" class="hidden absolute inset-0 w-full h-full bg-slate-950" allow="autoplay; fullscreen" allowfullscreen></iframe>
                 </div>
             </div>
 
@@ -654,7 +661,10 @@
                 </div>
                 <div id="podcast-panel" class="p-6 sm:p-10 bg-gradient-to-br from-senai-dark via-senai-primary to-senai-graphite text-white">
                     <audio id="lesson-audio" preload="metadata"></audio>
-                    <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div id="pod-embed-box" class="hidden max-w-4xl mx-auto">
+                        <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-48 rounded-2xl bg-white" allowfullscreen></iframe>
+                    </div>
+                    <div id="pod-demo-box" class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div class="lg:col-span-5 bg-white/10 border border-white/15 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
                             <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-4 flex items-center gap-2">
                                 <span id="pod-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
@@ -708,7 +718,7 @@
                         <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">04</span>
                         <h4 class="font-display font-bold text-sm text-senai-graphite">Apostila Didática & Anotações Pessoais</h4>
                     </div>
-                    <button onclick="showToast('Download da Apostila em PDF iniciado!')" class="px-4 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">
+                    <button onclick="openLessonPdf()" class="px-4 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">
                         Baixar Apostila (PDF)
                     </button>
                 </div>
@@ -741,21 +751,22 @@
                     <div id="quiz-questions-list" class="space-y-5"></div>
                     <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div id="quiz-result-msg" class="text-xs sm:text-sm text-slate-600 font-medium">Responda às questões e clique em finalizar para registrar sua nota no Boletim.</div>
-                        <button onclick="submitQuiz()" class="px-6 py-3 rounded-xl bg-senai-primary hover:bg-senai-blue text-white font-bold text-xs sm:text-sm shadow-md">
+                        <button id="quiz-submit-btn" onclick="submitQuiz()" class="px-6 py-3 rounded-xl bg-senai-primary hover:bg-senai-blue text-white font-bold text-xs sm:text-sm shadow-md">
                             Finalizar e Registrar Nota
                         </button>
                     </div>
                 </div>
 
                 <div id="quiz-forms-box" class="hidden p-6 sm:p-8 bg-slate-50">
-                    <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <div id="quiz-forms-placeholder" class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
                         <div class="h-3 bg-senai-primary"></div>
                         <div class="p-6 space-y-3">
                             <span class="px-2.5 py-1 rounded bg-purple-100 text-purple-800 text-[11px] font-bold">Embed Google Forms</span>
                             <h4 class="font-display font-bold text-lg text-senai-graphite">Avaliação via Google Forms</h4>
-                            <p class="text-xs text-slate-600 leading-relaxed">O formulário cadastrado na Planilha CMS é incorporado diretamente aqui na mesma aba da aula.</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">Nenhum formulário cadastrado para esta aula. O professor pode inserir o link do Google Forms no CMS, aba 1.</p>
                         </div>
                     </div>
+                    <iframe id="quiz-forms-frame" title="Quiz em Google Forms" class="hidden w-full max-w-3xl mx-auto h-[520px] rounded-2xl border border-slate-200 bg-white" allowfullscreen></iframe>
                 </div>
             </div>
         </section>
@@ -841,21 +852,45 @@
                         <div id="cms-courses-toggle-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                     </div>
 
-                    <form onsubmit="addCmsLesson(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                        <div>
-                            <label class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
-                            <select id="cms-course-id" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
-                                <option value="logistica">Gestão de Logística & WMS</option>
-                                <option value="logica">Lógica de Programação</option>
-                                <option value="ia">IA Aplicada ao Trabalho</option>
-                                <option value="sst">Segurança do Trabalho - SST</option>
-                            </select>
+                    <form onsubmit="addCmsLesson(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="cms-course-id" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
+                                <select id="cms-course-id" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="cms-lesson-title" class="block text-[11px] font-bold text-senai-primary mb-1">Título da Nova Aula</label>
+                                <input type="text" id="cms-lesson-title" required placeholder="Ex: Recebimento, Conferência Cega e WMS" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
                         </div>
-                        <div class="sm:col-span-2">
-                            <label class="block text-[11px] font-bold text-senai-primary mb-1">Título da Nova Aula</label>
-                            <input type="text" id="cms-lesson-title" required placeholder="Ex: Aula 03 - Estudo de Caso Industrial" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+                            <div>
+                                <label for="cms-lesson-slides" class="block text-[11px] font-bold text-senai-primary mb-1">Link dos Slides</label>
+                                <input type="url" id="cms-lesson-slides" placeholder="https://docs.google.com/presentation/.../preview" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label for="cms-lesson-video" class="block text-[11px] font-bold text-senai-primary mb-1">Link da Videoaula</label>
+                                <input type="url" id="cms-lesson-video" placeholder="https://drive.google.com/file/d/ID/preview" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label for="cms-lesson-audio" class="block text-[11px] font-bold text-senai-primary mb-1">Link do Áudio / Podcast</label>
+                                <input type="url" id="cms-lesson-audio" placeholder="https://drive.google.com/file/d/ID/preview" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label for="cms-lesson-pdf" class="block text-[11px] font-bold text-senai-primary mb-1">Link da Apostila (PDF)</label>
+                                <input type="url" id="cms-lesson-pdf" placeholder="https://drive.google.com/file/d/ID/preview" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="cms-lesson-forms" class="block text-[11px] font-bold text-senai-primary mb-1">Link do Google Forms (Quiz)</label>
+                                <input type="url" id="cms-lesson-forms" placeholder="https://docs.google.com/forms/d/ID/viewform" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
                         </div>
-                        <button type="submit" class="py-2 px-4 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">+ Adicionar Aula</button>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <p class="text-[11px] text-slate-500 leading-relaxed">Cole os links de sharing do Drive trocando <span class="font-mono">/view</span> por <span class="font-mono">/preview</span>. Os campos são opcionais: só aparecem na sala de aula os conteúdos informados.</p>
+                            <button type="submit" class="py-2 px-5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold whitespace-nowrap">+ Adicionar Aula</button>
+                        </div>
                     </form>
                 </div>
 
@@ -872,10 +907,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                             <div class="flex flex-wrap items-center gap-3 text-xs">
                                 <span class="font-bold text-slate-600">Cursos Liberados:</span>
-                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="logistica" checked> Logística & WMS</label>
-                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="logica" checked> Lógica</label>
-                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="ia"> IA Aplicada</label>
-                                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="sst"> SST</label>
+                                <div id="cms-user-courses-box" class="flex flex-wrap items-center gap-3"></div>
                             </div>
                             <button type="submit" class="py-2 px-5 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite text-xs font-bold">+ Cadastrar Aluno</button>
                         </div>
@@ -1123,6 +1155,20 @@
         }
 
         const IS_PRODUCTION_API = Boolean(APP_CONFIG.APPS_SCRIPT_URL && APP_CONFIG.APPS_SCRIPT_URL.startsWith('https://'));
+
+        // Traduz a resposta de erro da API em uma mensagem acionável. O caso mais comum
+        // é a implantação do Web App estar em uma versão anterior do script, sem as
+        // ações de cadastro (addLesson/addUser/listAulas/listUsuarios).
+        function apiErrorMessage(data, fallback) {
+            const msg = (data && data.error) ? String(data.error) : '';
+            if (/n[ãa]o reconhecida/i.test(msg)) {
+                return 'A API publicada está desatualizada (sem a ação de cadastro). ' +
+                    'Abra o Apps Script da planilha e publique uma NOVA VERSÃO da implantação: ' +
+                    'Implantar > Gerenciar implantações > lápis > Versão: Nova versão > Implantar. ' +
+                    'Nada foi gravado na planilha.';
+            }
+            return msg || fallback;
+        }
 
         // Helper para chamadas POST ao Google Apps Script (evita bloqueio CORS usando text/plain)
         async function callAppsScript(payload) {
@@ -1457,7 +1503,12 @@
                     : currentUser.email;
                 renderBoletim(email);
             }
-            if (view === 'cms') renderAllCms();
+            if (view === 'cms') {
+                renderAllCms();
+                syncClassroomFromSheet();
+                syncUsersFromSheet();
+                syncCoursesFromSheet();
+            }
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1611,13 +1662,18 @@
             // Guarda apenas na aba do navegador (sessionStorage) e inclui o token de
             // sessão devolvido pelo Apps Script, usado em ações autenticadas (salvar nota).
             const { password, ...safeUser } = user; // a senha docente nunca é persistida na sessão
-            currentUser = { ...safeUser, sessionToken: sessionToken || user.sessionToken || '' };
+            const courses = (Array.isArray(safeUser.courses) ? safeUser.courses : []).map(courseIdKey).filter(Boolean);
+            currentUser = { ...safeUser, courses, sessionToken: sessionToken || user.sessionToken || '' };
             sessionStorage.setItem('senai_hybrid_user', JSON.stringify(currentUser));
 
             const actionToRun = pendingAction;
             closeLoginModal();
             updateAuthUI();
             showToast(`Bem-vindo(a), ${user.name}!`);
+
+            // Traz da planilha as aulas liberadas e, para o docente, os alunos matriculados.
+            syncClassroomFromSheet();
+            if (isProfessor()) { syncUsersFromSheet(); syncCoursesFromSheet(); }
 
             if (actionToRun) actionToRun();
         }
@@ -2284,9 +2340,11 @@
             document.getElementById('photo-obs-input').value = '';
             document.getElementById('photo-preview-box').classList.add('hidden');
 
-            const allowed = currentUser.role === 'professor' ? Object.keys(db.courses) : (currentUser.courses || []);
+            const allowed = currentUser.role === 'professor'
+                ? cmsCourseList().map(c => c.value)
+                : (currentUser.courses || []);
             const sel = document.getElementById('photo-course-select');
-            sel.innerHTML = allowed.map(id => `<option value="${id}">${db.courses[id]?.title || id}</option>`).join('');
+            sel.innerHTML = allowed.map(id => `<option value="${id}">${courseTitleById(id)}</option>`).join('');
 
             updateCaptionPreview();
             const m = document.getElementById('upload-photo-modal');
@@ -2301,7 +2359,7 @@
         function updateCaptionPreview() {
             if (!currentUser) return;
             const cId = document.getElementById('photo-course-select').value;
-            const cName = db.courses[cId]?.title || '';
+            const cName = courseTitleById(cId);
             const preview = `${currentUser.name} • ${formatNowDateTime()} • Turma ${currentUser.turma} • ${cName}`;
             document.getElementById('caption-live-preview').textContent = preview;
         }
@@ -2466,7 +2524,14 @@
         // ---------------------------------------------------------------------
         function loadClassroom() {
             const course = db.courses[activeCourseId];
+            if (!course) { showToast('Curso não encontrado.'); return navigateTo('inicio'); }
+            if (!course.lessons || !course.lessons.length) {
+                showToast('Este curso ainda não tem aulas cadastradas.');
+                return navigateTo('inicio');
+            }
+
             const lesson = course.lessons[activeLessonIdx] || course.lessons[0];
+            activeLessonIdx = Math.max(0, course.lessons.indexOf(lesson));
 
             document.getElementById('sala-course-title').textContent = course.title;
             document.getElementById('sala-course-area').textContent = course.area;
@@ -2482,17 +2547,79 @@
             activeSlideIdx = 0;
             renderSlide();
 
+            // 02. Videoaula: link direto (.mp4) no player ou embed do Drive/YouTube.
             const vid = document.getElementById('lesson-video');
-            vid.pause(); vid.src = lesson.video; vid.load();
+            const vFrame = document.getElementById('lesson-video-frame');
+            const vLink = document.getElementById('lesson-video-link');
+            vid.pause();
+            const videoSrc = lesson.videoUrl || lesson.video || '';
+            if (lesson.videoUrl && !isDirectMedia(lesson.videoUrl, 'mp4|webm|ogg|m3u8')) {
+                vid.classList.add('hidden');
+                vFrame.src = toEmbedUrl(lesson.videoUrl);
+                vFrame.classList.remove('hidden');
+            } else {
+                vFrame.src = '';
+                vFrame.classList.add('hidden');
+                vid.classList.remove('hidden');
+                vid.src = videoSrc;
+                vid.load();
+            }
+            if (vLink) {
+                vLink.href = videoSrc || '#';
+                vLink.classList.toggle('hidden', !videoSrc);
+            }
 
-            document.getElementById('pod-title').textContent = lesson.podTitle;
+            // 03. Áudio / Podcast: arquivo direto no player ou embed do Drive.
+            document.getElementById('pod-title').textContent = lesson.podTitle || `Episódio: ${lesson.title}`;
             stopAudioUI();
+            const podDemo = document.getElementById('pod-demo-box');
+            const podEmbed = document.getElementById('pod-embed-box');
+            const podFrame = document.getElementById('pod-embed-frame');
+            if (lesson.audioUrl && !isDirectMedia(lesson.audioUrl, 'mp3|wav|m4a|ogg|aac')) {
+                audioEl.pause();
+                audioEl.removeAttribute('src');
+                audioEl.load();
+                podDemo.classList.add('hidden');
+                podEmbed.classList.remove('hidden');
+                podFrame.src = toEmbedUrl(lesson.audioUrl);
+            } else {
+                podEmbed.classList.add('hidden');
+                podFrame.src = '';
+                podDemo.classList.remove('hidden');
+                audioEl.src = lesson.audioUrl || DEMO_AUDIO_SRC;
+                audioEl.load();
+            }
 
-            document.getElementById('handout-content').innerHTML = lesson.handout;
+            // 04. Apostila: PDF incorporado quando cadastrado na planilha.
+            const handout = document.getElementById('handout-content');
+            if (lesson.pdfUrl) {
+                handout.innerHTML = `
+                    <div class="space-y-3">
+                        <a href="${lesson.pdfUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold text-senai-primary hover:underline">Abrir apostila em nova aba ↗</a>
+                        <iframe src="${toEmbedUrl(lesson.pdfUrl)}" title="Apostila da aula" class="w-full h-[340px] rounded-xl border border-slate-200 bg-white"></iframe>
+                    </div>`;
+            } else {
+                handout.innerHTML = lesson.handout || '<p class="text-slate-500">Apostila não cadastrada para esta aula.</p>';
+            }
+
             const noteKey = `notes_${currentUser.email}_${activeCourseId}_${activeLessonIdx}`;
             document.getElementById('user-lesson-notes').value = localStorage.getItem(noteKey) || '';
 
-            renderQuiz(lesson.quiz);
+            // 05. Quiz: Google Forms incorporado quando houver link na planilha.
+            const formsFrame = document.getElementById('quiz-forms-frame');
+            const formsPlaceholder = document.getElementById('quiz-forms-placeholder');
+            if (lesson.formsUrl) {
+                formsFrame.src = toEmbedUrl(lesson.formsUrl);
+                formsFrame.classList.remove('hidden');
+                formsPlaceholder.classList.add('hidden');
+            } else {
+                formsFrame.src = '';
+                formsFrame.classList.add('hidden');
+                formsPlaceholder.classList.remove('hidden');
+            }
+
+            renderQuiz(lesson.quiz || []);
+            switchQuizTab(lesson.formsUrl && !(lesson.quiz || []).length ? 'forms' : 'native');
         }
 
         function switchStage(num) {
@@ -2507,8 +2634,33 @@
         }
 
         function renderSlide() {
-            const slides = db.courses[activeCourseId].lessons[activeLessonIdx].slides;
-            const s = slides[activeSlideIdx];
+            const lesson = db.courses[activeCourseId].lessons[activeLessonIdx];
+            const demoBox = document.getElementById('slides-demo-box');
+            const embedBox = document.getElementById('slide-embed-box');
+            const frame = document.getElementById('slide-embed-frame');
+
+            // Slides publicados no Drive/Google Slides: incorpora o material oficial.
+            if (lesson.slidesUrl) {
+                demoBox.classList.add('hidden');
+                embedBox.classList.remove('hidden');
+                frame.src = toEmbedUrl(lesson.slidesUrl);
+                document.getElementById('slide-indicator').textContent = 'Material externo';
+                return;
+            }
+
+            embedBox.classList.add('hidden');
+            frame.src = '';
+            demoBox.classList.remove('hidden');
+
+            const slides = lesson.slides || [];
+            if (!slides.length) {
+                document.getElementById('slide-indicator').textContent = '0 / 0';
+                document.getElementById('slide-body-content').innerHTML = '<p class="text-sm text-slate-300">Slides não cadastrados para esta aula.</p>';
+                document.getElementById('slide-dots').innerHTML = '';
+                return;
+            }
+
+            const s = slides[Math.min(activeSlideIdx, slides.length - 1)];
             document.getElementById('slide-indicator').textContent = `${activeSlideIdx + 1} / ${slides.length}`;
             document.getElementById('slide-body-content').innerHTML = `
                 <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-amber">${s.title}</h3>
@@ -2518,9 +2670,47 @@
         }
 
         function stepSlide(d) {
-            const len = db.courses[activeCourseId].lessons[activeLessonIdx].slides.length;
+            if (db.courses[activeCourseId].lessons[activeLessonIdx].slidesUrl) return;
+            const len = (db.courses[activeCourseId].lessons[activeLessonIdx].slides || []).length;
+            if (!len) return;
             activeSlideIdx = Math.max(0, Math.min(len - 1, activeSlideIdx + d));
             renderSlide();
+        }
+
+        // Converte links de compartilhamento em links incorporáveis (iframe).
+        function toEmbedUrl(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '';
+
+            const drive = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{10,})/);
+            if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`;
+
+            if (/docs\.google\.com\/forms\//.test(raw)) {
+                if (raw.includes('embedded=true')) return raw;
+                const base = raw.replace(/\/viewform.*$/i, '/viewform');
+                return `${base}${base.includes('?') ? '&' : '?'}embedded=true`;
+            }
+
+            if (/docs\.google\.com\/(presentation|document|spreadsheets)\//.test(raw)) {
+                return raw.replace(/\/(edit|view|pub)(\?[^#]*)?/i, '/preview');
+            }
+
+            if (/youtu\.be\//.test(raw) || /youtube\.com\/watch/.test(raw)) {
+                const id = raw.match(/(?:youtu\.be\/|[?&]v=)([\w-]{6,})/);
+                if (id) return `https://www.youtube.com/embed/${id[1]}`;
+            }
+
+            return raw;
+        }
+
+        function isDirectMedia(url, extensions) {
+            return new RegExp('\\.(' + extensions + ')(\\?|#|$)', 'i').test(String(url || ''));
+        }
+
+        function openLessonPdf() {
+            const lesson = db.courses[activeCourseId] && db.courses[activeCourseId].lessons[activeLessonIdx];
+            if (lesson && lesson.pdfUrl) return window.open(lesson.pdfUrl, '_blank', 'noopener');
+            showToast('Apostila em PDF não cadastrada para esta aula.');
         }
 
         function goFullscreen(id) {
@@ -2554,7 +2744,8 @@
         }
 
         const audioEl = document.getElementById('lesson-audio');
-        audioEl.src = createDemoWav();
+        const DEMO_AUDIO_SRC = createDemoWav();
+        audioEl.src = DEMO_AUDIO_SRC;
         const podSlider = document.getElementById('pod-slider');
 
         function toggleAudio() {
@@ -2595,8 +2786,19 @@
         }
 
         function renderQuiz(qs) {
+            const list = document.getElementById('quiz-questions-list');
+            const submitBtn = document.getElementById('quiz-submit-btn');
+
+            if (!qs || !qs.length) {
+                list.innerHTML = '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">Esta aula ainda não tem quiz nativo. Use a aba <strong>Google Forms</strong> quando o formulário estiver cadastrado no CMS.</div>';
+                document.getElementById('quiz-result-msg').textContent = 'Sem questões nativas para esta aula.';
+                if (submitBtn) submitBtn.classList.add('hidden');
+                return;
+            }
+
+            if (submitBtn) submitBtn.classList.remove('hidden');
             document.getElementById('quiz-result-msg').textContent = 'Responda às questões para registrar sua nota no Boletim.';
-            document.getElementById('quiz-questions-list').innerHTML = qs.map((item, i) => `
+            list.innerHTML = qs.map((item, i) => `
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <div class="font-display font-bold text-sm text-senai-graphite">${i + 1}. ${item.q}</div>
                     <div class="space-y-1.5">
@@ -2706,7 +2908,9 @@
         }
 
         function renderAllCms() {
-            document.getElementById('cms-courses-toggle-list').innerHTML = Object.values(db.courses).map(c => `
+            renderCmsCourseOptions();
+
+            document.getElementById('cms-courses-toggle-list').innerHTML = Object.values(db.courses).filter(c => !isDemoSeedCourse(c.id)).map(c => `
                 <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
                     <div>
                         <div class="font-bold text-xs text-senai-graphite">${c.title}</div>
@@ -2722,9 +2926,9 @@
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-3 font-bold">${u.name}</td>
                     <td class="py-2.5 px-3">${u.email}</td>
-                    <td class="py-2.5 px-3 font-mono">${u.cpf.slice(0,3)}.***.***-${u.cpf.slice(9)}</td>
+                    <td class="py-2.5 px-3 font-mono">${(u.cpf || '').slice(0,3)}.***.***-${(u.cpf || '').slice(9)}</td>
                     <td class="py-2.5 px-3">${u.turma}</td>
-                    <td class="py-2.5 px-3">${u.courses.map(id => db.courses[id]?.title || id).join(', ')}</td>
+                    <td class="py-2.5 px-3">${u.courses.map(id => courseTitleById(id)).join(', ')}</td>
                 </tr>
             `).join('');
 
@@ -2755,40 +2959,356 @@
             showToast(`Status de "${db.courses[id].title}" atualizado!`);
         }
 
-        function addCmsLesson(e) {
-            e.preventDefault();
-            if (!requireProfessor('adicionar aulas')) return;
-            const cid = document.getElementById('cms-course-id').value;
-            const title = document.getElementById('cms-lesson-title').value.trim();
-            const c = db.courses[cid];
-            const num = `AULA ${String(c.lessons.length + 1).padStart(2, '0')}`;
-            c.lessons.push({
-                num, title,
-                video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-                podTitle: `Episódio: ${title}`,
-                slides: [{ title, text: 'Conteúdo adicionado via Planilha CMS.' }],
-                handout: `<h4 class="font-bold text-senai-primary">${title}</h4><p>Apostila vinculada via CMS.</p>`,
-                quiz: [{ q: `Questão sobre ${title}:`, opts: ['Alternativa Correta', 'Distrator'], ans: 0 }]
-            });
-            document.getElementById('cms-lesson-title').value = '';
-            renderAllCms();
-            renderHomeShowcase();
-            showToast(`${num} adicionada em "${c.title}"!`);
+        // Preenche o seletor de curso do CMS e as caixas de matrícula com os cursos
+        // realmente disponíveis (incluindo os que chegaram da planilha).
+        // Catálogo de cursos da aba `Cursos` (lido pelo Web App, ação listarCursos).
+        // É a lista oficial para o docente escolher o curso ao cadastrar aula/aluno.
+        let sheetCourses = [];
+        // Vira `true` quando a aba `Cursos` responde com o catálogo real. A partir daí
+        // os cursos fictícios do espelho local somem dos seletores e da gestão.
+        let sheetCatalogLoaded = false;
+        const demoSeedCourseIds = new Set(Object.keys(db.courses));
+
+        function isDemoSeedCourse(id) {
+            return sheetCatalogLoaded && demoSeedCourseIds.has(courseIdKey(id));
         }
 
-        function addCmsUser(e) {
+        function courseIdKey(id) {
+            return String(id == null ? '' : id).trim().toLowerCase();
+        }
+
+        // Busca o curso da sala virtual ignorando maiúsculas/minúsculas do ID.
+        function getCourseById(id) {
+            const key = courseIdKey(id);
+            if (!key) return null;
+            if (db.courses[key]) return db.courses[key];
+            const found = Object.keys(db.courses).find(k => courseIdKey(k) === key);
+            return found ? db.courses[found] : null;
+        }
+
+        function courseTitleById(id) {
+            const course = getCourseById(id);
+            if (course && course.title) return course.title;
+            const cat = sheetCourses.find(c => courseIdKey(c.id) === courseIdKey(id));
+            return cat ? cat.title : String(id || '');
+        }
+
+        // Cria a entrada do curso na sala virtual a partir do catálogo da planilha
+        // (usado quando o docente cadastra a primeira aula de um curso novo).
+        function createCourseEntryFromCatalog(cid) {
+            const key = courseIdKey(cid);
+            if (!key) return null;
+            const cat = sheetCourses.find(c => courseIdKey(c.id) === key);
+            db.courses[key] = {
+                id: key,
+                title: cat ? cat.title : String(cid).trim(),
+                area: 'Área Técnica',
+                hours: (cat && cat.hours) || 'A definir',
+                openForEnrollment: false,
+                schedule: 'Consulte a secretaria',
+                spots: '',
+                desc: 'Curso cadastrado na planilha de gestão do portal.',
+                syllabus: [],
+                lessons: []
+            };
+            return db.courses[key];
+        }
+
+        // Lista única dos cursos para os seletores do CMS: catálogo da planilha +
+        // cursos que já têm aulas na sala virtual. Ordenada pelo nome.
+        function cmsCourseList() {
+            const byKey = new Map();
+            sheetCourses.forEach(c => {
+                const key = courseIdKey(c.id);
+                if (key) byKey.set(key, { value: c.id, title: c.title });
+            });
+            Object.values(db.courses).forEach(c => {
+                const key = courseIdKey(c.id);
+                if (!key || isDemoSeedCourse(key)) return;
+                const atual = byKey.get(key);
+                byKey.set(key, {
+                    value: atual ? atual.value : c.id,
+                    title: (atual && atual.title) || c.title || c.id
+                });
+            });
+            return [...byKey.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+        }
+
+        // Lê a aba `Cursos` pelo Web App (público, sem token) e preenche os seletores.
+        async function syncCoursesFromSheet(showFeedback = false) {
+            if (!IS_PRODUCTION_API) { renderCmsCourseOptions(); return; }
+            try {
+                const data = await callAppsScript({ action: 'listarCursos' });
+                if (!data.ok || !Array.isArray(data.cursos)) {
+                    if (showFeedback) showToast(apiErrorMessage(data, 'Não foi possível ler os cursos da planilha.'), 9000);
+                    return;
+                }
+                sheetCourses = data.cursos.map(c => ({
+                    id: String(c.id == null ? '' : c.id).trim(),
+                    title: String(c.nome == null ? '' : c.nome).trim(),
+                    hours: c.carga || 'A definir'
+                })).filter(c => c.id && c.title);
+
+                sheetCatalogLoaded = sheetCourses.length > 0;
+                renderCmsCourseOptions();
+                if (isProfessor()) renderAllCms();
+                if (showFeedback) showToast(`${sheetCourses.length} cursos carregados da aba Cursos.`);
+            } catch (_) {
+                if (showFeedback) showToast('Falha de conexão ao ler os cursos da planilha.');
+            }
+        }
+
+        function renderCmsCourseOptions() {
+            const courses = cmsCourseList();
+
+            const sel = document.getElementById('cms-course-id');
+            if (sel) {
+                const current = sel.value;
+                sel.innerHTML = courses.length
+                    ? courses.map(c => `<option value="${c.value}">${c.title}</option>`).join('')
+                    : '<option value="">Nenhum curso encontrado na planilha</option>';
+                if (current && courses.some(c => c.value === current)) sel.value = current;
+            }
+
+            const box = document.getElementById('cms-user-courses-box');
+            if (!box) return;
+            const firstBuild = box.dataset.ready !== '1';
+            const checked = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+            box.innerHTML = courses.map((c, i) => `
+                <label class="flex items-center gap-1.5"><input type="checkbox" name="new_user_courses" value="${c.value}" ${(firstBuild && i === 0) || checked.has(c.value) ? 'checked' : ''}> ${c.title}</label>
+            `).join('');
+            box.dataset.ready = '1';
+        }
+
+        // Converte uma linha da aba Cursos_Aulas no formato de aula da sala virtual.
+        function buildLessonFromSheetRow(row) {
+            const clean = v => String(v == null ? '' : v).trim();
+            const title = clean(row.titulo);
+            return {
+                num: clean(row.nrAula) || 'AULA',
+                title: title,
+                video: clean(row.video),
+                podTitle: `Episódio: ${title}`,
+                slides: [{ title: title, text: 'Consulte o material de slides desta aula.' }],
+                handout: `<p>Apostila da aula "${title}". Use o botão acima para abrir o PDF quando estiver disponível.</p>`,
+                quiz: [],
+                slidesUrl: clean(row.slides),
+                videoUrl: clean(row.video),
+                audioUrl: clean(row.audio),
+                pdfUrl: clean(row.pdf),
+                formsUrl: clean(row.forms),
+                source: 'sheet'
+            };
+        }
+
+        // A planilha é a fonte oficial das aulas: substitui o espelho local do curso.
+        function applyLessonsFromSheet(aulas) {
+            if (!Array.isArray(aulas)) return;
+
+            const porCurso = {};
+            aulas.forEach(a => {
+                const cid = String(a.cursoId || '').trim().toLowerCase();
+                const titulo = String(a.titulo || '').trim();
+                if (!cid || !titulo) return;
+
+                if (!db.courses[cid]) {
+                    db.courses[cid] = {
+                        id: cid,
+                        title: String(a.curso || '').trim() || cid,
+                        area: String(a.area || '').trim() || 'Área Técnica',
+                        hours: String(a.carga || '').trim() || 'A definir',
+                        openForEnrollment: false,
+                        schedule: 'Consulte a secretaria',
+                        spots: '',
+                        desc: 'Curso cadastrado na planilha de gestão do portal.',
+                        syllabus: [],
+                        lessons: []
+                    };
+                }
+
+                (porCurso[cid] = porCurso[cid] || []).push(buildLessonFromSheetRow(a));
+            });
+
+            Object.entries(porCurso).forEach(([cid, lessons]) => {
+                db.courses[cid].lessons = lessons.slice()
+                    .sort((x, y) => x.num.localeCompare(y.num, 'pt-BR'));
+            });
+
+            renderHomeShowcase();
+            if (isProfessor()) { renderAllCms(); populateTeacherStudentSelect(); }
+        }
+
+        // Sincroniza as aulas da planilha (Cursos_Aulas) para a sala de aula do aluno.
+        async function syncClassroomFromSheet(showFeedback = false) {
+            if (!IS_PRODUCTION_API || !currentUser || !currentUser.sessionToken) return;
+            try {
+                const data = await callAppsScript({ action: 'listAulas', token: currentUser.sessionToken });
+                if (data.ok) {
+                    applyLessonsFromSheet(data.aulas);
+                    if (showFeedback) showToast(`${data.total || 0} aula(s) sincronizada(s) da planilha.`);
+                } else if (data.code === 'SESSION_EXPIRED') {
+                    showToast('Sessão expirada: entre novamente para ver as aulas da planilha.');
+                } else if (showFeedback) {
+                    showToast(apiErrorMessage(data, 'Não foi possível ler as aulas da planilha.'));
+                }
+            } catch (_) {
+                if (showFeedback) showToast('Falha de conexão ao sincronizar as aulas.');
+            }
+        }
+
+        // Sincroniza a lista de alunos da planilha (Usuarios) para o CMS e o boletim.
+        async function syncUsersFromSheet() {
+            if (!IS_PRODUCTION_API || !isProfessor() || !currentUser.sessionToken) return;
+            try {
+                const data = await callAppsScript({ action: 'listUsuarios', token: currentUser.sessionToken });
+                if (!data.ok || !Array.isArray(data.usuarios)) return;
+
+                const professores = db.users.filter(u => u.role === 'professor');
+                db.users = professores.concat(data.usuarios.map(u => ({
+                    id: 'u_' + u.email,
+                    role: 'aluno',
+                    name: u.nome,
+                    email: u.email,
+                    cpf: u.cpf,
+                    turma: u.turma,
+                    courses: (u.cursos || []).map(courseIdKey).filter(Boolean)
+                })));
+                renderAllCms();
+                populateTeacherStudentSelect();
+            } catch (_) {}
+        }
+
+        async function addCmsLesson(e) {
+            e.preventDefault();
+            if (!requireProfessor('adicionar aulas')) return;
+
+            const cid = document.getElementById('cms-course-id').value;
+            const course = getCourseById(cid) || createCourseEntryFromCatalog(cid);
+            if (!course) return showToast('Selecione um curso válido.');
+
+            const title = document.getElementById('cms-lesson-title').value.trim();
+            if (!title) return showToast('Informe o título da aula.');
+
+            const links = {
+                slides: document.getElementById('cms-lesson-slides').value.trim(),
+                video: document.getElementById('cms-lesson-video').value.trim(),
+                audio: document.getElementById('cms-lesson-audio').value.trim(),
+                pdf: document.getElementById('cms-lesson-pdf').value.trim(),
+                forms: document.getElementById('cms-lesson-forms').value.trim()
+            };
+            const invalidLink = Object.entries(links).find(([, url]) => url && !/^https?:\/\//i.test(url));
+            if (invalidLink) return showToast(`O link de ${invalidLink[0]} precisa começar com http:// ou https://.`);
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            let savedAula = null;
+
+            if (IS_PRODUCTION_API) {
+                if (btn) { btn.disabled = true; btn.textContent = 'Salvando na planilha...'; }
+                try {
+                    const data = await callAppsScript({
+                        action: 'addLesson',
+                        token: currentUser.sessionToken || '',
+                        cursoId: String(cid).trim(),
+                        curso: course.title,
+                        area: course.area,
+                        carga: course.hours,
+                        titulo: title,
+                        slides: links.slides,
+                        video: links.video,
+                        audio: links.audio,
+                        pdf: links.pdf,
+                        forms: links.forms
+                    });
+                    if (!data.ok || !data.aula) {
+                        return showToast(apiErrorMessage(data, 'Não foi possível salvar a aula na planilha.'), 9000);
+                    }
+                    savedAula = data.aula;
+                } catch (err) {
+                    return showToast('Falha de conexão com a API: a aula NÃO foi gravada na planilha.');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = '+ Adicionar Aula'; }
+                }
+            }
+
+            const lesson = savedAula ? buildLessonFromSheetRow(savedAula) : {
+                num: `AULA ${String(course.lessons.length + 1).padStart(2, '0')}`,
+                title: title,
+                video: '',
+                podTitle: `Episódio: ${title}`,
+                slides: [{ title, text: 'Conteúdo adicionado via Planilha CMS.' }],
+                handout: `<p>Apostila da aula "${title}".</p>`,
+                quiz: [],
+                slidesUrl: links.slides,
+                videoUrl: links.video,
+                audioUrl: links.audio,
+                pdfUrl: links.pdf,
+                formsUrl: links.forms,
+                source: 'sheet'
+            };
+
+            const existing = course.lessons.findIndex(l => l.num === lesson.num);
+            if (existing >= 0) course.lessons[existing] = lesson; else course.lessons.push(lesson);
+            course.lessons.sort((x, y) => x.num.localeCompare(y.num, 'pt-BR'));
+
+            e.target.reset();
+            renderCmsCourseOptions();
+            renderAllCms();
+            renderHomeShowcase();
+            showToast(`Aula "${lesson.num} - ${title}" cadastrada${savedAula ? ' na planilha' : ' (modo demonstração)'}!`);
+        }
+
+        async function addCmsUser(e) {
             e.preventDefault();
             if (!requireProfessor('cadastrar alunos')) return;
+
             const name = document.getElementById('new-user-name').value.trim();
             const email = document.getElementById('new-user-email').value.trim().toLowerCase();
             const cpf = document.getElementById('new-user-cpf').value.replace(/\D/g, '');
             const turma = document.getElementById('new-user-turma').value.trim();
             const checked = [...document.querySelectorAll('input[name="new_user_courses"]:checked')].map(i => i.value);
+
+            if (!name) return showToast('Informe o nome completo do aluno.');
             if (cpf.length !== 11) return showToast('O CPF precisa ter 11 dígitos.');
+            if (!turma) return showToast('Informe a turma do aluno.');
             if (!checked.length) return showToast('Selecione pelo menos 1 curso.');
 
-            db.users.push({ id: 'u_' + Date.now(), role: 'aluno', name, email, cpf, turma, courses: checked });
+            const btn = e.target.querySelector('button[type="submit"]');
+
+            if (IS_PRODUCTION_API) {
+                if (btn) { btn.disabled = true; btn.textContent = 'Salvando na planilha...'; }
+                try {
+                    const data = await callAppsScript({
+                        action: 'addUser',
+                        token: currentUser.sessionToken || '',
+                        nome: name,
+                        email: email,
+                        cpf: cpf,
+                        turma: turma,
+                        cursos: checked
+                    });
+                    if (!data.ok || !data.user) {
+                        return showToast(apiErrorMessage(data, 'Não foi possível cadastrar o aluno na planilha.'), 9000);
+                    }
+                    db.users.push({
+                        id: 'u_' + data.user.email,
+                        role: 'aluno',
+                        name: data.user.name,
+                        email: data.user.email,
+                        cpf: data.user.cpf,
+                        turma: data.user.turma,
+                        courses: data.user.courses
+                    });
+                } catch (err) {
+                    return showToast('Falha de conexão com a API: o aluno NÃO foi gravado na planilha.');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = '+ Cadastrar Aluno'; }
+                }
+            } else {
+                db.users.push({ id: 'u_' + Date.now(), role: 'aluno', name, email, cpf, turma, courses: checked });
+            }
+
             e.target.reset();
+            renderCmsCourseOptions();
             renderAllCms();
             populateTeacherStudentSelect();
             showToast(`Aluno ${name} cadastrado com ${checked.length} curso(s)!`);
@@ -2818,13 +3338,13 @@
             showToast('Link removido.');
         }
 
-        function showToast(msg) {
+        function showToast(msg, durationMs = 3200) {
             const c = document.getElementById('toast-container');
             const t = document.createElement('div');
-            t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold';
+            t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold max-w-sm leading-relaxed';
             t.textContent = msg;
             c.appendChild(t);
-            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3200);
+            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, durationMs);
         }
 
         // Inicialização
@@ -2836,6 +3356,10 @@
             updateConnectionIndicators();
             renderPublicLinks();
             updateAuthUI();
+            if (currentUser) {
+                syncClassroomFromSheet();
+                if (isProfessor()) { syncUsersFromSheet(); syncCoursesFromSheet(); }
+            }
             syncPortalCoursesFromSheet(false);
             navigateTo('inicio');
         });

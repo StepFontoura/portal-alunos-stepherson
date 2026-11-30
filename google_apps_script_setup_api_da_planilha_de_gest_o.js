@@ -482,7 +482,8 @@ function doGet(e) {
 
 /**
  * Endpoint POST principal.
- * Ações aceitas: `login`, `saveGrade` (exige token), `logout` e `listarCursos`.
+ * Ações aceitas: `login`, `saveGrade` (exige token), `logout`, `listarCursos`,
+ * `listAulas` (exige token), `addLesson` / `listUsuarios` / `addUser` (exigem token docente).
  */
 function doPost(e) {
   try {
@@ -507,6 +508,22 @@ function doPost(e) {
 
     if (action === 'listarCursos') {
       return handleListCoursesAction_();
+    }
+
+    if (action === 'listAulas') {
+      return handleListLessonsAction_(payload);
+    }
+
+    if (action === 'addLesson') {
+      return handleAddLessonAction_(payload);
+    }
+
+    if (action === 'listUsuarios') {
+      return handleListUsersAction_(payload);
+    }
+
+    if (action === 'addUser') {
+      return handleAddUserAction_(payload);
     }
 
     return jsonResponse({ ok: false, error: 'Ação não reconhecida: ' + action });
@@ -584,6 +601,232 @@ function handleListCoursesAction_() {
   }
 
   return jsonResponse({ ok: true, cursos: cursos, total: cursos.length });
+}
+
+/**
+ * Aba `Cursos_Aulas` — aulas cadastradas pelo docente, com os links das 5 seções
+ * da sala de aula (slides, videoaula, áudio, apostila e Google Forms).
+ * Exige sessão válida: o material da sala de aula não é público.
+ */
+function handleListLessonsAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session) {
+    return jsonResponse({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Sessão inválida ou expirada. Faça login novamente.'
+    });
+  }
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Cursos_Aulas');
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: 'Aba Cursos_Aulas não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  const aulas = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const cursoId = String(r[0] || '').trim();
+    const titulo = String(r[5] || '').trim();
+    if (!cursoId || !titulo) continue;
+
+    aulas.push({
+      cursoId: cursoId,
+      curso: String(r[1] || '').trim(),
+      area: String(r[2] || '').trim(),
+      carga: String(r[3] || '').trim(),
+      nrAula: String(r[4] || '').trim(),
+      titulo: titulo,
+      slides: String(r[6] || '').trim(),
+      video: String(r[7] || '').trim(),
+      audio: String(r[8] || '').trim(),
+      pdf: String(r[9] || '').trim(),
+      forms: String(r[10] || '').trim()
+    });
+  }
+
+  return jsonResponse({ ok: true, aulas: aulas, total: aulas.length });
+}
+
+/**
+ * Valida e normaliza um link recebido do CMS.
+ */
+function normalizeLink_(value, fieldLabel) {
+  const link = String(value || '').trim();
+  if (!link) return '';
+  if (!/^https?:\/\//i.test(link)) {
+    throw new Error('O link de ' + fieldLabel + ' precisa começar com http:// ou https://.');
+  }
+  return link;
+}
+
+/**
+ * Cadastra uma aula na aba `Cursos_Aulas`, numerando automaticamente a próxima
+ * aula do curso escolhido.
+ */
+function handleAddLessonAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode cadastrar aulas.'
+    });
+  }
+
+  try {
+    // Mantém o ID exatamente como está na aba `Cursos` (ex.: 15A) para a planilha
+    // continuar consistente; a comparação com as linhas existentes é que ignora caixa.
+    const cursoId = String(payload.cursoId || '').trim();
+    const cursoIdKey = cursoId.toLowerCase();
+    const titulo = String(payload.titulo || '').trim();
+    if (!cursoIdKey || !titulo) {
+      return jsonResponse({ ok: false, error: 'Informe o curso e o título da aula.' });
+    }
+
+    const links = {
+      slides: normalizeLink_(payload.slides, 'slides'),
+      video: normalizeLink_(payload.video, 'videoaula'),
+      audio: normalizeLink_(payload.audio, 'áudio/podcast'),
+      pdf: normalizeLink_(payload.pdf, 'apostila'),
+      forms: normalizeLink_(payload.forms, 'Google Forms')
+    };
+
+    const ss = getPortalSpreadsheet_();
+    let sheet = ss.getSheetByName('Cursos_Aulas');
+    if (!sheet) {
+      sheet = ss.insertSheet('Cursos_Aulas');
+      sheet.appendRow([
+        'Curso_ID', 'Nome_Curso', 'Area', 'Carga_Horaria', 'Nr_Aula',
+        'Titulo_Aula', 'Link_Slides', 'Link_Video', 'Link_Audio', 'Link_PDF', 'Link_Forms'
+      ]);
+    }
+
+    // Próximo número da aula dentro do curso (AULA 01, AULA 02, ...).
+    const rows = sheet.getDataRange().getDisplayValues();
+    let ultimoNumero = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim().toLowerCase() !== cursoIdKey) continue;
+      const match = String(rows[i][4] || '').match(/(\d+)/);
+      if (match) ultimoNumero = Math.max(ultimoNumero, parseInt(match[1], 10));
+    }
+    const nrAula = 'AULA ' + String(ultimoNumero + 1).padStart(2, '0');
+
+    const aula = {
+      cursoId: cursoId,
+      curso: String(payload.curso || '').trim() || cursoId,
+      area: String(payload.area || '').trim(),
+      carga: String(payload.carga || '').trim(),
+      nrAula: nrAula,
+      titulo: titulo,
+      slides: links.slides,
+      video: links.video,
+      audio: links.audio,
+      pdf: links.pdf,
+      forms: links.forms
+    };
+
+    sheet.appendRow([
+      aula.cursoId, aula.curso, aula.area, aula.carga, aula.nrAula,
+      aula.titulo, aula.slides, aula.video, aula.audio, aula.pdf, aula.forms
+    ]);
+
+    return jsonResponse({ ok: true, aula: aula });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+/**
+ * Lista os alunos da aba `Usuarios` (somente para o professor autenticado).
+ * Nunca devolve a senha docente; o CPF completo só circula dentro do CMS docente.
+ */
+function handleListUsersAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({ ok: false, code: 'FORBIDDEN', error: 'Apenas o professor pode listar alunos.' });
+  }
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Usuarios');
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  const usuarios = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const email = String(rows[i][0] || '').trim().toLowerCase();
+    const role = String(rows[i][3] || '').trim().toLowerCase();
+    if (!email || role !== 'aluno') continue;
+
+    const cursosRaw = String(rows[i][5] || '').trim();
+    usuarios.push({
+      email: email,
+      cpf: String(rows[i][1] || '').replace(/\D/g, ''),
+      nome: String(rows[i][2] || '').trim(),
+      turma: String(rows[i][4] || '').trim(),
+      cursos: cursosRaw.toUpperCase() === 'TODOS'
+        ? ['TODOS']
+        : cursosRaw.split(',').map(function (c) { return c.trim(); }).filter(Boolean)
+    });
+  }
+
+  return jsonResponse({ ok: true, usuarios: usuarios, total: usuarios.length });
+}
+
+/**
+ * Cadastra um aluno na aba `Usuarios` (somente professor autenticado).
+ * O CPF é gravado como texto para nunca perder o zero à esquerda.
+ */
+function handleAddUserAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({ ok: false, code: 'FORBIDDEN', error: 'Apenas o professor pode cadastrar alunos.' });
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  const nome = String(payload.nome || '').trim();
+  const cpf = String(payload.cpf || '').replace(/\D/g, '');
+  const turma = String(payload.turma || '').trim();
+  const cursos = Array.isArray(payload.cursos)
+    ? payload.cursos.map(function (c) { return String(c || '').trim(); }).filter(Boolean)
+    : String(payload.cursos || '').split(',').map(function (c) { return c.trim(); }).filter(Boolean);
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return jsonResponse({ ok: false, error: 'Informe um e-mail válido para o aluno.' });
+  }
+  if (!nome) return jsonResponse({ ok: false, error: 'Informe o nome completo do aluno.' });
+  if (cpf.length !== 11) return jsonResponse({ ok: false, error: 'O CPF precisa ter 11 dígitos.' });
+  if (!turma) return jsonResponse({ ok: false, error: 'Informe a turma do aluno.' });
+  if (!cursos.length) return jsonResponse({ ok: false, error: 'Selecione pelo menos um curso liberado.' });
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Usuarios');
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() === email) {
+      return jsonResponse({ ok: false, error: 'Já existe um usuário cadastrado com este e-mail.' });
+    }
+  }
+
+  const novaLinha = sheet.getLastRow() + 1;
+  const range = sheet.getRange(novaLinha, 1, 1, 6);
+  range.setNumberFormat('@');
+  range.setValues([[email, cpf, nome, 'aluno', turma, cursos.join(',')]]);
+
+  return jsonResponse({
+    ok: true,
+    user: { role: 'aluno', name: nome, email: email, cpf: cpf, turma: turma, courses: cursos }
+  });
 }
 
 /**
