@@ -482,6 +482,14 @@ function doGet(e) {
     return handleListCoursesAction_();
   }
 
+  if (e && e.parameter && e.parameter.action === 'links') {
+    return handleListLinksAction_();
+  }
+
+  if (e && e.parameter && e.parameter.action === 'galeria') {
+    return handleListGalleryAction_();
+  }
+
   return jsonResponse({
     ok: true,
     service: 'API Portal dos Alunos — Prof. Stepherson Fontoura (SENAI)',
@@ -493,8 +501,10 @@ function doGet(e) {
 /**
  * Endpoint POST principal.
  * Ações aceitas: `login`, `saveGrade` (exige token), `logout`, `listarCursos`,
- * `listAulas` (exige token), `addLesson` / `listUsuarios` / `addUser` / `setUserCourses`
- * (exigem token docente) e `register` (auto-cadastro público do aluno).
+ * `listarLinks`, `listarGaleria`, `listAulas` (exige token), `addLesson` /
+ * `listUsuarios` / `addUser` / `setUserCourses` / `addLink` / `removeLink` /
+ * `removerFoto` (exigem token docente), `publicarFoto` (exige token de aluno ou
+ * professor) e `register` (auto-cadastro público do aluno).
  */
 function doPost(e) {
   try {
@@ -543,6 +553,30 @@ function doPost(e) {
 
     if (action === 'setUserCourses') {
       return handleSetUserCoursesAction_(payload);
+    }
+
+    if (action === 'listarLinks') {
+      return handleListLinksAction_();
+    }
+
+    if (action === 'addLink') {
+      return handleAddLinkAction_(payload);
+    }
+
+    if (action === 'removeLink') {
+      return handleRemoveLinkAction_(payload);
+    }
+
+    if (action === 'listarGaleria') {
+      return handleListGalleryAction_();
+    }
+
+    if (action === 'publicarFoto') {
+      return handlePublishPhotoAction_(payload);
+    }
+
+    if (action === 'removerFoto') {
+      return handleRemovePhotoAction_(payload);
     }
 
     return jsonResponse({ ok: false, error: 'Ação não reconhecida: ' + action });
@@ -1109,6 +1143,352 @@ function handleSetUserCoursesAction_(payload) {
   }
 
   return jsonResponse({ ok: false, error: 'Aluno não encontrado na planilha. Atualize a lista e tente novamente.' });
+}
+
+/**
+ * ============================================================================
+ * GALERIA DE FOTOS E LINKS ÚTEIS — abas `Links_Uteis` e `Galeria_Fotos`
+ * ============================================================================
+ * A leitura é pública (visitante vê a galeria e os links na vitrine) e a
+ * escrita exige sessão válida. A foto chega em base64, sobe para uma pasta do
+ * Drive e a planilha guarda apenas a URL pública do arquivo — nunca o base64,
+ * que estouraria o limite de célula.
+ */
+
+const LINKS_SHEET = 'Links_Uteis';
+const GALLERY_SHEET = 'Galeria_Fotos';
+const LINKS_HEADERS = ['ID', 'Titulo', 'Categoria', 'Descricao', 'URL'];
+const GALLERY_HEADERS = [
+  'ID', 'Autor', 'Perfil', 'DataHora', 'Turma', 'Curso_ID', 'Nome_Curso', 'Observacao', 'URL_Imagem'
+];
+// Limite do base64 aceito (~6 MB). O portal já reduz a imagem para 1280 px antes de enviar.
+const GALLERY_MAX_BASE64 = 6 * 1024 * 1024;
+
+/**
+ * Devolve a aba pedida, criando com o cabeçalho padrão se ela ainda não existir.
+ */
+function ensureDataSheet_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/**
+ * Pasta do Drive que guarda as fotos da galeria. O ID fica nas propriedades do
+ * script para a pasta ser reaproveitada em todas as publicações.
+ */
+function galleryFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const salvo = props.getProperty('PORTAL_GALLERY_FOLDER_ID');
+  if (salvo) {
+    try {
+      return DriveApp.getFolderById(salvo);
+    } catch (err) {
+      // Pasta apagada/movida: recria abaixo.
+    }
+  }
+
+  const nome = 'Portal dos Alunos — Galeria de Fotos';
+  const pastas = DriveApp.getFoldersByName(nome);
+  const folder = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(nome);
+  props.setProperty('PORTAL_GALLERY_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+/**
+ * Nome e turma de quem publicou, lidos da aba `Usuarios` (fonte da verdade).
+ */
+function authorInfo_(ss, email) {
+  const info = { nome: '', turma: '' };
+  const sheet = ss.getSheetByName('Usuarios');
+  if (!sheet || sheet.getLastRow() < 2) return info;
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() !== email) continue;
+    info.nome = String(rows[i][2] || '').trim();
+    info.turma = String(rows[i][4] || '').trim();
+    break;
+  }
+  return info;
+}
+
+/**
+ * Nome oficial do curso na aba `Cursos` (ou o próprio ID, se não achar).
+ */
+function courseName_(ss, cursoId) {
+  const sheet = ss.getSheetByName('Cursos');
+  if (!sheet || sheet.getLastRow() < 2) return cursoId;
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() !== String(cursoId).toLowerCase()) continue;
+    return String(rows[i][1] || '').trim() || cursoId;
+  }
+  return cursoId;
+}
+
+/**
+ * Sobe a imagem para o Drive e devolve a URL pública usada na galeria.
+ */
+function saveGalleryImage_(base64, mimeType) {
+  const folder = galleryFolder_();
+  const mime = mimeType || 'image/jpeg';
+  const blob = Utilities.newBlob(
+    Utilities.base64Decode(base64), mime, 'foto_' + Date.now() + (mime === 'image/png' ? '.png' : '.jpg')
+  );
+  const file = folder.createFile(blob);
+
+  let aviso = '';
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (err) {
+    aviso = 'A foto foi salva no Drive, mas o Drive não permitiu torná-la pública: ' +
+      'a imagem pode não aparecer para os visitantes. Verifique as permissões de compartilhamento.';
+  }
+
+  return {
+    fileId: file.getId(),
+    url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1600',
+    aviso: aviso
+  };
+}
+
+/**
+ * Aba `Links_Uteis` — leitura pública, mesmo contrato de campos do portal.
+ */
+function handleListLinksAction_() {
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName(LINKS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) {
+    return jsonResponse({ ok: true, links: [], total: 0 });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  const links = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const titulo = String(rows[i][1] || '').trim();
+    const url = String(rows[i][4] || '').trim();
+    if (!titulo || !url) continue;
+
+    links.push({
+      id: String(rows[i][0] || '').trim() || ('l' + i),
+      title: titulo,
+      category: String(rows[i][2] || '').trim(),
+      desc: String(rows[i][3] || '').trim(),
+      url: url
+    });
+  }
+
+  return jsonResponse({ ok: true, links: links, total: links.length });
+}
+
+/**
+ * Publica um link útil no topo da aba `Links_Uteis` (somente professor).
+ */
+function handleAddLinkAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode publicar links úteis.'
+    });
+  }
+
+  try {
+    const titulo = String(payload.titulo || '').trim();
+    const categoria = String(payload.categoria || '').trim();
+    const descricao = String(payload.descricao || '').trim() || 'Recurso indicado pelo professor.';
+    const url = normalizeLink_(payload.url, 'URL');
+
+    if (!titulo) return jsonResponse({ ok: false, error: 'Informe o título do link.' });
+    if (!categoria) return jsonResponse({ ok: false, error: 'Informe a categoria do link.' });
+    if (!url) return jsonResponse({ ok: false, error: 'Informe a URL do link.' });
+
+    const ss = getPortalSpreadsheet_();
+    const sheet = ensureDataSheet_(ss, LINKS_SHEET, LINKS_HEADERS);
+
+    const link = { id: 'l_' + Date.now(), title: titulo, category: categoria, desc: descricao, url: url };
+
+    // Entra na primeira linha de dados, igual à ordem mostrada no portal.
+    sheet.insertRowBefore(2);
+    const range = sheet.getRange(2, 1, 1, LINKS_HEADERS.length);
+    range.setNumberFormat('@');
+    range.setValues([[link.id, link.title, link.category, link.desc, link.url]]);
+
+    return jsonResponse({ ok: true, link: link, total: Math.max(sheet.getLastRow() - 1, 0) });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+/**
+ * Remove um link útil pelo ID (somente professor).
+ */
+function handleRemoveLinkAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode remover links úteis.'
+    });
+  }
+
+  const id = String(payload.id || '').trim();
+  if (!id) return jsonResponse({ ok: false, error: 'Informe o link a remover.' });
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName(LINKS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) {
+    return jsonResponse({ ok: false, error: 'Nenhum link cadastrado na planilha.' });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() !== id) continue;
+    sheet.deleteRow(i + 1);
+    return jsonResponse({ ok: true, removed: id });
+  }
+
+  return jsonResponse({ ok: false, error: 'Link não encontrado na planilha. Atualize a lista e tente novamente.' });
+}
+
+/**
+ * Aba `Galeria_Fotos` — leitura pública, já no formato usado pelos cards do portal.
+ */
+function handleListGalleryAction_() {
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName(GALLERY_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) {
+    return jsonResponse({ ok: true, fotos: [], total: 0 });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  const fotos = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const imgUrl = String(rows[i][8] || '').trim();
+    const autor = String(rows[i][1] || '').trim();
+    if (!autor || !imgUrl) continue;
+
+    const cursoId = String(rows[i][5] || '').trim();
+    fotos.push({
+      id: String(rows[i][0] || '').trim() || ('ph' + i),
+      author: autor,
+      role: String(rows[i][2] || '').trim().toLowerCase() === 'professor' ? 'professor' : 'aluno',
+      datetime: String(rows[i][3] || '').trim(),
+      turma: String(rows[i][4] || '').trim(),
+      courseId: cursoId,
+      courseName: String(rows[i][6] || '').trim() || cursoId,
+      obs: String(rows[i][7] || '').trim(),
+      imgUrl: imgUrl
+    });
+  }
+
+  return jsonResponse({ ok: true, fotos: fotos, total: fotos.length });
+}
+
+/**
+ * Publica uma foto da turma (aluno ou professor autenticado).
+ * A imagem vai para o Drive e a planilha recebe apenas a URL pública.
+ */
+function handlePublishPhotoAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session) {
+    return jsonResponse({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Sessão inválida ou expirada. Faça login novamente para publicar a foto.'
+    });
+  }
+
+  try {
+    const base64Bruto = String(payload.base64 || payload.imagem || '').trim();
+    const base64 = base64Bruto.indexOf(',') >= 0 ? base64Bruto.split(',').pop() : base64Bruto;
+    const cursoId = String(payload.courseId || '').trim();
+    const obs = String(payload.obs || '').trim().slice(0, 300);
+
+    if (!base64) return jsonResponse({ ok: false, error: 'Nenhuma imagem recebida.' });
+    if (base64.length > GALLERY_MAX_BASE64) {
+      return jsonResponse({ ok: false, error: 'A imagem é muito grande. Use uma foto de até 5 MB.' });
+    }
+    if (!cursoId) return jsonResponse({ ok: false, error: 'Selecione o curso da foto.' });
+
+    const ss = getPortalSpreadsheet_();
+    const autor = authorInfo_(ss, session.email);
+    const cursoNome = String(payload.courseName || '').trim() || courseName_(ss, cursoId);
+
+    const imagem = saveGalleryImage_(base64, payload.mimeType);
+    const sheet = ensureDataSheet_(ss, GALLERY_SHEET, GALLERY_HEADERS);
+
+    const foto = {
+      id: 'ph_' + Date.now(),
+      author: autor.nome || session.email,
+      role: session.role === 'professor' ? 'professor' : 'aluno',
+      datetime: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'),
+      turma: autor.turma,
+      courseId: cursoId,
+      courseName: cursoNome,
+      obs: obs,
+      imgUrl: imagem.url
+    };
+
+    sheet.insertRowBefore(2);
+    const range = sheet.getRange(2, 1, 1, GALLERY_HEADERS.length);
+    range.setNumberFormat('@');
+    range.setValues([[foto.id, foto.author, foto.role, foto.datetime, foto.turma,
+      foto.courseId, foto.courseName, foto.obs, foto.imgUrl]]);
+
+    return jsonResponse({
+      ok: true,
+      foto: foto,
+      fileId: imagem.fileId,
+      aviso: imagem.aviso,
+      total: Math.max(sheet.getLastRow() - 1, 0)
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+/**
+ * Remove uma foto da galeria pelo ID (somente professor).
+ * A linha sai da planilha; o arquivo continua no Drive (histórico da pasta).
+ */
+function handleRemovePhotoAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode remover fotos da galeria.'
+    });
+  }
+
+  const id = String(payload.id || '').trim();
+  if (!id) return jsonResponse({ ok: false, error: 'Informe a foto a remover.' });
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName(GALLERY_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) {
+    return jsonResponse({ ok: false, error: 'Nenhuma foto cadastrada na planilha.' });
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() !== id) continue;
+    sheet.deleteRow(i + 1);
+    return jsonResponse({ ok: true, removed: id });
+  }
+
+  return jsonResponse({ ok: false, error: 'Foto não encontrada na planilha. Atualize a galeria e tente novamente.' });
 }
 
 /**

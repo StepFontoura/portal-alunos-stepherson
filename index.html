@@ -1274,6 +1274,16 @@
         }
 
         // ---------------------------------------------------------------------
+        // 0. GALERIA E LINKS ÚTEIS NA PLANILHA (fallback local)
+        // ---------------------------------------------------------------------
+        // Ficam `true` só depois que a API publicada responder as ações novas
+        // (listarLinks / addLink / listarGaleria / publicarFoto...). Enquanto a
+        // implantação não for republicada, o portal segue usando db.links e
+        // db.photos — nada quebra e nada é gravado no lugar errado.
+        let linksFromSheet = false;
+        let galleryFromSheet = false;
+
+        // ---------------------------------------------------------------------
         // 1. BASE DE DADOS LOCAL / FALLBACK (ESPELHO DA PLANILHA 2)
         // ---------------------------------------------------------------------
         // ATENÇÃO: as credenciais abaixo são FICTÍCIAS e existem apenas para o
@@ -1600,6 +1610,8 @@
                 syncClassroomFromSheet();
                 syncUsersFromSheet();
                 syncCoursesFromSheet();
+                syncLinksFromSheet();
+                syncGalleryFromSheet();
             }
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2464,6 +2476,10 @@
         function previewSelectedPhoto(event) {
             const file = event.target.files[0];
             if (!file) return;
+            if (file.size > 8 * 1024 * 1024) {
+                event.target.value = '';
+                return showToast('A imagem precisa ter no máximo 8 MB.');
+            }
             const reader = new FileReader();
             reader.onload = e => {
                 uploadedPhotoDataUrl = e.target.result;
@@ -2473,12 +2489,75 @@
             reader.readAsDataURL(file);
         }
 
-        function submitNewPhoto(e) {
+        // Reduz a foto antes de enviar: o Apps Script recebe base64 e a célula só
+        // guarda a URL, mas mandar 4 MB de imagem pelo Web App é lento e desnecessário.
+        function preparePhotoForUpload(dataUrl) {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxLado = 1280;
+                    const escala = Math.min(1, maxLado / Math.max(img.width, img.height));
+                    const w = Math.max(1, Math.round(img.width * escala));
+                    const h = Math.max(1, Math.round(img.height * escala));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const jpeg = canvas.toDataURL('image/jpeg', 0.82);
+                    resolve({ base64: (jpeg.split(',')[1] || ''), dataUrl: jpeg });
+                };
+                img.onerror = () => resolve({ base64: String(dataUrl).split(',')[1] || '', dataUrl: dataUrl });
+                img.src = dataUrl;
+            });
+        }
+
+        async function submitNewPhoto(e) {
             e.preventDefault();
             if (!uploadedPhotoDataUrl) return showToast('Selecione uma imagem antes de publicar.');
             const courseId = document.getElementById('photo-course-select').value;
             const obs = document.getElementById('photo-obs-input').value.trim();
+            const courseName = courseTitleById(courseId);
 
+            // Produção: a foto sobe para o Drive e a planilha guarda só a URL.
+            if (IS_PRODUCTION_API) {
+                const btn = e.target.querySelector('button[type="submit"]');
+                if (btn) { btn.disabled = true; btn.textContent = 'Publicando...'; }
+                try {
+                    const imagem = await preparePhotoForUpload(uploadedPhotoDataUrl);
+                    const data = await callAppsScript({
+                        action: 'publicarFoto',
+                        token: currentUser.sessionToken || '',
+                        courseId: courseId,
+                        courseName: courseName,
+                        obs: obs,
+                        base64: imagem.base64,
+                        mimeType: 'image/jpeg'
+                    });
+                    if (!data.ok) {
+                        showToast(apiErrorMessage(data, 'Não foi possível gravar a foto na planilha.'), 9000);
+                        return;
+                    }
+
+                    closeUploadPhotoModal();
+                    uploadedPhotoDataUrl = null;
+                    document.getElementById('photo-obs-input').value = '';
+
+                    if (!(await syncGalleryFromSheet()) && data.foto) {
+                        db.photos.unshift(data.foto);
+                        renderGallery();
+                        renderHomeShowcase();
+                        renderAllCms();
+                    }
+                    showToast(data.aviso || 'Foto publicada na planilha e na Galeria das Turmas!', data.aviso ? 9000 : 3200);
+                } catch (err) {
+                    showToast('Falha de conexão: a foto NÃO foi gravada na planilha.', 9000);
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Publicar na Galeria'; }
+                }
+                return;
+            }
+
+            // Modo demonstração (sem API): mantém o comportamento local.
             db.photos.unshift({
                 id: 'ph_' + Date.now(),
                 author: currentUser.name,
@@ -2486,7 +2565,7 @@
                 datetime: formatNowDateTime(),
                 turma: currentUser.turma,
                 courseId: courseId,
-                courseName: courseTitleById(courseId),
+                courseName: courseName,
                 obs: obs,
                 imgUrl: uploadedPhotoDataUrl
             });
@@ -2498,8 +2577,32 @@
             showToast('Foto publicada com sucesso na Galeria das Turmas!');
         }
 
-        function deletePhoto(photoId) {
+        async function deletePhoto(photoId) {
             if (!requireProfessor('remover fotos da galeria')) return;
+
+            if (IS_PRODUCTION_API) {
+                try {
+                    const data = await callAppsScript({
+                        action: 'removerFoto',
+                        token: currentUser.sessionToken || '',
+                        id: photoId
+                    });
+                    if (!data.ok) {
+                        return showToast(apiErrorMessage(data, 'Não foi possível remover a foto na planilha.'), 9000);
+                    }
+                    if (!(await syncGalleryFromSheet())) {
+                        db.photos = db.photos.filter(p => p.id !== photoId);
+                        renderGallery();
+                        renderHomeShowcase();
+                        renderAllCms();
+                    }
+                    showToast('Foto removida da galeria.');
+                } catch (err) {
+                    showToast('Falha de conexão: a foto NÃO foi removida da planilha.', 9000);
+                }
+                return;
+            }
+
             db.photos = db.photos.filter(p => p.id !== photoId);
             renderGallery();
             renderHomeShowcase();
@@ -3459,6 +3562,64 @@
             } catch (_) {}
         }
 
+        // Links úteis: a aba `Links_Uteis` passa a ser a fonte da verdade. Se a
+        // implantação ainda não tiver a ação `listarLinks`, `linksFromSheet` fica
+        // falso e a vitrine continua com os links locais.
+        async function syncLinksFromSheet(showFeedback = false) {
+            if (!IS_PRODUCTION_API) return false;
+            try {
+                const data = await callAppsScript({ action: 'listarLinks' });
+                if (!data || !data.ok || !Array.isArray(data.links)) return false;
+
+                linksFromSheet = true;
+                db.links = data.links.map(l => ({
+                    id: String(l.id || ''),
+                    title: String(l.title || ''),
+                    category: String(l.category || 'Recurso'),
+                    desc: String(l.desc || ''),
+                    url: String(l.url || '')
+                })).filter(l => l.title && l.url);
+
+                renderPublicLinks();
+                if (isProfessor()) renderAllCms();
+                if (showFeedback) showToast(`${db.links.length} link(s) carregados da planilha.`);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        // Galeria: mesma ideia, agora com as fotos da aba `Galeria_Fotos`
+        // (que guarda só a URL do arquivo no Drive).
+        async function syncGalleryFromSheet(showFeedback = false) {
+            if (!IS_PRODUCTION_API) return false;
+            try {
+                const data = await callAppsScript({ action: 'listarGaleria' });
+                if (!data || !data.ok || !Array.isArray(data.fotos)) return false;
+
+                galleryFromSheet = true;
+                db.photos = data.fotos.map(p => ({
+                    id: String(p.id || ''),
+                    author: String(p.author || ''),
+                    role: p.role === 'professor' ? 'professor' : 'aluno',
+                    datetime: String(p.datetime || ''),
+                    turma: String(p.turma || ''),
+                    courseId: String(p.courseId || ''),
+                    courseName: String(p.courseName || ''),
+                    obs: String(p.obs || ''),
+                    imgUrl: String(p.imgUrl || '')
+                })).filter(p => p.author && p.imgUrl);
+
+                renderGallery();
+                renderHomeShowcase();
+                if (isProfessor()) renderAllCms();
+                if (showFeedback) showToast(`${db.photos.length} foto(s) carregadas da planilha.`);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
         async function addCmsLesson(e) {
             e.preventDefault();
             if (!requireProfessor('adicionar aulas')) return;
@@ -3834,15 +3995,57 @@
             showToast('Cursos liberados. O aluno já pode abrir as aulas.', 6000);
         }
 
-        function addCmsLink(e) {
+        async function addCmsLink(e) {
             e.preventDefault();
             if (!requireProfessor('publicar links úteis')) return;
+
+            const titulo = document.getElementById('cms-link-title').value.trim();
+            const categoria = document.getElementById('cms-link-cat').value.trim();
+            const url = document.getElementById('cms-link-url').value.trim();
+            const descricao = 'Recurso adicionado pelo Prof. Stepherson via Planilha CMS.';
+
+            if (!titulo || !categoria) return showToast('Informe o título e a categoria do link.');
+            if (!/^https?:\/\//i.test(url)) return showToast('A URL do link precisa começar com http:// ou https://.');
+
+            // Produção: grava na aba `Links_Uteis` e relê a lista da planilha.
+            if (IS_PRODUCTION_API) {
+                const btn = e.target.querySelector('button[type="submit"]');
+                if (btn) { btn.disabled = true; btn.textContent = 'Gravando...'; }
+                try {
+                    const data = await callAppsScript({
+                        action: 'addLink',
+                        token: currentUser.sessionToken || '',
+                        titulo: titulo,
+                        categoria: categoria,
+                        descricao: descricao,
+                        url: url
+                    });
+                    if (!data.ok) {
+                        showToast(apiErrorMessage(data, 'Não foi possível gravar o link na planilha.'), 9000);
+                        return;
+                    }
+
+                    e.target.reset();
+                    if (!(await syncLinksFromSheet()) && data.link) {
+                        db.links.unshift(data.link);
+                        renderPublicLinks();
+                        renderAllCms();
+                    }
+                    showToast('Link gravado na aba Links_Uteis.');
+                } catch (err) {
+                    showToast('Falha de conexão: o link NÃO foi gravado na planilha.', 9000);
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = '+ Adicionar Link Público'; }
+                }
+                return;
+            }
+
             db.links.unshift({
                 id: 'l_' + Date.now(),
-                title: document.getElementById('cms-link-title').value.trim(),
-                category: document.getElementById('cms-link-cat').value.trim(),
-                desc: 'Recurso adicionado pelo Prof. Stepherson via Planilha CMS.',
-                url: document.getElementById('cms-link-url').value.trim()
+                title: titulo,
+                category: categoria,
+                desc: descricao,
+                url: url
             });
             e.target.reset();
             renderPublicLinks();
@@ -3850,8 +4053,31 @@
             showToast('Link público adicionado com sucesso!');
         }
 
-        function removeCmsLink(id) {
+        async function removeCmsLink(id) {
             if (!requireProfessor('remover links úteis')) return;
+
+            if (IS_PRODUCTION_API) {
+                try {
+                    const data = await callAppsScript({
+                        action: 'removeLink',
+                        token: currentUser.sessionToken || '',
+                        id: id
+                    });
+                    if (!data.ok) {
+                        return showToast(apiErrorMessage(data, 'Não foi possível remover o link na planilha.'), 9000);
+                    }
+                    if (!(await syncLinksFromSheet())) {
+                        db.links = db.links.filter(l => l.id !== id);
+                        renderPublicLinks();
+                        renderAllCms();
+                    }
+                    showToast('Link removido da planilha.');
+                } catch (err) {
+                    showToast('Falha de conexão: o link NÃO foi removido da planilha.', 9000);
+                }
+                return;
+            }
+
             db.links = db.links.filter(l => l.id !== id);
             renderPublicLinks();
             renderAllCms();
@@ -3876,6 +4102,10 @@
             updateConnectionIndicators();
             renderPublicLinks();
             updateAuthUI();
+            // Galeria e links vêm da planilha; se a implantação ainda não tiver as
+            // ações novas, o portal segue com os dados locais (fallback).
+            syncLinksFromSheet();
+            syncGalleryFromSheet();
             if (currentUser) {
                 syncClassroomFromSheet();
                 if (isProfessor()) syncUsersFromSheet();
