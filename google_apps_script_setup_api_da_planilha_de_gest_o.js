@@ -1991,7 +1991,7 @@ function handleCreateGradeAction_(payload) {
 
     const duplicada = readGrades_(sheet).find(function (g) {
       return g.email === email &&
-        g.courseId.toLowerCase() === courseId.toLowerCase() &&
+        sameCourseId_(g.courseId, courseId) &&
         sameLessonLabel_(g.lesson, lesson);
     });
 
@@ -2084,7 +2084,7 @@ function handleUpdateGradeAction_(payload) {
     // A correção não pode criar duas linhas para a mesma atividade.
     const conflito = readGrades_(sheet).find(function (g) {
       return g.id !== id && g.email === atual.email &&
-        g.courseId.toLowerCase() === atual.courseId.toLowerCase() &&
+        sameCourseId_(g.courseId, atual.courseId) &&
         sameLessonLabel_(g.lesson, novaAula);
     });
     if (conflito) {
@@ -2221,7 +2221,7 @@ function handleSaveGradeAction(payload) {
 
     const existente = readGrades_(sheetNotas).find(function (g) {
       return g.email === email &&
-        g.courseId.toLowerCase() === courseId.toLowerCase() &&
+        sameCourseId_(g.courseId, courseId) &&
         sameLessonLabel_(g.lesson, lesson);
     });
 
@@ -2255,6 +2255,24 @@ function handleSaveGradeAction(payload) {
  * Compara o rótulo da aula pelo número: "AULA 07 - Título", "7 - Título" e
  * "AULA 7" apontam para a mesma atividade.
  */
+/**
+ * Compara o ID do curso sem depender da formatação: a planilha grava o ID
+ * como número, então "01" (vindo da vitrine) e "1" (lido da aba Notas) são
+ * o mesmo curso.
+ */
+function sameCourseId_(a, b) {
+  const ca = String(a == null ? '' : a).trim();
+  const cb = String(b == null ? '' : b).trim();
+  if (ca === cb) return true;
+  if (!ca || !cb) return false;
+  if (ca.toLowerCase() === cb.toLowerCase()) return true;
+
+  const numerico = v => (/^\d+$/.test(v) ? Number(v) : NaN);
+  const na = numerico(ca);
+  const nb = numerico(cb);
+  return !isNaN(na) && !isNaN(nb) && na === nb;
+}
+
 function sameLessonLabel_(a, b) {
   const clean = v => String(v == null ? '' : v).trim();
   if (clean(a) === clean(b)) return true;
