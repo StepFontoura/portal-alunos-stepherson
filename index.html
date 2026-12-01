@@ -904,7 +904,7 @@
         </section>
 
         <!-- =====================================================================
-             VIEW 7: GESTÃO CMS (4 ABAS — EXCLUSIVA DO PROFESSOR)
+             VIEW 7: GESTÃO CMS (5 ABAS — EXCLUSIVA DO PROFESSOR)
              ===================================================================== -->
         <section id="view-cms" class="spa-view hidden space-y-6 animate-enter">
             <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -912,19 +912,20 @@
                     <div>
                         <span class="inline-block px-2.5 py-0.5 rounded bg-senai-amber text-senai-graphite text-[10px] font-extrabold uppercase mb-2">Painel Exclusivo Docente</span>
                         <h2 class="font-display text-xl sm:text-2xl font-extrabold">Gestão do Portal (Google Planilhas CMS)</h2>
-                        <p class="text-xs text-slate-300 mt-1">Gerencie aulas, matrículas, links públicos e moderação da galeria de fotos.</p>
+                        <p class="text-xs text-slate-300 mt-1">Gerencie aulas, matrículas, links públicos, moderação da galeria e as notas lançadas na planilha.</p>
                     </div>
                     <div id="cms-api-badge" class="self-start md:self-auto px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-[11px] font-mono">
                         Modo Demonstração Local
                     </div>
                 </div>
 
-                <!-- 4 Abas do CMS -->
+                <!-- 5 Abas do CMS -->
                 <div class="bg-slate-100 px-4 sm:px-6 pt-3 border-b border-slate-200 flex items-center gap-2 overflow-x-auto">
                     <button onclick="switchCmsTab('cursos')" id="cmstab-cursos" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-bold bg-white text-senai-primary border-t border-x border-slate-200">1. Cursos & Aulas</button>
                     <button onclick="switchCmsTab('usuarios')" id="cmstab-usuarios" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">2. Usuários & Matrículas</button>
                     <button onclick="switchCmsTab('links')" id="cmstab-links" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">3. Links Úteis</button>
                     <button onclick="switchCmsTab('galeria')" id="cmstab-galeria" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">4. Moderação da Galeria</button>
+                    <button onclick="switchCmsTab('notas')" id="cmstab-notas" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">5. Notas & Avaliações</button>
                 </div>
 
                 <!-- ABA 1: CURSOS & AULAS -->
@@ -1081,6 +1082,76 @@
                             <tbody id="cms-gallery-tbody" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
+                </div>
+
+                <!-- ABA 5: NOTAS & AVALIAÇÕES -->
+                <div id="cms-panel-notas" class="cms-panel hidden p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                        <div>
+                            <h3 class="font-display font-bold text-sm text-senai-graphite">Notas lançadas na planilha</h3>
+                            <p class="text-[11px] text-slate-500 mt-1 leading-relaxed max-w-2xl">Cada linha da aba <strong>Notas</strong> tem um ID próprio (coluna ID). Editar aqui corrige a nota que o aluno vê no boletim e excluir apaga a linha da planilha. A nota do quiz continua definitiva para o aluno — quem corrige é você.</p>
+                        </div>
+                        <button type="button" onclick="syncCmsGrades(true)" class="self-start px-3 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold whitespace-nowrap">↻ Sincronizar planilha</button>
+                    </div>
+
+                    <form id="cms-grade-form" onsubmit="submitCmsGrade(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                        <div id="cms-grade-form-title" class="font-display font-bold text-xs text-senai-primary">Lançar nota manual</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div>
+                                <label for="cms-grade-email" class="block text-[11px] font-bold text-senai-primary mb-1">Aluno</label>
+                                <select id="cms-grade-email" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                            </div>
+                            <div>
+                                <label for="cms-grade-course" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
+                                <select id="cms-grade-course" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-1">
+                                <label for="cms-grade-lesson" class="block text-[11px] font-bold text-senai-primary mb-1">Atividade</label>
+                                <input type="text" id="cms-grade-lesson" required placeholder="AULA 05 - Inventário cíclico" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label for="cms-grade-date" class="block text-[11px] font-bold text-senai-primary mb-1">Data</label>
+                                <input type="text" id="cms-grade-date" required placeholder="dd/mm/aaaa" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label for="cms-grade-score" class="block text-[11px] font-bold text-senai-primary mb-1">Nota (0 a 10)</label>
+                                <input type="text" id="cms-grade-score" required inputmode="decimal" placeholder="0,0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <p class="text-[11px] text-slate-500 leading-relaxed">O nome da atividade é o que aparece no boletim. Use o padrão <span class="font-mono">AULA 05 - Título</span> para o boletim mostrar “Atividade da Aula 5”.</p>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="cms-grade-cancel" onclick="cancelCmsGradeEdit()" class="hidden px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold">Cancelar edição</button>
+                                <button type="submit" id="cms-grade-submit" class="px-5 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold whitespace-nowrap">Lançar nota</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <select id="cms-grade-filter-student" onchange="renderCmsGrades()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                        <select id="cms-grade-filter-course" onchange="renderCmsGrades()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                        <input type="search" id="cms-grade-filter-text" oninput="renderCmsGrades()" placeholder="Buscar atividade, data ou aluno" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+
+                    <div id="cms-grades-cards" class="md:hidden space-y-2"></div>
+
+                    <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-senai-graphite text-white font-mono text-[11px]">
+                                    <th class="py-2.5 px-3">Aluno</th>
+                                    <th class="py-2.5 px-3">Curso</th>
+                                    <th class="py-2.5 px-3">Atividade</th>
+                                    <th class="py-2.5 px-3">Data</th>
+                                    <th class="py-2.5 px-3">Nota</th>
+                                    <th class="py-2.5 px-3 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cms-grades-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="cms-grades-hint" class="text-[11px] text-slate-500"></p>
                 </div>
             </div>
         </section>
@@ -1612,6 +1683,35 @@
             return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
+        function formatTodayDate() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        // Valida a data digitada (dd/mm/aaaa) e devolve no padrão da planilha.
+        // Aceita 1/2/2026, 01-02-2026 e aaaa-mm-dd; devolve '' se a data não existir.
+        function normalizeGradeDate(value) {
+            const texto = String(value || '').trim();
+            if (!texto) return '';
+            const br = texto.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+            const iso = texto.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+            let dia, mes, ano;
+            if (br) {
+                dia = Number(br[1]); mes = Number(br[2]); ano = Number(br[3]);
+            } else if (iso) {
+                ano = Number(iso[1]); mes = Number(iso[2]); dia = Number(iso[3]);
+            } else {
+                return '';
+            }
+            if (ano < 100) ano += 2000;
+            if (ano < 2000 || ano > 2100) return '';
+            const d = new Date(ano, mes - 1, dia);
+            if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(dia)}/${pad(mes)}/${ano}`;
+        }
+
         function updateConnectionIndicators() {
             const loginBadge = document.getElementById('login-api-status');
             const cmsBadge = document.getElementById('cms-api-badge');
@@ -1682,6 +1782,7 @@
                 syncCoursesFromSheet();
                 syncLinksFromSheet();
                 syncGalleryFromSheet();
+                syncCmsGrades(false);
             }
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3645,6 +3746,334 @@
                     <button onclick="deletePhoto('${safeId(p.id)}')" class="shrink-0 text-[11px] font-bold text-rose-600 hover:underline whitespace-nowrap">Remover</button>
                 </div>
             `).join('') : '<div class="py-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma foto na galeria.</div>';
+
+            renderCmsGrades();
+        }
+
+        // ---------------------------------------------------------------------
+        // 8.1 GESTÃO DE NOTAS (ABA 5 — EDITAR, EXCLUIR E LANÇAR NOTA MANUAL)
+        // ---------------------------------------------------------------------
+        // Cada nota tem um ID (coluna H da aba Notas). Sem ele, duas linhas iguais
+        // na planilha são indistinguíveis e a correção não teria como acertar o alvo.
+        let cmsGrades = [];
+        let cmsGradeEditingId = null;
+
+        function cmsGradeRows() {
+            const rows = [];
+            Object.keys(db.grades).forEach(email => {
+                (db.grades[email] || []).forEach(g => {
+                    // No modo demonstração não existe planilha para gerar o ID.
+                    if (!IS_PRODUCTION_API && !g.id) g.id = 'nt_local_' + Date.now() + '_' + rows.length;
+                    rows.push({
+                        id: String(g.id || '').trim(),
+                        email: String(g.email || email).toLowerCase(),
+                        courseId: String(g.courseId || ''),
+                        course: g.course || courseTitleById(g.courseId) || '',
+                        lesson: String(g.lesson || ''),
+                        date: String(g.date || ''),
+                        score: Number(g.score) || 0
+                    });
+                });
+            });
+            return rows.sort((a, b) => {
+                const porCurso = a.course.localeCompare(b.course, 'pt-BR');
+                if (porCurso) return porCurso;
+                return a.lesson.localeCompare(b.lesson, 'pt-BR', { numeric: true });
+            });
+        }
+
+        function gradeStudentLabel(email) {
+            const aluno = db.users.find(u => u.email === email && u.role === 'aluno');
+            return aluno ? `${aluno.name} (${aluno.turma})` : email;
+        }
+
+        function fillGradeSelect(id, options, placeholder) {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const atual = sel.value;
+            sel.innerHTML = (placeholder ? `<option value="">${escapeHtml(placeholder)}</option>` : '')
+                + options.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+            if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
+        }
+
+        function renderCmsGrades() {
+            if (!document.getElementById('cms-panel-notas')) return;
+            if (!cmsGrades.length) cmsGrades = cmsGradeRows();
+
+            const alunos = db.users.filter(u => u.role === 'aluno');
+            fillGradeSelect('cms-grade-email', alunos.map(u => ({ value: u.email, label: `${u.name} (${u.turma})` })), 'Selecione o aluno');
+            fillGradeSelect('cms-grade-course', cmsCourseList().map(c => ({ value: c.value, label: c.title })), 'Selecione o curso');
+            fillGradeSelect('cms-grade-filter-student', alunos.map(u => ({ value: u.email, label: u.name })), 'Todos os alunos');
+            fillGradeSelect('cms-grade-filter-course', cmsCourseList().map(c => ({ value: c.value, label: c.title })), 'Todos os cursos');
+
+            const dateInput = document.getElementById('cms-grade-date');
+            if (dateInput && !dateInput.value) dateInput.value = formatTodayDate();
+
+            const emailFiltro = (document.getElementById('cms-grade-filter-student') || {}).value || '';
+            const cursoFiltro = courseIdKey((document.getElementById('cms-grade-filter-course') || {}).value || '');
+            const busca = String((document.getElementById('cms-grade-filter-text') || {}).value || '').trim().toLowerCase();
+
+            const filtradas = cmsGrades.filter(g => {
+                if (emailFiltro && g.email !== emailFiltro) return false;
+                if (cursoFiltro && courseIdKey(g.courseId) !== cursoFiltro) return false;
+                if (busca) {
+                    const alvo = `${g.lesson} ${g.date} ${g.course} ${gradeStudentLabel(g.email)}`.toLowerCase();
+                    if (!alvo.includes(busca)) return false;
+                }
+                return true;
+            });
+
+            const acoes = g => g.id
+                ? `<button onclick="editCmsGrade('${safeId(g.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100">Editar</button>
+                   <button onclick="deleteCmsGrade('${safeId(g.id)}')" class="ml-1 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100">Excluir</button>`
+                : '<span class="text-[10px] text-slate-400">sincronize a planilha</span>';
+
+            const notaClass = g => (Number(g.score) || 0) >= PASSING_GRADE ? 'text-senai-primary' : 'text-rose-600';
+
+            document.getElementById('cms-grades-tbody').innerHTML = filtradas.length
+                ? filtradas.map(g => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-bold">${escapeHtml(gradeStudentLabel(g.email))}</td>
+                        <td class="py-2.5 px-3">${escapeHtml(g.course)}</td>
+                        <td class="py-2.5 px-3">${escapeHtml(g.lesson)}</td>
+                        <td class="py-2.5 px-3 text-slate-500">${escapeHtml(g.date)}</td>
+                        <td class="py-2.5 px-3 font-display font-extrabold ${notaClass(g)}">${fmtGrade(g.score)}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">${acoes(g)}</td>
+                    </tr>
+                `).join('')
+                : '<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhuma nota encontrada com esses filtros.</td></tr>';
+
+            document.getElementById('cms-grades-cards').innerHTML = filtradas.length
+                ? filtradas.map(g => `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-senai-graphite">${escapeHtml(gradeStudentLabel(g.email))}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(g.course)}</div>
+                            </div>
+                            <div class="shrink-0 font-display font-extrabold text-base ${notaClass(g)}">${fmtGrade(g.score)}</div>
+                        </div>
+                        <div class="text-[11px] text-slate-600 leading-snug">${escapeHtml(g.lesson)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(g.date)}</div>
+                        <div class="pt-2 border-t border-slate-100 text-right">${acoes(g)}</div>
+                    </div>
+                `).join('')
+                : '<div class="py-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma nota encontrada.</div>';
+
+            const hint = document.getElementById('cms-grades-hint');
+            if (hint) {
+                hint.textContent = cmsGrades.length
+                    ? `${filtradas.length} de ${cmsGrades.length} nota(s) na planilha.`
+                    : 'Nenhuma nota na planilha ainda. Use o formulário acima para lançar a primeira.';
+            }
+        }
+
+        // Relê a aba Notas (professor) e atualiza a gestão, a vitrine e o boletim.
+        async function syncCmsGrades(showFeedback = false) {
+            if (!isProfessor()) return false;
+
+            if (!IS_PRODUCTION_API) {
+                cmsGrades = cmsGradeRows();
+                renderCmsGrades();
+                if (showFeedback) showToast('Modo demonstração: as notas ficam só nesta sessão.');
+                return false;
+            }
+
+            const ok = await refreshGradesFromSheet();
+            cmsGrades = cmsGradeRows();
+            renderCmsGrades();
+            if (showFeedback) {
+                showToast(ok
+                    ? `${cmsGrades.length} nota(s) carregada(s) da planilha.`
+                    : 'Não foi possível ler as notas da planilha agora. Tente novamente.', 7000);
+            }
+            return ok;
+        }
+
+        function renderBoletimIfVisible() {
+            const boletimView = document.getElementById('view-boletim');
+            if (!boletimView || boletimView.classList.contains('hidden') || !currentUser) return;
+            const select = document.getElementById('teacher-student-select');
+            const email = currentUser.role === 'professor' && select && select.value
+                ? select.value
+                : currentUser.email;
+            renderBoletim(email);
+        }
+
+        function editCmsGrade(id) {
+            if (!requireProfessor('editar notas')) return;
+            const g = cmsGrades.find(x => x.id === id);
+            if (!g) return showToast('Nota não encontrada. Sincronize a planilha e tente de novo.');
+
+            cmsGradeEditingId = id;
+            const emailSel = document.getElementById('cms-grade-email');
+            const courseSel = document.getElementById('cms-grade-course');
+            // Nota antiga pode apontar para aluno/curso fora dos seletores atuais.
+            if (![...emailSel.options].some(o => o.value === g.email)) {
+                emailSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(g.email)}">${escapeHtml(g.email)}</option>`);
+            }
+            if (![...courseSel.options].some(o => o.value === g.courseId)) {
+                courseSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(g.courseId)}">${escapeHtml(g.course || g.courseId)}</option>`);
+            }
+            emailSel.value = g.email;
+            emailSel.disabled = true;
+            courseSel.value = g.courseId;
+            courseSel.disabled = true;
+            document.getElementById('cms-grade-lesson').value = g.lesson;
+            document.getElementById('cms-grade-date').value = g.date;
+            document.getElementById('cms-grade-score').value = fmtGrade(g.score);
+            document.getElementById('cms-grade-form-title').textContent = `Editando a nota ${g.id} • ${gradeStudentLabel(g.email)}`;
+            document.getElementById('cms-grade-submit').textContent = 'Salvar alterações';
+            document.getElementById('cms-grade-cancel').classList.remove('hidden');
+            document.getElementById('cms-grade-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function cancelCmsGradeEdit() {
+            cmsGradeEditingId = null;
+            const form = document.getElementById('cms-grade-form');
+            if (form) form.reset();
+            const emailSel = document.getElementById('cms-grade-email');
+            const courseSel = document.getElementById('cms-grade-course');
+            if (emailSel) emailSel.disabled = false;
+            if (courseSel) courseSel.disabled = false;
+            const dateInput = document.getElementById('cms-grade-date');
+            if (dateInput) dateInput.value = formatTodayDate();
+            const title = document.getElementById('cms-grade-form-title');
+            if (title) title.textContent = 'Lançar nota manual';
+            const submit = document.getElementById('cms-grade-submit');
+            if (submit) submit.textContent = 'Lançar nota';
+            const cancel = document.getElementById('cms-grade-cancel');
+            if (cancel) cancel.classList.add('hidden');
+        }
+
+        // Modo demonstração: aplica a mudança só no espelho em memória.
+        function applyLocalGradeChange(email, courseId, lesson, date, score) {
+            if (cmsGradeEditingId) {
+                Object.values(db.grades).forEach(list => {
+                    const alvo = (list || []).find(g => String(g.id || '') === cmsGradeEditingId);
+                    if (alvo) {
+                        alvo.lesson = lesson || alvo.lesson;
+                        alvo.date = date || alvo.date;
+                        alvo.score = score;
+                    }
+                });
+                return;
+            }
+            if (!db.grades[email]) db.grades[email] = [];
+            db.grades[email].push({
+                id: 'nt_local_' + Date.now(),
+                email: email,
+                courseId: courseId,
+                course: courseTitleById(courseId),
+                lesson: lesson,
+                date: date,
+                score: score
+            });
+        }
+
+        async function submitCmsGrade(e) {
+            e.preventDefault();
+            if (!requireProfessor('lançar ou corrigir notas')) return;
+
+            const email = String((document.getElementById('cms-grade-email') || {}).value || '').trim().toLowerCase();
+            const courseId = String((document.getElementById('cms-grade-course') || {}).value || '').trim();
+            const lesson = String((document.getElementById('cms-grade-lesson') || {}).value || '').trim();
+            const dateTexto = String((document.getElementById('cms-grade-date') || {}).value || '').trim();
+            // A data precisa ser uma data real: nada de texto solto na planilha.
+            const date = normalizeGradeDate(dateTexto);
+            // A nota pode ser digitada com vírgula (padrão brasileiro): normalize antes.
+            const scoreTexto = String((document.getElementById('cms-grade-score') || {}).value || '').trim().replace(',', '.');
+            const score = Number(scoreTexto);
+
+            if (!lesson || !dateTexto || scoreTexto === '' || !isFinite(score)) {
+                return showToast('Preencha atividade, data e nota.');
+            }
+            if (!date) return showToast('Data inválida. Use o formato dd/mm/aaaa.');
+            if (score < 0 || score > 10) return showToast('A nota precisa ficar entre 0 e 10.');
+            document.getElementById('cms-grade-date').value = date;
+            if (!cmsGradeEditingId && (!email || !courseId)) return showToast('Selecione o aluno e o curso da nota.');
+
+            const btn = document.getElementById('cms-grade-submit');
+            if (btn) btn.disabled = true;
+
+            try {
+                if (!IS_PRODUCTION_API) {
+                    applyLocalGradeChange(email, courseId, lesson, date, score);
+                    const editandoLocal = Boolean(cmsGradeEditingId);
+                    cancelCmsGradeEdit();
+                    cmsGrades = cmsGradeRows();
+                    renderCmsGrades();
+                    renderHomeShowcase();
+                    renderBoletimIfVisible();
+                    showToast(editandoLocal ? 'Nota atualizada (modo demonstração).' : 'Nota lançada (modo demonstração).');
+                    return;
+                }
+
+                const payload = cmsGradeEditingId
+                    ? { action: 'updateGrade', token: currentUser.sessionToken || '', id: cmsGradeEditingId, lesson: lesson, date: date, score: score }
+                    : {
+                        action: 'createGrade',
+                        token: currentUser.sessionToken || '',
+                        email: email,
+                        courseId: courseId,
+                        course: courseTitleById(courseId),
+                        lesson: lesson,
+                        date: date,
+                        score: score
+                    };
+
+                const data = await callAppsScript(payload);
+                if (!data || !data.ok) {
+                    showToast(apiErrorMessage(data, 'Não foi possível salvar a nota.'), 9000);
+                    return;
+                }
+
+                const editando = Boolean(cmsGradeEditingId);
+                cancelCmsGradeEdit();
+                await syncCmsGrades(false);
+                renderBoletimIfVisible();
+                showToast(editando ? 'Nota corrigida na planilha.' : 'Nota lançada na planilha.');
+            } catch (_) {
+                showToast('Falha de conexão ao salvar a nota. Tente novamente.', 9000);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function deleteCmsGrade(id) {
+            if (!requireProfessor('excluir notas')) return;
+            const g = cmsGrades.find(x => x.id === id);
+            if (!g) return showToast('Nota não encontrada. Sincronize a planilha e tente de novo.');
+
+            const confirmar = window.confirm(`Excluir a nota ${fmtGrade(g.score)} de ${gradeStudentLabel(g.email)} — ${g.lesson}? A linha será apagada da aba Notas.`);
+            if (!confirmar) return;
+
+            if (!IS_PRODUCTION_API) {
+                Object.keys(db.grades).forEach(email => {
+                    db.grades[email] = (db.grades[email] || []).filter(x => String(x.id || '') !== id);
+                });
+                if (cmsGradeEditingId === id) cancelCmsGradeEdit();
+                cmsGrades = cmsGradeRows();
+                renderCmsGrades();
+                renderHomeShowcase();
+                renderBoletimIfVisible();
+                showToast('Nota removida (modo demonstração).');
+                return;
+            }
+
+            try {
+                const data = await callAppsScript({ action: 'deleteGrade', token: currentUser.sessionToken || '', id: id });
+                if (!data || !data.ok) {
+                    showToast(apiErrorMessage(data, 'Não foi possível excluir a nota.'), 9000);
+                    return;
+                }
+                if (cmsGradeEditingId === id) cancelCmsGradeEdit();
+                await syncCmsGrades(false);
+                renderBoletimIfVisible();
+                showToast('Nota excluída da planilha.');
+            } catch (_) {
+                showToast('Falha de conexão ao excluir a nota. Tente novamente.', 9000);
+            }
         }
 
         function toggleCourseOpen(id) {

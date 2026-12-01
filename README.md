@@ -149,6 +149,10 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
 - **Notas de todos os alunos (professor)**: `listarNotas` (exige token docente) devolve a
   aba `Notas` completa. O portal chama essa ação ao restaurar a sessão do professor e
   mantém essas notas apenas na memória — nada é gravado no navegador.
+- **Gestão de notas (professor)**: `createGrade`, `updateGrade` e `deleteGrade` (token
+  docente) lançam, corrigem e excluem linhas da aba `Notas`. Cada nota tem um **ID na
+  coluna H**, criado automaticamente para as linhas antigas na primeira leitura; o ID é o
+  que garante que a correção atinja a linha certa, sem duplicar a nota do aluno.
 - **CMS restrito ao docente**: mesmo que alguém abra o console e chame as funções de gestão
   (`deletePhoto`, `toggleCourseOpen`, `addCmsUser`, `addCmsLesson`, `addCmsLink`,
   `removeCmsLink`), todas passam por `requireProfessor()` e são recusadas para quem não

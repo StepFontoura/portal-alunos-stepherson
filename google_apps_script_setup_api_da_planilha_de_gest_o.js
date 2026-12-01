@@ -501,7 +501,8 @@ function doGet(e) {
 /**
  * Endpoint POST principal.
  * Ações aceitas: `login`, `minhasNotas` (exige token), `listarNotas` (exige token docente),
- * `saveGrade` (exige token), `logout`, `listarCursos`,
+ * `saveGrade` (exige token), `createGrade`, `updateGrade`, `deleteGrade` (exigem token docente),
+ * `logout`, `listarCursos`,
  * `listarLinks`, `listarGaleria`, `listAulas` (exige token), `addLesson` /
  * `listUsuarios` / `addUser` / `setUserCourses` / `addLink` / `removeLink` /
  * `removerFoto` (exigem token docente), `publicarFoto` (exige token de aluno ou
@@ -530,6 +531,18 @@ function doPost(e) {
 
     if (action === 'listarNotas') {
       return handleListGradesAction_(payload);
+    }
+
+    if (action === 'createGrade') {
+      return handleCreateGradeAction_(payload);
+    }
+
+    if (action === 'updateGrade') {
+      return handleUpdateGradeAction_(payload);
+    }
+
+    if (action === 'deleteGrade') {
+      return handleDeleteGradeAction_(payload);
     }
 
     if (action === 'logout') {
@@ -1256,6 +1269,12 @@ function handleSetUserCoursesAction_(payload) {
 
 const LINKS_SHEET = 'Links_Uteis';
 const GALLERY_SHEET = 'Galeria_Fotos';
+// A aba Notas guarda uma linha por atividade avaliada. O ID fica na ÚLTIMA coluna
+// (H) de propósito: as colunas do quiz continuam nas mesmas posições e as notas
+// antigas não precisam ser reescritas para o portal voltar a funcionar.
+const NOTAS_SHEET = 'Notas';
+const NOTAS_ID_COLUMN = 8;
+const NOTAS_HEADERS = ['E-mail', 'CPF', 'Curso_ID', 'Curso', 'Nr_Aula', 'Data', 'Nota', 'ID'];
 const LINKS_HEADERS = ['ID', 'Titulo', 'Categoria', 'Descricao', 'URL'];
 const GALLERY_HEADERS = [
   'ID', 'Autor', 'Perfil', 'DataHora', 'Turma', 'Curso_ID', 'Nome_Curso', 'Observacao', 'URL_Imagem'
@@ -1309,6 +1328,157 @@ function removeRowById_(sheetName, id, missingMessage) {
 
   sheet.deleteRow(linha + 2);
   return jsonResponse({ ok: true, removed: id });
+}
+
+/**
+ * Garante o cabeçalho da coluna ID na aba Notas (sem mexer nas outras colunas).
+ */
+function ensureGradesIdColumn_(sheet) {
+  if (!sheet) return sheet;
+  const header = sheet.getRange(1, NOTAS_ID_COLUMN);
+  if (String(header.getValue() || '').trim() !== 'ID') {
+    header.setValue('ID');
+    header.setFontWeight('bold');
+  }
+  return sheet;
+}
+
+/**
+ * Aba Notas pronta para uso (cria a aba se ela não existir e garante a coluna ID).
+ */
+function gradesSheet_() {
+  return ensureGradesIdColumn_(ensureDataSheet_(getPortalSpreadsheet_(), NOTAS_SHEET, NOTAS_HEADERS));
+}
+
+/**
+ * ID curto e único de cada nota, usado para editar/excluir a linha certa.
+ */
+function newGradeId_() {
+  return 'nt_' + Date.now().toString(36) + '_' + Utilities.getUuid().slice(0, 6);
+}
+
+/**
+ * Valida a data da nota e devolve no padrão dd/mm/aaaa (ou '' se não for uma
+ * data real). Evita que texto solto seja gravado na coluna Data da planilha.
+ */
+function normalizeGradeDate_(value) {
+  const texto = String(value === undefined || value === null ? '' : value).trim();
+  if (!texto) return '';
+
+  const br = texto.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  const iso = texto.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+
+  let dia, mes, ano;
+  if (br) {
+    dia = Number(br[1]); mes = Number(br[2]); ano = Number(br[3]);
+  } else if (iso) {
+    ano = Number(iso[1]); mes = Number(iso[2]); dia = Number(iso[3]);
+  } else {
+    return '';
+  }
+
+  if (ano < 100) ano += 2000;
+  if (ano < 2000 || ano > 2100) return '';
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return '';
+
+  const d = new Date(ano, mes - 1, dia);
+  if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) return '';
+
+  const pad = function (n) { return String(n).length < 2 ? '0' + n : String(n); };
+  return pad(dia) + '/' + pad(mes) + '/' + ano;
+}
+
+/**
+ * Preenche o ID das notas antigas (linhas criadas antes da coluna existir).
+ * Devolve quantas linhas receberam ID.
+ */
+function ensureGradeIds_(sheet) {
+  if (!sheet) return 0;
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+
+  const range = sheet.getRange(2, NOTAS_ID_COLUMN, last - 1, 1);
+  const atuais = range.getDisplayValues();
+  let criados = 0;
+  const novos = atuais.map(function (row) {
+    const id = String(row[0] || '').trim();
+    if (id) return [id];
+    criados++;
+    return [newGradeId_()];
+  });
+
+  if (criados) {
+    range.setNumberFormat('@');
+    range.setValues(novos);
+  }
+  return criados;
+}
+
+/**
+ * Lê a aba Notas inteira, com o número da linha na planilha (para editar/excluir).
+ */
+function readGrades_(sheet) {
+  const grades = [];
+  if (!sheet || sheet.getLastRow() < 2) return grades;
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    const email = String(rows[i][0] || '').trim().toLowerCase();
+    if (!email) continue;
+    grades.push({
+      rowNumber: i + 1,
+      id: String(rows[i][NOTAS_ID_COLUMN - 1] || '').trim(),
+      email: email,
+      courseId: String(rows[i][2] || '').trim(),
+      course: String(rows[i][3] || '').trim(),
+      lesson: String(rows[i][4] || '').trim(),
+      date: String(rows[i][5] || '').trim(),
+      score: parseFloat(String(rows[i][6] || '0').replace(',', '.')) || 0
+    });
+  }
+  return grades;
+}
+
+/**
+ * Nota no formato devolvido ao portal (sem o número da linha da planilha).
+ */
+function gradeForClient_(g) {
+  return {
+    id: g.id,
+    email: g.email,
+    courseId: g.courseId,
+    course: g.course,
+    lesson: g.lesson,
+    date: g.date,
+    score: g.score
+  };
+}
+
+/**
+ * CPF do aluno na aba Usuarios (mantém a coluna B da aba Notas preenchida).
+ */
+function userCpf_(ss, email) {
+  const sheetUsers = ss.getSheetByName('Usuarios');
+  if (!sheetUsers || sheetUsers.getLastRow() < 2) return '';
+
+  const alvo = String(email || '').trim().toLowerCase();
+  const rows = sheetUsers.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() === alvo) {
+      return String(rows[i][1] || '').replace(/\D/g, '');
+    }
+  }
+  return '';
+}
+
+/**
+ * Localiza uma nota pelo ID (coluna H). Devolve null quando não existe.
+ */
+function gradeById_(sheet, id) {
+  const alvo = String(id || '').trim();
+  if (!alvo) return null;
+  const encontrada = readGrades_(sheet).find(function (g) { return g.id === alvo; });
+  return encontrada || null;
 }
 
 /**
@@ -1704,28 +1874,11 @@ function handleLoginAction(payload) {
   clearLoginFailures_(rateKey);
 
   // Carrega as notas correspondentes da aba Notas
-  const sheetNotas = ss.getSheetByName('Notas');
-  const grades = [];
-
-  if (sheetNotas) {
-    const notaRows = sheetNotas.getDataRange().getDisplayValues();
-    for (let j = 1; j < notaRows.length; j++) {
-      const nEmail = String(notaRows[j][0] || '').trim().toLowerCase();
-      if (!nEmail) continue;
-
-      if (matchedUser.role === 'professor' || nEmail === matchedUser.email) {
-        const rawScore = String(notaRows[j][6] || '0').replace(',', '.');
-        grades.push({
-          email: nEmail,
-          courseId: String(notaRows[j][2] || '').trim(),
-          course: String(notaRows[j][3] || '').trim(),
-          lesson: String(notaRows[j][4] || '').trim(),
-          date: String(notaRows[j][5] || '').trim(),
-          score: parseFloat(rawScore) || 0
-        });
-      }
-    }
-  }
+  const grades = readGrades_(ss.getSheetByName(NOTAS_SHEET))
+    .filter(function (g) {
+      return matchedUser.role === 'professor' || g.email === matchedUser.email;
+    })
+    .map(gradeForClient_);
 
   const token = createSession_(matchedUser.email, matchedUser.role);
 
@@ -1754,26 +1907,9 @@ function handleMyGradesAction_(payload) {
   }
 
   const email = String(session.email || '').trim().toLowerCase();
-  const grades = [];
-
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName('Notas');
-  if (sheet && email) {
-    const rows = sheet.getDataRange().getDisplayValues();
-    for (let i = 1; i < rows.length; i++) {
-      const rowEmail = String(rows[i][0] || '').trim().toLowerCase();
-      if (rowEmail !== email) continue;
-      const rawScore = String(rows[i][6] || '0').replace(',', '.');
-      grades.push({
-        email: rowEmail,
-        courseId: String(rows[i][2] || '').trim(),
-        course: String(rows[i][3] || '').trim(),
-        lesson: String(rows[i][4] || '').trim(),
-        date: String(rows[i][5] || '').trim(),
-        score: parseFloat(rawScore) || 0
-      });
-    }
-  }
+  const grades = readGrades_(getPortalSpreadsheet_().getSheetByName(NOTAS_SHEET))
+    .filter(function (g) { return g.email === email; })
+    .map(gradeForClient_);
 
   return jsonResponse({ ok: true, email: email, grades: grades });
 }
@@ -1794,27 +1930,241 @@ function handleListGradesAction_(payload) {
   }
 
   const grades = [];
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName('Notas');
+  const sheet = getPortalSpreadsheet_().getSheetByName(NOTAS_SHEET);
 
   if (sheet) {
-    const rows = sheet.getDataRange().getDisplayValues();
-    for (let i = 1; i < rows.length; i++) {
-      const rowEmail = String(rows[i][0] || '').trim().toLowerCase();
-      if (!rowEmail) continue;
-      const rawScore = String(rows[i][6] || '0').replace(',', '.');
-      grades.push({
-        email: rowEmail,
-        courseId: String(rows[i][2] || '').trim(),
-        course: String(rows[i][3] || '').trim(),
-        lesson: String(rows[i][4] || '').trim(),
-        date: String(rows[i][5] || '').trim(),
-        score: parseFloat(rawScore) || 0
-      });
-    }
+    // A gestão de notas do portal usa o ID para editar/excluir: as notas
+    // anteriores à coluna ID recebem um identificador na primeira consulta.
+    ensureGradesIdColumn_(sheet);
+    ensureGradeIds_(sheet);
+    readGrades_(sheet).forEach(function (g) {
+      grades.push(gradeForClient_(g));
+    });
   }
 
   return jsonResponse({ ok: true, grades: grades, total: grades.length });
+}
+
+/**
+ * Lança uma nota manual (professor): sempre cria uma linha nova na aba Notas.
+ * Se o aluno já tem nota naquela atividade, recusa e devolve o ID da existente —
+ * nesse caso o portal deve usar `updateGrade`.
+ */
+function handleCreateGradeAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode lançar notas.'
+    });
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  const courseId = String(payload.courseId || '').trim();
+  const course = String(payload.course || '').trim();
+  const lesson = String(payload.lesson || '').trim();
+  const date = normalizeGradeDate_(payload.date);
+  const score = Number(payload.score);
+
+  if (!email || !courseId || !course || !lesson || !isFinite(score)) {
+    return jsonResponse({ ok: false, error: 'Preencha aluno, curso, atividade, data e nota.' });
+  }
+  if (!date) {
+    return jsonResponse({ ok: false, code: 'INVALID_DATE', error: 'Data inválida. Use o formato dd/mm/aaaa.' });
+  }
+  if (score < 0 || score > 10) {
+    return jsonResponse({ ok: false, error: 'Nota fora do intervalo permitido (0 a 10).' });
+  }
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'A planilha está ocupada. Tente novamente em alguns segundos.' });
+  }
+
+  try {
+    const ss = getPortalSpreadsheet_();
+    const sheet = gradesSheet_();
+    ensureGradeIds_(sheet);
+
+    const duplicada = readGrades_(sheet).find(function (g) {
+      return g.email === email &&
+        g.courseId.toLowerCase() === courseId.toLowerCase() &&
+        sameLessonLabel_(g.lesson, lesson);
+    });
+
+    if (duplicada) {
+      return jsonResponse({
+        ok: false,
+        code: 'DUPLICATE',
+        id: duplicada.id,
+        error: 'Este aluno já tem nota nesta atividade (ID ' + duplicada.id + '). Edite a nota existente em vez de lançar outra.'
+      });
+    }
+
+    const grade = {
+      id: newGradeId_(),
+      email: email,
+      courseId: courseId,
+      course: course,
+      lesson: lesson,
+      date: date,
+      score: score
+    };
+
+    sheet.appendRow([
+      grade.email, userCpf_(ss, email), grade.courseId, grade.course, grade.lesson, grade.date, grade.score, grade.id
+    ]);
+
+    return jsonResponse({ ok: true, created: true, grade: gradeForClient_(grade) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Corrige uma nota existente (professor), localizada pelo ID da coluna H.
+ */
+function handleUpdateGradeAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode corrigir notas.'
+    });
+  }
+
+  const id = String(payload.id || '').trim();
+  const score = Number(payload.score);
+  const lesson = String(payload.lesson || '').trim();
+  const dataDigitada = String(payload.date === undefined || payload.date === null ? '' : payload.date).trim();
+  const date = normalizeGradeDate_(dataDigitada);
+
+  if (!id || !isFinite(score)) {
+    return jsonResponse({ ok: false, error: 'Informe o ID da nota e a nova nota.' });
+  }
+  if (dataDigitada && !date) {
+    return jsonResponse({ ok: false, code: 'INVALID_DATE', error: 'Data inválida. Use o formato dd/mm/aaaa.' });
+  }
+  if (score < 0 || score > 10) {
+    return jsonResponse({ ok: false, error: 'Nota fora do intervalo permitido (0 a 10).' });
+  }
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'A planilha está ocupada. Tente novamente em alguns segundos.' });
+  }
+
+  try {
+    const sheet = getPortalSpreadsheet_().getSheetByName(NOTAS_SHEET);
+    if (!sheet) {
+      return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
+    }
+
+    ensureGradesIdColumn_(sheet);
+    ensureGradeIds_(sheet);
+
+    const atual = gradeById_(sheet, id);
+    if (!atual) {
+      return jsonResponse({
+        ok: false,
+        code: 'NOT_FOUND',
+        error: 'Nota não encontrada. Sincronize a planilha e tente de novo.'
+      });
+    }
+
+    const novaAula = lesson || atual.lesson;
+    const novaData = date || atual.date;
+
+    // A correção não pode criar duas linhas para a mesma atividade.
+    const conflito = readGrades_(sheet).find(function (g) {
+      return g.id !== id && g.email === atual.email &&
+        g.courseId.toLowerCase() === atual.courseId.toLowerCase() &&
+        sameLessonLabel_(g.lesson, novaAula);
+    });
+    if (conflito) {
+      return jsonResponse({
+        ok: false,
+        code: 'DUPLICATE',
+        id: conflito.id,
+        error: 'Já existe outra nota deste aluno nesta atividade (ID ' + conflito.id + ').'
+      });
+    }
+
+    sheet.getRange(atual.rowNumber, 5, 1, 3).setValues([[novaAula, novaData, score]]);
+
+    return jsonResponse({
+      ok: true,
+      updated: true,
+      grade: gradeForClient_({
+        id: id,
+        email: atual.email,
+        courseId: atual.courseId,
+        course: atual.course,
+        lesson: novaAula,
+        date: novaData,
+        score: score
+      })
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Exclui a nota indicada pelo ID (professor). Apaga a linha da aba Notas.
+ */
+function handleDeleteGradeAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode excluir notas.'
+    });
+  }
+
+  const id = String(payload.id || '').trim();
+  if (!id) {
+    return jsonResponse({ ok: false, error: 'Informe o ID da nota a excluir.' });
+  }
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'A planilha está ocupada. Tente novamente em alguns segundos.' });
+  }
+
+  try {
+    const sheet = getPortalSpreadsheet_().getSheetByName(NOTAS_SHEET);
+    if (!sheet) {
+      return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
+    }
+
+    ensureGradesIdColumn_(sheet);
+    ensureGradeIds_(sheet);
+
+    const atual = gradeById_(sheet, id);
+    if (!atual) {
+      return jsonResponse({
+        ok: false,
+        code: 'NOT_FOUND',
+        error: 'Nota não encontrada. Sincronize a planilha e tente de novo.'
+      });
+    }
+
+    sheet.deleteRow(atual.rowNumber);
+
+    return jsonResponse({ ok: true, removed: id });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
@@ -1861,52 +2211,41 @@ function handleSaveGradeAction(payload) {
 
   try {
     const ss = getPortalSpreadsheet_();
-    const sheetNotas = ss.getSheetByName('Notas');
+    const sheetNotas = ss.getSheetByName(NOTAS_SHEET);
     if (!sheetNotas) {
       return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
     }
 
-    // Busca o CPF do aluno na aba Usuarios (para manter a tabela Notas completa)
-    let cpfAluno = '';
-    const sheetUsers = ss.getSheetByName('Usuarios');
-    if (sheetUsers) {
-      const uRows = sheetUsers.getDataRange().getDisplayValues();
-      for (let i = 1; i < uRows.length; i++) {
-        if (String(uRows[i][0] || '').trim().toLowerCase() === email) {
-          cpfAluno = String(uRows[i][1] || '').replace(/\D/g, '');
-          break;
-        }
-      }
-    }
+    ensureGradesIdColumn_(sheetNotas);
+    ensureGradeIds_(sheetNotas);
 
-    // Verifica se já existe nota para este aluno + curso + aula
-    const nRows = sheetNotas.getDataRange().getDisplayValues();
-    for (let r = 1; r < nRows.length; r++) {
-      const rEmail = String(nRows[r][0] || '').trim().toLowerCase();
-      const rCourseId = String(nRows[r][2] || '').trim();
-      const rLesson = String(nRows[r][4] || '').trim();
+    const existente = readGrades_(sheetNotas).find(function (g) {
+      return g.email === email &&
+        g.courseId.toLowerCase() === courseId.toLowerCase() &&
+        sameLessonLabel_(g.lesson, lesson);
+    });
 
-      if (rEmail !== email || rCourseId.toLowerCase() !== courseId.toLowerCase()) continue;
-      if (!sameLessonLabel_(rLesson, lesson)) continue;
-
+    if (existente) {
       // A nota do aluno é definitiva: vale o primeiro envio do quiz.
       // O professor continua podendo lançar ou corrigir a nota manualmente.
       if (session.role !== 'professor') {
         return jsonResponse({
           ok: true,
           locked: true,
-          date: String(nRows[r][5] || '').trim(),
-          score: parseFloat(String(nRows[r][6] || '0').replace(',', '.')) || 0
+          id: existente.id,
+          date: existente.date,
+          score: existente.score
         });
       }
 
-      sheetNotas.getRange(r + 1, 6, 1, 2).setValues([[date, score]]);
-      return jsonResponse({ ok: true, updated: true });
+      sheetNotas.getRange(existente.rowNumber, 6, 1, 2).setValues([[date, score]]);
+      return jsonResponse({ ok: true, updated: true, id: existente.id });
     }
 
-    // Caso seja nova avaliação, insere nova linha
-    sheetNotas.appendRow([email, cpfAluno, courseId, course, lesson, date, score]);
-    return jsonResponse({ ok: true, created: true });
+    // Caso seja nova avaliação, insere nova linha (com o ID da coluna H)
+    const novoId = newGradeId_();
+    sheetNotas.appendRow([email, userCpf_(ss, email), courseId, course, lesson, date, score, novoId]);
+    return jsonResponse({ ok: true, created: true, id: novoId });
   } finally {
     lock.releaseLock();
   }
