@@ -483,7 +483,8 @@ function doGet(e) {
 /**
  * Endpoint POST principal.
  * Ações aceitas: `login`, `saveGrade` (exige token), `logout`, `listarCursos`,
- * `listAulas` (exige token), `addLesson` / `listUsuarios` / `addUser` (exigem token docente).
+ * `listAulas` (exige token), `addLesson` / `listUsuarios` / `addUser` / `setUserCourses`
+ * (exigem token docente) e `register` (auto-cadastro público do aluno).
  */
 function doPost(e) {
   try {
@@ -524,6 +525,14 @@ function doPost(e) {
 
     if (action === 'addUser') {
       return handleAddUserAction_(payload);
+    }
+
+    if (action === 'register') {
+      return handleRegisterAction_(payload);
+    }
+
+    if (action === 'setUserCourses') {
+      return handleSetUserCoursesAction_(payload);
     }
 
     return jsonResponse({ ok: false, error: 'Ação não reconhecida: ' + action });
@@ -772,7 +781,8 @@ function handleListUsersAction_(payload) {
       turma: String(rows[i][4] || '').trim(),
       cursos: cursosRaw.toUpperCase() === 'TODOS'
         ? ['TODOS']
-        : cursosRaw.split(',').map(function (c) { return c.trim(); }).filter(Boolean)
+        : cursosRaw.split(',').map(function (c) { return c.trim(); }).filter(Boolean),
+      pendentes: parseCourseIds_(rows[i][6])
     });
   }
 
@@ -811,22 +821,284 @@ function handleAddUserAction_(payload) {
     return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
   }
 
+  ensurePendingColumn_(sheet);
+
   const rows = sheet.getDataRange().getDisplayValues();
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim().toLowerCase() === email) {
-      return jsonResponse({ ok: false, error: 'Já existe um usuário cadastrado com este e-mail.' });
+    if (String(rows[i][0] || '').trim().toLowerCase() !== email) continue;
+
+    const perfil = String(rows[i][3] || '').trim().toLowerCase();
+    if (perfil && perfil !== 'aluno') {
+      return jsonResponse({ ok: false, error: 'Este e-mail pertence a um professor e não pode ser matriculado como aluno.' });
     }
+
+    // O mesmo aluno pode cursar várias formações: em vez de recusar o e-mail,
+    // somamos os novos cursos à matrícula que já existe na planilha.
+    const atuais = parseCourseIds_(rows[i][5]);
+    const uniao = mergeCourseIds_(atuais, cursos);
+    const cpfFinal = String(rows[i][1] || '').replace(/\D/g, '') || cpf;
+    const nomeFinal = String(rows[i][2] || '').trim() || nome;
+    const turmaFinal = String(rows[i][4] || '').trim() || turma;
+
+    // Cadastro feito pelo professor já nasce liberado: zera o pedido pendente.
+    const rangeExistente = sheet.getRange(i + 1, 1, 1, PENDING_COURSES_COLUMN);
+    rangeExistente.setNumberFormat('@');
+    rangeExistente.setValues([[email, cpfFinal, nomeFinal, 'aluno', turmaFinal, uniao.join(','), '']]);
+
+    return jsonResponse({
+      ok: true,
+      updated: true,
+      user: { role: 'aluno', name: nomeFinal, email: email, cpf: cpfFinal, turma: turmaFinal, courses: uniao }
+    });
   }
 
   const novaLinha = sheet.getLastRow() + 1;
-  const range = sheet.getRange(novaLinha, 1, 1, 6);
+  const range = sheet.getRange(novaLinha, 1, 1, PENDING_COURSES_COLUMN);
   range.setNumberFormat('@');
-  range.setValues([[email, cpf, nome, 'aluno', turma, cursos.join(',')]]);
+  range.setValues([[email, cpf, nome, 'aluno', turma, mergeCourseIds_([], cursos).join(','), '']]);
 
   return jsonResponse({
     ok: true,
-    user: { role: 'aluno', name: nome, email: email, cpf: cpf, turma: turma, courses: cursos }
+    created: true,
+    user: { role: 'aluno', name: nome, email: email, cpf: cpf, turma: turma, courses: mergeCourseIds_([], cursos) }
   });
+}
+
+/**
+ * Converte a coluna `Cursos_Liberados` ("01, 15A") em uma lista limpa.
+ */
+function parseCourseIds_(value) {
+  return String(value == null ? '' : value)
+    .split(',')
+    .map(function (c) { return String(c || '').trim(); })
+    .filter(Boolean);
+}
+
+/**
+ * Coluna G da aba `Usuarios`: cursos que o aluno pediu no auto-cadastro e ainda
+ * não foram liberados pelo professor. A coluna é criada automaticamente na
+ * primeira vez que o portal precisa dela, sem mexer nas colunas existentes.
+ */
+const PENDING_COURSES_COLUMN = 7;
+
+function ensurePendingColumn_(sheet) {
+  const header = sheet.getRange(1, PENDING_COURSES_COLUMN).getValue();
+  if (String(header || '').trim() !== 'Cursos_Pendentes') {
+    const cell = sheet.getRange(1, PENDING_COURSES_COLUMN);
+    cell.setValue('Cursos_Pendentes');
+    cell.setFontWeight('bold');
+  }
+}
+
+/**
+ * Soma cursos sem duplicar (comparação sem caixa) e preserva a grafia original
+ * de cada ID, para o vínculo continuar batendo com a aba `Cursos`.
+ */
+function mergeCourseIds_(current, extra) {
+  const atuais = parseCourseIds_(current);
+  const novos = parseCourseIds_(extra);
+  if (atuais.concat(novos).some(function (id) { return id.toUpperCase() === 'TODOS'; })) {
+    return ['TODOS'];
+  }
+
+  const out = [];
+  const vistos = {};
+  atuais.concat(novos).forEach(function (id) {
+    const key = id.toLowerCase();
+    if (vistos[key]) return;
+    vistos[key] = true;
+    out.push(id);
+  });
+  return out;
+}
+
+/**
+ * Auto-cadastro público do aluno (ação `register`).
+ * O aluno informa nome, CPF, e-mail e curso; se o e-mail já existir com o mesmo
+ * CPF, o pedido é somado ao cadastro em vez de criar um cadastro duplicado.
+ * O pedido NÃO libera o curso: ele fica na coluna `Cursos_Pendentes` até o
+ * professor aprovar no CMS (ação `setUserCourses`).
+ * Nunca aceita e-mail de professor nem curso que não exista na aba `Cursos`.
+ */
+function handleRegisterAction_(payload) {
+  const email = String(payload.email || '').trim().toLowerCase();
+  const nome = String(payload.nome || '').trim().replace(/\s+/g, ' ');
+  const cpf = String(payload.cpf || '').replace(/\D/g, '');
+  const turma = String(payload.turma || '').trim();
+  const cursoId = String(payload.cursoId || payload.curso || '').trim();
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return jsonResponse({ ok: false, error: 'Informe um e-mail válido.' });
+  }
+  if (nome.length < 5 || nome.indexOf(' ') === -1) {
+    return jsonResponse({ ok: false, error: 'Informe o nome completo (nome e sobrenome).' });
+  }
+  if (cpf.length !== 11) {
+    return jsonResponse({ ok: false, error: 'O CPF precisa ter 11 dígitos.' });
+  }
+  if (!cursoId) {
+    return jsonResponse({ ok: false, error: 'Selecione o curso de interesse.' });
+  }
+
+  // Limite simples por e-mail: evita cadastros repetidos em sequência.
+  const rateKey = 'self_register_' + hashToken_(email).slice(0, 24);
+  const cache = CacheService.getScriptCache();
+  const tentativas = Number(cache.get(rateKey)) || 0;
+  if (tentativas >= 10) {
+    return jsonResponse({ ok: false, error: 'Muitas tentativas de cadastro para este e-mail. Aguarde alguns minutos.' });
+  }
+  cache.put(rateKey, String(tentativas + 1), 600);
+
+  const ss = getPortalSpreadsheet_();
+
+  // O curso precisa existir na aba `Cursos` (mesma base usada pelo CMS).
+  const sheetCursos = ss.getSheetByName('Cursos');
+  if (!sheetCursos) {
+    return jsonResponse({ ok: false, error: 'Aba Cursos não encontrada. Execute setupPortalSENAI().' });
+  }
+  let cursoOficial = '';
+  const cRows = sheetCursos.getDataRange().getDisplayValues();
+  for (let i = 1; i < cRows.length; i++) {
+    if (String(cRows[i][0] || '').trim().toLowerCase() === cursoId.toLowerCase()) {
+      cursoOficial = String(cRows[i][0] || '').trim();
+      break;
+    }
+  }
+  if (!cursoOficial) {
+    return jsonResponse({ ok: false, error: 'Curso não encontrado na planilha. Atualize a página e escolha novamente.' });
+  }
+
+  const sheet = ss.getSheetByName('Usuarios');
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  ensurePendingColumn_(sheet);
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() !== email) continue;
+
+    const perfil = String(rows[i][3] || '').trim().toLowerCase();
+    if (perfil === 'professor') {
+      return jsonResponse({ ok: false, error: 'Este e-mail é de professor e não pode ser cadastrado como aluno.' });
+    }
+
+    const cpfCadastrado = String(rows[i][1] || '').replace(/\D/g, '');
+    if (cpfCadastrado && cpfCadastrado !== cpf) {
+      return jsonResponse({
+        ok: false,
+        error: 'Já existe um cadastro com este e-mail. Informe o mesmo CPF usado no primeiro cadastro.'
+      });
+    }
+
+    const liberados = parseCourseIds_(rows[i][5]);
+    const pendentes = parseCourseIds_(rows[i][6]);
+    const nomeFinal = String(rows[i][2] || '').trim() || nome;
+    const turmaFinal = String(rows[i][4] || '').trim() || turma || 'A definir';
+    const jaLiberado = liberados.some(function (id) {
+      return String(id).toLowerCase() === cursoOficial.toLowerCase();
+    });
+
+    // Já tem o curso: não cria pedido repetido, só avisa o aluno.
+    if (jaLiberado) {
+      return jsonResponse({
+        ok: true,
+        pending: false,
+        jaLiberado: true,
+        curso: cursoOficial,
+        user: { role: 'aluno', name: nomeFinal, email: email, cpf: cpfCadastrado || cpf, turma: turmaFinal, courses: liberados, pending: pendentes }
+      });
+    }
+
+    const novosPendentes = mergeCourseIds_(pendentes, [cursoOficial]);
+    const range = sheet.getRange(i + 1, 1, 1, PENDING_COURSES_COLUMN);
+    range.setNumberFormat('@');
+    range.setValues([[email, cpfCadastrado || cpf, nomeFinal, 'aluno', turmaFinal, liberados.join(','), novosPendentes.join(',')]]);
+
+    return jsonResponse({
+      ok: true,
+      created: false,
+      updated: true,
+      pending: true,
+      jaLiberado: false,
+      curso: cursoOficial,
+      user: { role: 'aluno', name: nomeFinal, email: email, cpf: cpfCadastrado || cpf, turma: turmaFinal, courses: liberados, pending: novosPendentes }
+    });
+  }
+
+  // Aluno novo: entra na planilha com o curso apenas como PEDIDO (coluna F vazia).
+  const novaLinha = sheet.getLastRow() + 1;
+  const range = sheet.getRange(novaLinha, 1, 1, PENDING_COURSES_COLUMN);
+  range.setNumberFormat('@');
+  range.setValues([[email, cpf, nome, 'aluno', turma || 'A definir', '', cursoOficial]]);
+
+  return jsonResponse({
+    ok: true,
+    created: true,
+    updated: false,
+    pending: true,
+    jaLiberado: false,
+    curso: cursoOficial,
+    user: { role: 'aluno', name: nome, email: email, cpf: cpf, turma: turma || 'A definir', courses: [], pending: [cursoOficial] }
+  });
+}
+
+/**
+ * Substitui a lista de cursos liberados de um aluno (ação `setUserCourses`).
+ * É o controle que o professor usa no CMS para liberar/retirar cursos de quem
+ * já está cadastrado, sem precisar de um e-mail novo por matrícula.
+ */
+function handleSetUserCoursesAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({ ok: false, code: 'FORBIDDEN', error: 'Apenas o professor pode liberar cursos aos alunos.' });
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  const lista = Array.isArray(payload.cursos)
+    ? payload.cursos
+    : parseCourseIds_(payload.cursos);
+  const cursos = mergeCourseIds_([], lista);
+
+  if (!email) return jsonResponse({ ok: false, error: 'Informe o aluno.' });
+  if (!cursos.length) return jsonResponse({ ok: false, error: 'Selecione pelo menos um curso para o aluno.' });
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Usuarios');
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
+  }
+
+  ensurePendingColumn_(sheet);
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim().toLowerCase() !== email) continue;
+    if (String(rows[i][3] || '').trim().toLowerCase() !== 'aluno') {
+      return jsonResponse({ ok: false, error: 'Este e-mail não pertence a um aluno.' });
+    }
+
+    // Grava os cursos liberados e limpa o pedido pendente: a aprovação é o save.
+    const range = sheet.getRange(i + 1, 6, 1, 2);
+    range.setNumberFormat('@');
+    range.setValues([[cursos.join(','), '']]);
+
+    return jsonResponse({
+      ok: true,
+      user: {
+        role: 'aluno',
+        name: String(rows[i][2] || '').trim(),
+        email: email,
+        cpf: String(rows[i][1] || '').replace(/\D/g, ''),
+        turma: String(rows[i][4] || '').trim(),
+        courses: cursos,
+        pending: []
+      }
+    });
+  }
+
+  return jsonResponse({ ok: false, error: 'Aluno não encontrado na planilha. Atualize a lista e tente novamente.' });
 }
 
 /**
@@ -888,7 +1160,8 @@ function handleLoginAction(payload) {
         name: rowName,
         role: rowRole,
         turma: rowTurma,
-        courses: coursesList
+        courses: coursesList,
+        pending: parseCourseIds_(rows[i][6])
       };
       break;
     }

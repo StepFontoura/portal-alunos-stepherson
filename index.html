@@ -208,6 +208,9 @@
             <div class="flex items-center gap-2">
                 <!-- Visitante -->
                 <div id="header-guest-box" class="flex items-center gap-2">
+                    <button onclick="navigateTo('cadastro')" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors" title="Criar cadastro de aluno">
+                        Criar cadastro
+                    </button>
                     <button onclick="openLoginModal('Entre com seu E-mail e CPF (aluno) ou senha docente.')" class="px-4 py-2 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-display font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                         Entrar
@@ -241,6 +244,7 @@
             <button onclick="navigateTo('galeria'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Galeria de Fotos</button>
             <button onclick="navigateTo('links'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Links Úteis</button>
             <button onclick="navigateTo('forum'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Comunidade & Fórum</button>
+            <button onclick="navigateTo('cadastro'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Criar cadastro de aluno</button>
             <button onclick="navigateTo('boletim'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Meu Boletim</button>
             <button onclick="navigateTo('cms'); closeMobileMenu()" id="mobile-cms-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-white/10">Gestão (CMS)</button>
             <button onclick="handleLogout()" id="mobile-logout-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-white/10 border-t border-white/10 mt-1 pt-2">Sair da conta</button>
@@ -772,7 +776,66 @@
         </section>
 
         <!-- =====================================================================
-             VIEW 6: BOLETIM DE ACOMPANHAMENTO (RESTRITA)
+             VIEW 6: AUTO-CADASTRO DO ALUNO (PÚBLICO)
+             ===================================================================== -->
+        <section id="view-cadastro" class="spa-view hidden space-y-6 animate-enter">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-senai-graphite text-white rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div class="space-y-4">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-senai-amber text-senai-graphite text-[10px] font-extrabold uppercase">Novo aluno</span>
+                        <h2 class="font-display text-2xl font-extrabold leading-tight">Um cadastro,<br>vários cursos.</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Informe nome completo, CPF, e-mail e o curso que você está cursando. O pedido cai como <strong class="text-senai-amber">pendente</strong> e o professor libera o curso na gestão. Se você já tem cadastro, use o mesmo CPF: o novo pedido é somado ao seu cadastro, sem criar um e-mail novo.</p>
+                    </div>
+                    <ul class="space-y-2.5 text-xs text-slate-200">
+                        <li>• O professor confirma a liberação no painel de gestão.</li>
+                        <li>• Depois, entre com <strong>e-mail + CPF</strong>.</li>
+                        <li>• Sua página de aluno lista todos os cursos liberados.</li>
+                    </ul>
+                </div>
+
+                <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                    <h3 class="font-display text-lg font-extrabold text-senai-graphite">Ficha de cadastro do aluno</h3>
+                    <p class="text-xs text-slate-500 mt-1">Os mesmos dados usados na planilha de gestão do portal.</p>
+
+                    <div id="register-error-box" class="hidden mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+                    <div id="register-success-box" class="hidden mt-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed"></div>
+
+                    <form id="register-form" onsubmit="handleSelfRegister(event)" class="mt-5 space-y-4">
+                        <div>
+                            <label for="register-name" class="block text-xs font-bold text-senai-graphite mb-1">Nome completo</label>
+                            <input type="text" id="register-name" required minlength="5" placeholder="Ex: Ana Carolina Souza" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="register-cpf" class="block text-xs font-bold text-senai-graphite mb-1">CPF (11 dígitos)</label>
+                                <input type="text" id="register-cpf" required maxlength="14" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)" placeholder="Somente números" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            </div>
+                            <div>
+                                <label for="register-email" class="block text-xs font-bold text-senai-graphite mb-1">E-mail</label>
+                                <input type="email" id="register-email" required placeholder="seu.email@aluno.senai.br" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="register-course" class="block text-xs font-bold text-senai-graphite mb-1">Curso</label>
+                                <select id="register-course" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary"></select>
+                            </div>
+                            <div>
+                                <label for="register-turma" class="block text-xs font-bold text-senai-graphite mb-1">Turma (opcional)</label>
+                                <input type="text" id="register-turma" placeholder="Ex: LOG-2026-N" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <button type="button" onclick="navigateTo('inicio')" class="text-xs font-bold text-slate-500 hover:underline">Voltar</button>
+                            <button type="submit" class="py-2.5 px-6 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs sm:text-sm font-bold shadow-md">Enviar pedido de matrícula</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 7: BOLETIM DE ACOMPANHAMENTO (RESTRITA)
              ===================================================================== -->
         <section id="view-boletim" class="spa-view hidden space-y-6 animate-enter">
             <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
@@ -787,6 +850,14 @@
                         <label for="teacher-student-select" class="text-xs font-bold text-senai-graphite">Aluno:</label>
                         <select id="teacher-student-select" onchange="renderBoletim(this.value)" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"></select>
                     </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-display font-bold text-sm text-senai-graphite">Cursos liberados</h3>
+                        <span class="text-[11px] text-slate-500">Clique no curso para abrir a sala de aula</span>
+                    </div>
+                    <div id="boletim-courses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -922,6 +993,7 @@
                                     <th class="py-2.5 px-3">CPF</th>
                                     <th class="py-2.5 px-3">Turma</th>
                                     <th class="py-2.5 px-3">Cursos Matriculados</th>
+                                    <th class="py-2.5 px-3 text-right">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="cms-users-tbody" class="divide-y divide-slate-200"></tbody>
@@ -1025,6 +1097,11 @@
                 <button type="submit" id="btn-submit-teacher" class="w-full py-3 rounded-xl bg-senai-graphite hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-md transition-all">Entrar como Professor</button>
             </form>
 
+            <div class="mt-4 pt-4 border-t border-slate-200 text-center">
+                <p class="text-[11px] text-slate-500">Ainda não tem acesso ao portal?</p>
+                <button type="button" onclick="closeLoginModal(); navigateTo('cadastro')" class="mt-1 text-xs font-bold text-senai-primary hover:underline">Criar meu cadastro de aluno →</button>
+            </div>
+
             <!-- Preenchimento Rápido 1-Clique (Oculto automaticamente quando APPS_SCRIPT_URL está ativo) -->
             <div id="demo-quickfill-box" class="mt-5 pt-4 border-t border-slate-200 space-y-2">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">Teste Rápido (Modo Demonstração)</div>
@@ -1115,6 +1192,21 @@
             <h3 id="info-modal-title" class="font-display text-xl font-extrabold text-senai-graphite"></h3>
             <div id="info-modal-body" class="mt-4 text-xs sm:text-sm text-slate-600 space-y-3 leading-relaxed"></div>
             <div id="info-modal-footer" class="mt-6 flex justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: LIBERAR CURSOS DE UM ALUNO (CMS) -->
+    <div id="student-courses-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
+            <button onclick="closeStudentCoursesModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
+            <h3 class="font-display text-lg font-extrabold text-senai-graphite">Cursos liberados</h3>
+            <p id="student-courses-modal-title" class="text-xs text-slate-500 mt-1"></p>
+            <p id="student-courses-modal-hint" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed"></p>
+            <div id="student-courses-checkboxes" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
+            <div class="mt-5 flex justify-end gap-2">
+                <button type="button" onclick="closeStudentCoursesModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="button" id="btn-save-student-courses" onclick="saveStudentCourses()" class="px-5 py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white font-bold text-xs shadow-md">Salvar cursos</button>
+            </div>
         </div>
     </div>
 
@@ -1671,9 +1763,11 @@
             updateAuthUI();
             showToast(`Bem-vindo(a), ${user.name}!`);
 
-            // Traz da planilha as aulas liberadas e, para o docente, os alunos matriculados.
             syncClassroomFromSheet();
-            if (isProfessor()) { syncUsersFromSheet(); syncCoursesFromSheet(); }
+            // O catálogo da aba Cursos é público e também é o que resolve as
+            // matrículas antigas (ex.: "logistica") para o curso real.
+            syncCoursesFromSheet();
+            if (isProfessor()) syncUsersFromSheet();
 
             if (actionToRun) actionToRun();
         }
@@ -1735,7 +1829,7 @@
                 document.getElementById('hero-card-title').textContent = `Olá, ${currentUser.name}`;
                 document.getElementById('hero-card-desc').textContent = isProf
                     ? 'Você tem acesso total a todos os cursos, boletins da turma, moderação da galeria e Planilha CMS.'
-                    : `Você está matriculado(a) em ${(currentUser.courses || []).length} cursos. Clique abaixo para acompanhar suas notas.`;
+                    : `Você tem ${studentCourseIds().length} curso(s) liberado(s). Clique abaixo para acompanhar suas notas e aulas.`;
                 const hBtn = document.getElementById('hero-card-btn');
                 hBtn.textContent = isProf ? 'Abrir Gestão (CMS) →' : 'Acessar Meu Boletim →';
                 hBtn.onclick = () => navigateTo(isProf ? 'cms' : 'boletim');
@@ -2119,7 +2213,7 @@
             const userGrades = currentUser ? (db.grades[currentUser.email] || []) : [];
             document.getElementById('all-courses-grid').innerHTML = catalogPageData.items.map(c => {
                 const isProf = currentUser?.role === 'professor';
-                const isEnrolled = isProf || (currentUser?.courses || []).includes(c.id);
+                const isEnrolled = isProf || hasCourseAccess(c.id);
                 const doneCount = userGrades.filter(g => g.courseId === c.id).length;
                 const pct = isProf ? 100 : (c.lessons.length ? Math.min(100, Math.round((doneCount / c.lessons.length) * 100)) : 0);
 
@@ -2187,14 +2281,17 @@
         }
 
         function tryEnterCourse(courseId) {
+            const course = getCourseById(courseId) || createCourseEntryFromCatalog(courseId);
+            if (!course) return showToast('Curso não encontrado no catálogo.');
+
             if (!currentUser) {
-                pendingAction = () => tryEnterCourse(courseId);
-                return openLoginModal(`Faça login para acessar as aulas de "${db.courses[courseId].title}".`);
+                pendingAction = () => tryEnterCourse(course.id);
+                return openLoginModal(`Faça login para acessar as aulas de "${course.title}".`);
             }
-            if (currentUser.role !== 'professor' && !(currentUser.courses || []).includes(courseId)) {
-                return openEnrollModal(courseId);
+            if (!hasCourseAccess(course.id)) {
+                return openEnrollModal(course.id);
             }
-            activeCourseId = courseId;
+            activeCourseId = courseIdKey(course.id);
             activeLessonIdx = 0;
             navigateTo('sala');
         }
@@ -2342,7 +2439,7 @@
 
             const allowed = currentUser.role === 'professor'
                 ? cmsCourseList().map(c => c.value)
-                : (currentUser.courses || []);
+                : studentCourseIds();
             const sel = document.getElementById('photo-course-select');
             sel.innerHTML = allowed.map(id => `<option value="${id}">${courseTitleById(id)}</option>`).join('');
 
@@ -2389,7 +2486,7 @@
                 datetime: formatNowDateTime(),
                 turma: currentUser.turma,
                 courseId: courseId,
-                courseName: db.courses[courseId]?.title || courseId,
+                courseName: courseTitleById(courseId),
                 obs: obs,
                 imgUrl: uploadedPhotoDataUrl
             });
@@ -2872,8 +2969,57 @@
             sel.innerHTML = db.users.filter(u => u.role === 'aluno').map(s => `<option value="${s.email}">${s.name} (${s.turma})</option>`).join('');
         }
 
+        // Página do aluno: lista todos os cursos liberados para ele, inclusive os
+        // que ainda não têm aula cadastrada, com atalho para a sala de aula.
+        function renderReleasedCourses(email) {
+            const grid = document.getElementById('boletim-courses-grid');
+            if (!grid) return;
+
+            // A sessão atual tem prioridade: o espelho local de `db.users` pode estar
+            // com as matrículas antigas até a próxima sincronização da planilha.
+            const student = (currentUser && currentUser.email === email ? currentUser : null)
+                || db.users.find(u => u.email === email)
+                || null;
+            const ids = (!student || student.role === 'professor')
+                ? cmsCourseList().map(c => c.value)
+                : resolveCourseIds(student.courses || []);
+
+            if (!ids.length) {
+                const pedidos = (student && student.pending) || [];
+                const aguardando = pedidos.length
+                    ? `Seu pedido para <strong>${releasedCourseTitles(pedidos).join(', ')}</strong> está aguardando liberação do professor.`
+                    : 'Nenhum curso liberado para este aluno ainda. O professor libera os cursos em <strong>Gestão (CMS) → Usuários &amp; Matrículas → Cursos</strong>.';
+                grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500 leading-relaxed">
+                    ${aguardando}
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = ids.map(id => {
+                const course = getCourseById(id) || createCourseEntryFromCatalog(id);
+                const title = (course && course.title) || courseTitleById(id);
+                const lessons = (course && course.lessons) || [];
+                const hasLessons = lessons.length > 0;
+                const grades = (db.grades[email] || []).filter(g => courseIdKey(g.courseId) === courseIdKey(id)).length;
+                const pct = hasLessons ? Math.min(100, Math.round((grades / lessons.length) * 100)) : 0;
+                const safeId = String(id).replace(/'/g, "\\'");
+
+                return `
+                    <div class="p-4 rounded-2xl border ${hasLessons ? 'border-senai-primary/30 bg-blue-50/40' : 'border-slate-200 bg-white'} flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase ${hasLessons ? 'text-senai-primary' : 'text-slate-400'}">${hasLessons ? 'Liberado' : 'Aguardando aulas'}</div>
+                            <h4 class="font-display text-sm font-extrabold text-senai-graphite mt-1 leading-snug">${title}</h4>
+                            <p class="text-[11px] text-slate-500 mt-1">${hasLessons ? `${lessons.length} aula(s) • ${pct}% concluído` : 'O professor ainda não cadastrou aulas deste curso'}</p>
+                        </div>
+                        ${hasLessons ? `<button onclick="tryEnterCourse('${safeId}')" class="w-full py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold">Abrir aulas →</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderBoletim(email) {
             const st = db.users.find(u => u.email === email) || (currentUser?.email === email ? currentUser : null);
+            renderReleasedCourses(email);
             const list = db.grades[email] || [];
             document.getElementById('boletim-student-info').textContent = st ? `${st.name} • Turma ${st.turma} • ${st.email}` : '';
             const avg = list.length ? (list.reduce((a, b) => a + b.score, 0) / list.length).toFixed(1) : '0.0';
@@ -2924,11 +3070,15 @@
 
             document.getElementById('cms-users-tbody').innerHTML = db.users.filter(u => u.role === 'aluno').map(u => `
                 <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3 font-bold">${u.name}</td>
+                    <td class="py-2.5 px-3">
+                        <div class="font-bold">${u.name}</div>
+                        ${(u.pending || []).length ? `<div class="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Pedido pendente: ${releasedCourseTitles(u.pending).join(', ')}</div>` : ''}
+                    </td>
                     <td class="py-2.5 px-3">${u.email}</td>
                     <td class="py-2.5 px-3 font-mono">${(u.cpf || '').slice(0,3)}.***.***-${(u.cpf || '').slice(9)}</td>
                     <td class="py-2.5 px-3">${u.turma}</td>
-                    <td class="py-2.5 px-3">${u.courses.map(id => courseTitleById(id)).join(', ')}</td>
+                    <td class="py-2.5 px-3">${releasedCourseTitles(u.courses).join(', ')}</td>
+                    <td class="py-2.5 px-3 text-right"><button onclick="openStudentCoursesModal('${u.email}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100 whitespace-nowrap">Cursos</button></td>
                 </tr>
             `).join('');
 
@@ -2990,7 +3140,132 @@
             const course = getCourseById(id);
             if (course && course.title) return course.title;
             const cat = sheetCourses.find(c => courseIdKey(c.id) === courseIdKey(id));
-            return cat ? cat.title : String(id || '');
+            if (cat) return cat.title;
+            const resolvidos = resolveCourseIds([id]);
+            return resolvidos.length
+                ? resolvidos.map(x => courseTitleById(x)).join(' / ')
+                : String(id || '');
+        }
+
+        // As primeiras matrículas usavam IDs de exemplo (logistica, logica, ia, sst),
+        // que não existem na aba `Cursos`. Estes apelidos apontam para UM curso real
+        // cada (o termo mais específico primeiro), sem alterar a planilha.
+        const LEGACY_COURSE_HINTS = {
+            logistica: ['logistica - fundamentos', 'assistente de logistica'],
+            logica: ['logica e programacao', 'logica de programacao'],
+            ia: ['inteligencia artificial'],
+            sst: ['gestao e lideranca em seguranca do trabalho']
+        };
+
+        function normalizeCourseText(value) {
+            return String(value == null ? '' : value)
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        // Catálogo "real": aba `Cursos` + cursos que já têm aulas, sem os exemplos locais.
+        function realCourseCatalog() {
+            const map = new Map();
+            const add = (id, title) => {
+                const key = courseIdKey(id);
+                if (!key) return;
+                map.set(key, { id: String(id).trim(), key: key, title: String(title || id).trim() });
+            };
+            sheetCourses.forEach(c => add(c.id, c.title));
+            Object.values(db.courses).forEach(c => {
+                const key = courseIdKey(c.id);
+                if (!key || isDemoSeedCourse(key)) return;
+                add(c.id, c.title);
+            });
+            return map;
+        }
+
+        // Escolhe o curso mais próximo de um termo: título idêntico (3), título que
+        // começa com o termo (2) e título que contém o termo (1). No empate fica o
+        // título mais curto, para a matrícula antiga abrir UM curso só.
+        function bestCourseForTerm(catalog, termo) {
+            const alvo = normalizeCourseText(termo);
+            if (!alvo) return null;
+            let melhor = null;
+            catalog.forEach(c => {
+                const titulo = normalizeCourseText(c.title);
+                let score = 0;
+                if (titulo === alvo) score = 3;
+                else if (titulo.startsWith(alvo)) score = 2;
+                else if (titulo.includes(alvo)) score = 1;
+                if (!score) return;
+                if (!melhor || score > melhor.score || (score === melhor.score && titulo.length < melhor.tamanho)) {
+                    melhor = { id: c.id, score: score, tamanho: titulo.length };
+                }
+            });
+            return melhor ? melhor.id : null;
+        }
+
+        // Traduz uma lista de matrículas (inclusive as antigas) nos IDs reais.
+        // Cada matrícula gera no máximo 1 curso: nunca libera a mesma formação
+        // duas vezes (ex.: "logistica" abria "Logística - Fundamentos" e
+        // "Assistente de Logística").
+        function resolveCourseIds(releasedTokens) {
+            const catalog = realCourseCatalog();
+            const encontrados = [];
+            const push = id => {
+                const key = courseIdKey(id);
+                if (key && !encontrados.some(x => courseIdKey(x) === key)) encontrados.push(id);
+            };
+
+            (releasedTokens || []).forEach(token => {
+                const raw = String(token == null ? '' : token).trim();
+                if (!raw) return;
+                const key = courseIdKey(raw);
+
+                if (catalog.has(key)) return push(catalog.get(key).id);
+                if (key === 'todos') { catalog.forEach(c => push(c.id)); return; }
+
+                const dicas = LEGACY_COURSE_HINTS[key];
+                if (dicas) {
+                    for (const dica of dicas) {
+                        const achado = bestCourseForTerm(catalog, dica);
+                        if (achado) return push(achado);
+                    }
+                    return;
+                }
+
+                const achado = bestCourseForTerm(catalog, raw);
+                if (achado) push(achado);
+            });
+
+            return encontrados;
+        }
+
+        function studentCourseIds() {
+            if (!currentUser) return [];
+            if (currentUser.role === 'professor') return cmsCourseList().map(c => c.value);
+            return resolveCourseIds(currentUser.courses || []);
+        }
+
+        function hasCourseAccess(courseId) {
+            if (!currentUser) return false;
+            if (currentUser.role === 'professor') return true;
+            const key = courseIdKey(courseId);
+            return studentCourseIds().some(id => courseIdKey(id) === key);
+        }
+
+        // Nomes dos cursos liberados a partir da coluna `Cursos_Liberados`,
+        // já resolvendo os apelidos antigos para o catálogo atual.
+        function releasedCourseTitles(tokens) {
+            const titles = [];
+            (tokens || []).forEach(token => {
+                const ids = resolveCourseIds([token]);
+                if (!ids.length) {
+                    titles.push(String(token));
+                    return;
+                }
+                ids.forEach(id => {
+                    const title = courseTitleById(id);
+                    if (title && !titles.includes(title)) titles.push(title);
+                });
+            });
+            return titles;
         }
 
         // Cria a entrada do curso na sala virtual a partir do catálogo da planilha
@@ -3052,6 +3327,9 @@
                 sheetCatalogLoaded = sheetCourses.length > 0;
                 renderCmsCourseOptions();
                 if (isProfessor()) renderAllCms();
+                // O catálogo é o que resolve as matrículas antigas: atualiza os
+                // contadores/badges que dependem dos cursos liberados do aluno.
+                if (currentUser) updateAuthUI();
                 if (showFeedback) showToast(`${sheetCourses.length} cursos carregados da aba Cursos.`);
             } catch (_) {
                 if (showFeedback) showToast('Falha de conexão ao ler os cursos da planilha.');
@@ -3069,6 +3347,8 @@
                     : '<option value="">Nenhum curso encontrado na planilha</option>';
                 if (current && courses.some(c => c.value === current)) sel.value = current;
             }
+
+            renderRegisterCourseOptions();
 
             const box = document.getElementById('cms-user-courses-box');
             if (!box) return;
@@ -3171,7 +3451,8 @@
                     email: u.email,
                     cpf: u.cpf,
                     turma: u.turma,
-                    courses: (u.cursos || []).map(courseIdKey).filter(Boolean)
+                    courses: (u.cursos || []).map(courseIdKey).filter(Boolean),
+                    pending: (u.pendentes || []).map(courseIdKey).filter(Boolean)
                 })));
                 renderAllCms();
                 populateTeacherStudentSelect();
@@ -3273,6 +3554,7 @@
             if (!checked.length) return showToast('Selecione pelo menos 1 curso.');
 
             const btn = e.target.querySelector('button[type="submit"]');
+            let foiAtualizado = false;
 
             if (IS_PRODUCTION_API) {
                 if (btn) { btn.disabled = true; btn.textContent = 'Salvando na planilha...'; }
@@ -3289,7 +3571,7 @@
                     if (!data.ok || !data.user) {
                         return showToast(apiErrorMessage(data, 'Não foi possível cadastrar o aluno na planilha.'), 9000);
                     }
-                    db.users.push({
+                    const atualizado = {
                         id: 'u_' + data.user.email,
                         role: 'aluno',
                         name: data.user.name,
@@ -3297,21 +3579,259 @@
                         cpf: data.user.cpf,
                         turma: data.user.turma,
                         courses: data.user.courses
-                    });
+                    };
+                    const idx = db.users.findIndex(u => u.email === atualizado.email);
+                    if (idx >= 0) db.users[idx] = { ...db.users[idx], ...atualizado };
+                    else db.users.push(atualizado);
+                    foiAtualizado = Boolean(data.updated);
                 } catch (err) {
                     return showToast('Falha de conexão com a API: o aluno NÃO foi gravado na planilha.');
                 } finally {
                     if (btn) { btn.disabled = false; btn.textContent = '+ Cadastrar Aluno'; }
                 }
             } else {
-                db.users.push({ id: 'u_' + Date.now(), role: 'aluno', name, email, cpf, turma, courses: checked });
+                const idx = db.users.findIndex(u => u.role === 'aluno' && u.email === email);
+                if (idx >= 0) {
+                    db.users[idx] = { ...db.users[idx], courses: [...new Set([...(db.users[idx].courses || []), ...checked])] };
+                    foiAtualizado = true;
+                } else {
+                    db.users.push({ id: 'u_' + Date.now(), role: 'aluno', name, email, cpf, turma, courses: checked });
+                }
             }
 
             e.target.reset();
             renderCmsCourseOptions();
             renderAllCms();
             populateTeacherStudentSelect();
-            showToast(`Aluno ${name} cadastrado com ${checked.length} curso(s)!`);
+            showToast(foiAtualizado
+                ? `Cursos somados à matrícula de ${name}.`
+                : `Aluno ${name} cadastrado com ${checked.length} curso(s)!`);
+        }
+
+        // ---------------------------------------------------------------------
+        // AUTO-CADASTRO DO ALUNO (público) — um cadastro por pessoa, N cursos.
+        // ---------------------------------------------------------------------
+        function renderRegisterCourseOptions() {
+            const sel = document.getElementById('register-course');
+            if (!sel) return;
+            const current = sel.value;
+            const courses = cmsCourseList();
+            sel.innerHTML = courses.length
+                ? '<option value="">Selecione o curso...</option>' + courses.map(c => `<option value="${c.value}">${c.title}</option>`).join('')
+                : '<option value="">Carregando cursos da planilha...</option>';
+            if (current && courses.some(c => c.value === current)) sel.value = current;
+        }
+
+        // Mostra o retorno do auto-cadastro: pedido enviado para a liberação do
+        // professor (ou curso já liberado no cadastro do aluno).
+        function showRegisterRequestSent(data, fallbackCourseId) {
+            const box = document.getElementById('register-success-box');
+            const form = document.getElementById('register-form');
+            if (!box) return;
+
+            const curso = data.curso || courseTitleById(data.cursoId || fallbackCourseId);
+            const entrar = 'Entre com <strong>e-mail + CPF</strong> para abrir suas aulas depois da liberação.';
+            const mensagem = data.jaLiberado
+                ? `<strong>Este curso já está liberado no seu cadastro.</strong><br>${curso}. ${entrar}`
+                : `<strong>Pedido enviado!</strong><br>O curso <strong>${curso}</strong> ficou aguardando a liberação do professor no painel de gestão. ${entrar}`;
+
+            box.innerHTML = `${mensagem}
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onclick="openLoginModal()" class="px-3 py-2 rounded-lg bg-senai-primary text-white text-[11px] font-bold">Entrar agora</button>
+                    <button type="button" onclick="resetRegisterView()" class="px-3 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">Fazer outro pedido</button>
+                </div>`;
+            box.classList.remove('hidden');
+            if (form) form.classList.add('hidden');
+            showToast(data.jaLiberado ? 'Curso já liberado no seu cadastro.' : 'Pedido enviado: aguarde a liberação do professor.', 7000);
+        }
+
+        function resetRegisterView() {
+            const box = document.getElementById('register-success-box');
+            const form = document.getElementById('register-form');
+            if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+            if (form) { form.classList.remove('hidden'); form.reset(); }
+            document.getElementById('register-error-box').classList.add('hidden');
+            renderRegisterCourseOptions();
+        }
+
+        async function handleSelfRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value.trim().replace(/\s+/g, ' ');
+            const email = document.getElementById('register-email').value.trim().toLowerCase();
+            const cpf = document.getElementById('register-cpf').value.replace(/\D/g, '');
+            const courseId = document.getElementById('register-course').value;
+            const turma = document.getElementById('register-turma').value.trim();
+            const errBox = document.getElementById('register-error-box');
+            const btn = e.target.querySelector('button[type="submit"]');
+
+            errBox.classList.add('hidden');
+            const showError = msg => { errBox.textContent = msg; errBox.classList.remove('hidden'); };
+
+            if (name.split(' ').filter(Boolean).length < 2) return showError('Informe o nome completo (nome e sobrenome).');
+            if (cpf.length !== 11) return showError('O CPF precisa ter 11 dígitos.');
+            if (!courseId) return showError('Selecione o curso.');
+
+            if (IS_PRODUCTION_API) {
+                if (btn) { btn.disabled = true; btn.textContent = 'Criando cadastro...'; }
+                try {
+                    const data = await callAppsScript({
+                        action: 'register',
+                        nome: name,
+                        email: email,
+                        cpf: cpf,
+                        cursoId: courseId,
+                        turma: turma
+                    });
+                    if (!data.ok) {
+                        showError(apiErrorMessage(data, 'Não foi possível concluir o cadastro.'));
+                        return;
+                    }
+                    // Auto-cadastro não libera o curso na hora: o pedido fica
+                    // pendente até o professor aprovar no painel de gestão.
+                    if (data.pending || data.jaLiberado) {
+                        showRegisterRequestSent(data, courseId);
+                        return;
+                    }
+                    if (!data.user) {
+                        showError(apiErrorMessage(data, 'Não foi possível concluir o cadastro.'));
+                        return;
+                    }
+                    if (Array.isArray(data.grades)) db.grades[data.user.email] = data.grades;
+                    pendingAction = () => navigateTo('boletim');
+                    applyAuthenticatedUser(data.user, data.token);
+                    showToast(data.created
+                        ? 'Cadastro criado! Bem-vindo(a) ao portal.'
+                        : 'Curso adicionado ao seu cadastro. Bem-vindo(a) de volta!', 6000);
+                } catch (err) {
+                    showError('Falha de conexão com o servidor. Tente novamente.');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Enviar pedido de matrícula'; }
+                }
+                return;
+            }
+
+            // Modo demonstração local
+            let user = db.users.find(u => u.role === 'aluno' && u.email === email);
+            if (user && user.cpf !== cpf) {
+                return showError('Já existe um cadastro com este e-mail. Informe o mesmo CPF do primeiro cadastro.');
+            }
+            if (!user) {
+                user = { id: 'u_' + Date.now(), role: 'aluno', name: name, email: email, cpf: cpf, turma: turma || 'A definir', courses: [] };
+                db.users.push(user);
+            }
+            if (!(user.courses || []).includes(courseId)) user.courses = [...(user.courses || []), courseId];
+            pendingAction = () => navigateTo('boletim');
+            applyAuthenticatedUser(user);
+            showToast('Cadastro criado no modo demonstração.');
+        }
+
+        // ---------------------------------------------------------------------
+        // CMS: liberar/retirar cursos de um aluno já cadastrado.
+        // ---------------------------------------------------------------------
+        let studentCoursesModalEmail = null;
+
+        function openStudentCoursesModal(email) {
+            if (!requireProfessor('liberar cursos aos alunos')) return;
+            const user = db.users.find(u => u.email === email && u.role === 'aluno');
+            if (!user) return showToast('Aluno não encontrado. Sincronize a lista da planilha.');
+
+            studentCoursesModalEmail = email;
+            document.getElementById('student-courses-modal-title').textContent = `${user.name} • ${user.email}`;
+
+            const courses = cmsCourseList();
+            // Marca tanto os IDs diretos quanto o que as matrículas antigas resolvem
+            // (ex.: "logica" → 32), para o professor ver o vínculo real já ativo.
+            const selected = new Set((user.courses || []).map(courseIdKey));
+            resolveCourseIds(user.courses || []).forEach(id => selected.add(courseIdKey(id)));
+            // O que o aluno pediu no auto-cadastro já vem marcado: basta salvar.
+            resolveCourseIds(user.pending || []).forEach(id => selected.add(courseIdKey(id)));
+            const box = document.getElementById('student-courses-checkboxes');
+            box.innerHTML = courses.length
+                ? courses.map(c => `
+                    <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="student_course" value="${c.value}" ${selected.has(courseIdKey(c.value)) ? 'checked' : ''} class="mt-0.5">
+                        <span>${c.title}</span>
+                    </label>
+                `).join('')
+                : '<p class="text-xs text-slate-500">Nenhum curso no catálogo. Sincronize a aba Cursos.</p>';
+
+            const hint = document.getElementById('student-courses-modal-hint');
+            const pendentes = user.pending || [];
+            const orfaos = (user.courses || []).filter(id => {
+                const key = courseIdKey(id);
+                return !courses.some(c => courseIdKey(c.value) === key) && !resolveCourseIds([id]).length;
+            });
+            const avisos = [];
+            if (pendentes.length) {
+                avisos.push(`<strong>Pedido pendente do aluno:</strong> ${releasedCourseTitles(pendentes).join(', ')}. Já está marcado abaixo — confira e clique em <strong>Salvar cursos</strong> para liberar.`);
+            }
+            if (orfaos.length) {
+                avisos.push(`Matrículas antigas fora do catálogo: ${orfaos.join(', ')}. Ao salvar, a lista marcada acima substitui esses vínculos.`);
+            }
+            if (avisos.length) {
+                hint.innerHTML = avisos.join('<br>');
+                hint.classList.remove('hidden');
+            } else {
+                hint.classList.add('hidden');
+            }
+
+            const m = document.getElementById('student-courses-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeStudentCoursesModal() {
+            const m = document.getElementById('student-courses-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+            studentCoursesModalEmail = null;
+        }
+
+        function atualizarCursosDoAlunoLocal(email, courses) {
+            const idx = db.users.findIndex(u => u.email === email && u.role === 'aluno');
+            // Ao salvar, o pedido pendente deixa de existir: ele virou curso liberado.
+            if (idx >= 0) db.users[idx] = { ...db.users[idx], courses: [...courses], pending: [] };
+            if (currentUser && currentUser.email === email) {
+                currentUser.courses = [...courses];
+                currentUser.pending = [];
+                sessionStorage.setItem('senai_hybrid_user', JSON.stringify(currentUser));
+            }
+        }
+
+        async function saveStudentCourses() {
+            if (!requireProfessor('liberar cursos aos alunos')) return;
+            const email = studentCoursesModalEmail;
+            if (!email) return;
+            const checked = [...document.querySelectorAll('input[name="student_course"]:checked')].map(i => i.value);
+            if (!checked.length) return showToast('Selecione pelo menos 1 curso para o aluno.');
+
+            const btn = document.getElementById('btn-save-student-courses');
+            if (IS_PRODUCTION_API) {
+                if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+                try {
+                    const data = await callAppsScript({
+                        action: 'setUserCourses',
+                        token: currentUser.sessionToken || '',
+                        email: email,
+                        cursos: checked
+                    });
+                    if (!data.ok || !data.user) {
+                        showToast(apiErrorMessage(data, 'Não foi possível liberar os cursos na planilha.'), 9000);
+                        return;
+                    }
+                    atualizarCursosDoAlunoLocal(email, data.user.courses);
+                } catch (err) {
+                    showToast('Falha de conexão: os cursos NÃO foram gravados na planilha.', 9000);
+                    return;
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Salvar cursos'; }
+                }
+            } else {
+                atualizarCursosDoAlunoLocal(email, checked);
+            }
+
+            closeStudentCoursesModal();
+            renderAllCms();
+            populateTeacherStudentSelect();
+            showToast('Cursos liberados. O aluno já pode abrir as aulas.', 6000);
         }
 
         function addCmsLink(e) {
@@ -3358,8 +3878,9 @@
             updateAuthUI();
             if (currentUser) {
                 syncClassroomFromSheet();
-                if (isProfessor()) { syncUsersFromSheet(); syncCoursesFromSheet(); }
+                if (isProfessor()) syncUsersFromSheet();
             }
+            syncCoursesFromSheet();
             syncPortalCoursesFromSheet(false);
             navigateTo('inicio');
         });
