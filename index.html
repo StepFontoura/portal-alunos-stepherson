@@ -1085,7 +1085,7 @@
                 </div>
 
                 <!-- ABA 5: NOTAS & AVALIAÇÕES -->
-                <div id="cms-panel-notas" class="cms-panel hidden p-6 space-y-5">
+                <div id="cms-panel-notas" class="cms-panel hidden p-4 sm:p-6 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div>
                             <h3 class="font-display font-bold text-sm text-senai-graphite">Notas lançadas na planilha</h3>
@@ -1121,7 +1121,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <p class="text-[11px] text-slate-500 leading-relaxed">O nome da atividade é o que aparece no boletim. Use o padrão <span class="font-mono">AULA 05 - Título</span> para o boletim mostrar “Atividade da Aula 5”.</p>
                             <div class="flex items-center gap-2">
-                                <button type="button" id="cms-grade-cancel" onclick="cancelCmsGradeEdit()" class="hidden px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold">Cancelar edição</button>
+                                <button type="button" id="cms-grade-cancel" onclick="cancelCmsGradeEdit()" class="hidden shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold">Cancelar edição</button>
                                 <button type="submit" id="cms-grade-submit" class="px-5 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold whitespace-nowrap">Lançar nota</button>
                             </div>
                         </div>
@@ -3691,6 +3691,10 @@
                     ? 'cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-bold bg-white text-senai-primary border-t border-x border-slate-200'
                     : 'cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary';
             });
+            // No celular a faixa de abas rola na horizontal e a aba escolhida pode ficar
+            // fora da tela: centraliza a aba ativa sem mexer na rolagem vertical.
+            const ativa = document.getElementById(`cmstab-${tab}`);
+            if (ativa && ativa.scrollIntoView) ativa.scrollIntoView({ inline: 'center', block: 'nearest' });
         }
 
         function renderAllCms() {
@@ -3815,11 +3819,19 @@
             return aluno ? `${aluno.name} (${aluno.turma})` : email;
         }
 
+        // No celular o <select> fica com ~270px e a turma completa ("5S - Qualidade e
+        // Produtividade") não cabe: o option usa só o primeiro termo, e o title guarda
+        // o rótulo inteiro.
+        function gradeStudentOptionLabel(u) {
+            const turmaCurta = String(u.turma || '').split(' - ')[0].trim();
+            return turmaCurta ? `${u.name} (${turmaCurta})` : u.name;
+        }
+
         // O <select> corta o texto no navegador: o title mostra o rótulo completo no hover.
         function updateGradeSelectTitle(sel) {
             if (!sel) return;
             const opt = sel.selectedOptions && sel.selectedOptions[0];
-            sel.title = opt ? opt.textContent.trim() : '';
+            sel.title = opt ? (opt.title || opt.textContent.trim()) : '';
         }
 
         function fillGradeSelect(id, options, placeholder) {
@@ -3827,7 +3839,7 @@
             if (!sel) return;
             const atual = sel.value;
             sel.innerHTML = (placeholder ? `<option value="">${escapeHtml(placeholder)}</option>` : '')
-                + options.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+                + options.map(o => `<option value="${escapeHtml(o.value)}"${o.title ? ` title="${escapeHtml(o.title)}"` : ''}>${escapeHtml(o.label)}</option>`).join('');
             if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
             updateGradeSelectTitle(sel);
         }
@@ -3837,7 +3849,7 @@
             if (!cmsGrades.length) cmsGrades = cmsGradeRows();
 
             const alunos = db.users.filter(u => u.role === 'aluno');
-            fillGradeSelect('cms-grade-email', alunos.map(u => ({ value: u.email, label: `${u.name} (${u.turma})` })), 'Selecione o aluno');
+            fillGradeSelect('cms-grade-email', alunos.map(u => ({ value: u.email, label: gradeStudentOptionLabel(u), title: `${u.name} (${u.turma})` })), 'Selecione o aluno');
             fillGradeSelect('cms-grade-course', cmsCourseList().map(c => ({ value: c.value, label: c.title })), 'Selecione o curso');
             fillGradeSelect('cms-grade-filter-student', alunos.map(u => ({ value: u.email, label: u.name })), 'Todos os alunos');
             fillGradeSelect('cms-grade-filter-course', cmsCourseList().map(c => ({ value: c.value, label: c.title })), 'Todos os cursos');
@@ -3860,8 +3872,8 @@
             });
 
             const acoes = g => g.id
-                ? `<button onclick="editCmsGrade('${safeId(g.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100">Editar</button>
-                   <button onclick="deleteCmsGrade('${safeId(g.id)}')" class="ml-1 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100">Excluir</button>`
+                ? `<button onclick="editCmsGrade('${safeId(g.id)}')" class="inline-flex items-center justify-center min-h-[36px] px-3 py-2 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100 sm:min-h-0 sm:px-2.5 sm:py-1">Editar</button>
+                   <button onclick="deleteCmsGrade('${safeId(g.id)}')" class="ml-1 inline-flex items-center justify-center min-h-[36px] px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100 sm:min-h-0 sm:px-2.5 sm:py-1">Excluir</button>`
                 : '<span class="text-[10px] text-slate-400">sincronize a planilha</span>';
 
             const notaClass = g => (Number(g.score) || 0) >= PASSING_GRADE ? 'text-senai-primary' : 'text-rose-600';
@@ -3887,7 +3899,7 @@
                                 <div class="text-xs font-bold text-senai-graphite">${escapeHtml(gradeStudentLabel(g.email))}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(g.course)}</div>
                             </div>
-                            <div class="shrink-0 font-display font-extrabold text-base ${notaClass(g)}">${fmtGrade(g.score)}</div>
+                            <div class="shrink-0 text-right"><div class="text-[10px] uppercase tracking-wide text-slate-400 leading-none">Nota</div><div class="font-display font-extrabold text-base mt-0.5 ${notaClass(g)}">${fmtGrade(g.score)}</div></div>
                         </div>
                         <div class="text-[11px] text-slate-600 leading-snug">${escapeHtml(g.lesson)}</div>
                         <div class="text-[11px] text-slate-400">${escapeHtml(g.date)}</div>
