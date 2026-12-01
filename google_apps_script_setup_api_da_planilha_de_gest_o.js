@@ -699,6 +699,11 @@ function handleListLessonsAction_(payload) {
     return jsonResponse({ ok: false, error: 'Aba Cursos_Aulas não encontrada. Execute setupPortalSENAI().' });
   }
 
+  // O aluno só recebe as aulas dos cursos liberados no cadastro; o professor
+  // continua vendo a grade completa, que é a base do CMS.
+  const isProfessor = session.role === 'professor';
+  const acesso = isProfessor ? { todos: true, ids: [] } : studentCourseAccess_(ss, session.email);
+
   const rows = sheet.getDataRange().getDisplayValues();
   const aulas = [];
 
@@ -707,7 +712,9 @@ function handleListLessonsAction_(payload) {
     const cursoId = String(r[0] || '').trim();
     const titulo = String(r[5] || '').trim();
     if (!cursoId || !titulo) continue;
+    if (!courseAllowedFor_(acesso, cursoId)) continue;
 
+    const quiz = parseQuizColumn_(r[11]);
     aulas.push({
       cursoId: cursoId,
       curso: String(r[1] || '').trim(),
@@ -720,7 +727,7 @@ function handleListLessonsAction_(payload) {
       audio: String(r[8] || '').trim(),
       pdf: String(r[9] || '').trim(),
       forms: String(r[10] || '').trim(),
-      quiz: parseQuizColumn_(r[11])
+      quiz: isProfessor ? quiz : quizParaAluno_(quiz)
     });
   }
 
@@ -1576,6 +1583,131 @@ function courseName_(ss, cursoId) {
 }
 
 /**
+ * Texto comparável: sem acentos, minúsculo e com espaços simples.
+ */
+function normalizeCourseText_(value) {
+  return String(value == null ? '' : value).normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Catálogo real da aba `Cursos` no formato [{ id, nome }].
+ */
+function courseCatalogRows_(ss) {
+  const catalogo = [];
+  dataRows_(ss.getSheetByName('Cursos')).forEach(function (row) {
+    const id = String(row[0] || '').trim();
+    if (!id) return;
+    catalogo.push({ id: id, nome: String(row[1] || '').trim() });
+  });
+  return catalogo;
+}
+
+/**
+ * Matrículas antigas guardaram apelidos (logistica, logica, ia, sst) em vez do
+ * ID da aba `Cursos`. Cada apelido aponta para um curso real só.
+ */
+const LEGACY_COURSE_TERMS_ = {
+  logistica: ['logistica - fundamentos', 'assistente de logistica'],
+  logica: ['logica e programacao', 'logica de programacao'],
+  ia: ['inteligencia artificial'],
+  sst: ['gestao e lideranca em seguranca do trabalho']
+};
+
+/**
+ * Curso do catálogo mais próximo de um termo: título idêntico (3), que começa
+ * com o termo (2) e que contém o termo (1). No empate fica o título mais curto.
+ */
+function bestCourseIdForTerm_(catalogo, termo) {
+  const alvo = normalizeCourseText_(termo);
+  if (!alvo) return '';
+
+  let melhor = null;
+  catalogo.forEach(function (curso) {
+    const titulo = normalizeCourseText_(curso.nome);
+    let score = 0;
+    if (titulo === alvo) score = 3;
+    else if (titulo.indexOf(alvo) === 0) score = 2;
+    else if (titulo.indexOf(alvo) !== -1) score = 1;
+    if (!score) return;
+    if (!melhor || score > melhor.score || (score === melhor.score && titulo.length < melhor.tamanho)) {
+      melhor = { id: curso.id, score: score, tamanho: titulo.length };
+    }
+  });
+
+  return melhor ? melhor.id : '';
+}
+
+/**
+ * Cursos liberados de um aluno, já traduzidos para os IDs da aba `Cursos`.
+ * Devolve { todos, ids }: `todos` quando a matrícula diz TODOS.
+ */
+function studentCourseAccess_(ss, email) {
+  const info = authorInfo_(ss, email);
+  const catalogo = courseCatalogRows_(ss);
+  const acesso = { todos: false, ids: [] };
+
+  const push = function (id) {
+    const alvo = String(id || '').trim();
+    if (!alvo) return;
+    if (!acesso.ids.some(function (x) { return sameCourseId_(x, alvo); })) acesso.ids.push(alvo);
+  };
+
+  (info.cursos || []).forEach(function (token) {
+    const raw = String(token == null ? '' : token).trim();
+    if (!raw) return;
+
+    const chave = normalizeCourseText_(raw);
+    if (chave === 'todos') { acesso.todos = true; return; }
+
+    const direto = catalogo.find(function (c) { return sameCourseId_(c.id, raw); });
+    if (direto) return push(direto.id);
+
+    const porNome = bestCourseIdForTerm_(catalogo, raw);
+    if (porNome) return push(porNome);
+
+    const dicas = LEGACY_COURSE_TERMS_[chave];
+    if (dicas) {
+      for (let i = 0; i < dicas.length; i++) {
+        const achado = bestCourseIdForTerm_(catalogo, dicas[i]);
+        if (achado) return push(achado);
+      }
+    }
+
+    // Token desconhecido: mantém o valor bruto para não bloquear um aluno que
+    // já tinha o curso antes desta checagem existir.
+    push(raw);
+  });
+
+  return acesso;
+}
+
+/**
+ * O curso pedido está entre os liberados do aluno?
+ */
+function courseAllowedFor_(acesso, cursoId) {
+  if (!acesso) return false;
+  if (acesso.todos) return true;
+  return (acesso.ids || []).some(function (id) { return sameCourseId_(id, cursoId); });
+}
+
+/**
+ * Quiz sem gabarito: o aluno recebe só enunciado e alternativas. O acerto por
+ * questão chega na resposta do `saveGrade`, depois que a nota já foi gravada.
+ */
+function quizParaAluno_(quiz) {
+  return (quiz || []).map(function (item) {
+    return {
+      q: String(item.q == null ? '' : item.q),
+      opts: Array.isArray(item.opts) ? item.opts.slice() : []
+    };
+  });
+}
+
+/**
  * Sobe a imagem para o Drive e devolve a URL pública usada na galeria.
  */
 function saveGalleryImage_(base64, mimeType) {
@@ -2203,15 +2335,32 @@ function handleSaveGradeAction(payload) {
     return jsonResponse({ ok: false, error: 'Sem permissão para gravar nota de outro usuário.' });
   }
 
+  const ss = getPortalSpreadsheet_();
+
+  // O quiz só vale para curso liberado: sem isso, daria para lançar nota em
+  // curso que o aluno não tem.
+  if (session.role !== 'professor') {
+    const acesso = studentCourseAccess_(ss, session.email);
+    if (!courseAllowedFor_(acesso, courseId)) {
+      return jsonResponse({
+        ok: false,
+        code: 'FORBIDDEN',
+        error: 'Este curso não está liberado no seu cadastro, então a nota não pode ser registrada.'
+      });
+    }
+  }
+
   // Nota do aluno nunca vem do navegador: sai da correção no servidor.
   // O lançamento manual (`score`) continua valendo só para o professor, que usa
   // `createGrade`/`updateGrade` — aqui ele não envia respostas.
+  let review = null;
   if (session.role !== 'professor') {
     const correcao = correctQuizAnswers_(courseId, lesson, payload.answers);
     if (!correcao.ok) return jsonResponse(correcao);
     score = correcao.score;
     hits = correcao.hits;
     total = correcao.total;
+    review = correcao.review;
   }
 
   if (!isFinite(score) || score < 0 || score > 10) {
@@ -2227,7 +2376,6 @@ function handleSaveGradeAction(payload) {
   }
 
   try {
-    const ss = getPortalSpreadsheet_();
     const sheetNotas = ss.getSheetByName(NOTAS_SHEET);
     if (!sheetNotas) {
       return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
@@ -2253,6 +2401,7 @@ function handleSaveGradeAction(payload) {
           date: existente.date,
           score: existente.score,
           total: total,
+          review: review,
           serverGraded: true
         });
       }
@@ -2272,6 +2421,7 @@ function handleSaveGradeAction(payload) {
       score: score,
       hits: hits,
       total: total,
+      review: review,
       serverGraded: true
     });
   } finally {
@@ -2357,6 +2507,10 @@ function correctQuizAnswers_(courseId, lesson, respostas) {
   }
 
   let acertos = 0;
+  // A revisão do quiz sai junto com a nota: `listAulas` não manda mais o
+  // gabarito para o aluno, então é esta resposta que marca certa/errada.
+  const revisao = [];
+
   for (let i = 0; i < quiz.length; i++) {
     const escolha = Number(answers[i]);
     const alternativas = Array.isArray(quiz[i].opts) ? quiz[i].opts.length : 0;
@@ -2367,13 +2521,24 @@ function correctQuizAnswers_(courseId, lesson, respostas) {
         error: 'Questão ' + (i + 1) + ': resposta inválida. Responda novamente.'
       };
     }
-    if (escolha === Number(quiz[i].ans)) acertos++;
+
+    const correta = Number(quiz[i].ans);
+    const acertou = escolha === correta;
+    if (acertou) acertos++;
+
+    revisao.push({
+      picked: escolha,
+      ans: correta,
+      ok: acertou,
+      comment: String(quiz[i].comment || ''),
+      optComments: Array.isArray(quiz[i].optComments) ? quiz[i].optComments.slice() : []
+    });
   }
 
   const total = quiz.length;
   // Mesma conta do portal: uma casa decimal de 0 a 10.
   const score = Math.round((acertos / total) * 100) / 10;
-  return { ok: true, score: score, hits: acertos, total: total };
+  return { ok: true, score: score, hits: acertos, total: total, review: revisao };
 }
 
 /**

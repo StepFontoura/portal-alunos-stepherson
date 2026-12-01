@@ -3300,6 +3300,27 @@
             try { localStorage.setItem(quizAnswersKey(email, courseId, lessonLabel), JSON.stringify(answers)); } catch (_) {}
         }
 
+        // Revisão do quiz (certa/errada e comentários) também é do aluno e da aula:
+        // vem na resposta do `saveGrade`, nunca do gabarito baixado com as aulas.
+        function quizReviewKey(email, courseId, lessonLabel) {
+            return `quiz_review_${email}_${courseIdKey(courseId)}_${lessonNumberKey_(lessonLabel) || 'x'}`;
+        }
+
+        function readQuizReview(email, courseId, lessonLabel) {
+            try {
+                const raw = localStorage.getItem(quizReviewKey(email, courseId, lessonLabel));
+                const arr = raw ? JSON.parse(raw) : null;
+                return Array.isArray(arr) ? arr : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function storeQuizReview(email, courseId, lessonLabel, review) {
+            if (!Array.isArray(review) || !review.length) return;
+            try { localStorage.setItem(quizReviewKey(email, courseId, lessonLabel), JSON.stringify(review)); } catch (_) {}
+        }
+
         // Espelho de notas no navegador: guarda SÓ as notas do aluno logado e serve
         // apenas como fallback. Ao restaurar a sessão as notas são buscadas de novo na
         // planilha (`minhasNotas`); o espelho é limpo no logout.
@@ -3372,6 +3393,7 @@
                 const posicao = lista.findIndex(g => sameActivity(g, pending.courseId, pending.lesson));
                 if (posicao >= 0) lista[posicao] = entry; else lista.unshift(entry);
                 storeQuizAnswers(currentUser.email, pending.courseId, pending.lesson, pending.answers);
+                storeQuizReview(currentUser.email, pending.courseId, pending.lesson, result.review);
                 showToast(`Nota pendente enviada: ${gradeActivityLabel(entry)} • ${fmtGrade(entry.score)}`, 6000);
                 return true;
             } catch (_) {
@@ -3546,7 +3568,7 @@
             }
         }
 
-        function renderQuiz(qs, answers) {
+        function renderQuiz(qs, answers, review) {
             const list = document.getElementById('quiz-questions-list');
             const submitBtn = document.getElementById('quiz-submit-btn');
             const msg = document.getElementById('quiz-result-msg');
@@ -3561,6 +3583,16 @@
                     || (qs || []).map(() => -1);
             }
             quizInReview = Array.isArray(answers);
+
+            // Detalhe da correção: o do envio atual ou o guardado neste navegador
+            // quando a nota já estava registrada.
+            const detalhe = quizInReview
+                ? (Array.isArray(review) && review.length
+                    ? review
+                    : (currentUser && currentUser.role === 'aluno'
+                        ? readQuizReview(currentUser.email, activeCourseId, lesson ? lessonEntryLabel(lesson) : '')
+                        : null))
+                : null;
 
             if (!qs || !qs.length) {
                 quizInReview = false;
@@ -3584,10 +3616,22 @@
 
             list.innerHTML = qs.map((item, qi) => {
                 const picked = quizInReview ? answers[qi] : -1;
+                // Gabarito: vem do servidor (revisão do saveGrade) ou do espelho local,
+                // no modo demonstração.
+                const revisaoQuestao = detalhe ? (detalhe[qi] || null) : null;
+                const correta = revisaoQuestao && Number.isInteger(Number(revisaoQuestao.ans))
+                    ? Number(revisaoQuestao.ans)
+                    : (Number.isInteger(item.ans) ? item.ans : -1);
+                const comentarios = revisaoQuestao && Array.isArray(revisaoQuestao.optComments)
+                    ? revisaoQuestao.optComments
+                    : (item.optComments || []);
+                const comentario = revisaoQuestao
+                    ? String(revisaoQuestao.comment || '')
+                    : String(item.comment || '');
                 const options = item.opts.map((opt, oi) => {
-                    const right = quizInReview && oi === item.ans;
-                    const wrongPick = quizInReview && oi === picked && picked !== item.ans;
-                    const note = quizInReview ? ((item.optComments || [])[oi] || '') : '';
+                    const right = quizInReview && oi === correta;
+                    const wrongPick = quizInReview && oi === picked && picked !== correta;
+                    const note = quizInReview ? (comentarios[oi] || '') : '';
                     const tone = right
                         ? 'border-emerald-300 bg-emerald-50'
                         : wrongPick
@@ -3611,7 +3655,7 @@
                     <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                         <div class="font-display font-bold text-sm text-senai-graphite">${qi + 1}. ${escapeHtml(item.q)}</div>
                         <div class="space-y-1.5">${options}</div>
-                        ${quizInReview && item.comment ? `<div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-[11px] sm:text-xs text-slate-700 leading-relaxed"><strong class="text-senai-primary">Comentário do professor:</strong> ${escapeHtml(item.comment)}</div>` : ''}
+                        ${quizInReview && comentario ? `<div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-[11px] sm:text-xs text-slate-700 leading-relaxed"><strong class="text-senai-primary">Comentário do professor:</strong> ${escapeHtml(comentario)}</div>` : ''}
                     </div>`;
             }).join('');
         }
@@ -3636,7 +3680,9 @@
                 if (!sel) return showToast(`Responda à questão ${i + 1}.`);
                 const picked = parseInt(sel.value, 10);
                 answers.push(picked);
-                if (picked === quiz[i].ans) hits++;
+                // O gabarito não vem mais em `listAulas`: a contagem local só existe
+                // no modo demonstração. Na API real quem conta é o Apps Script.
+                if (typeof quiz[i].ans === 'number' && picked === quiz[i].ans) hits++;
             }
             // A nota definitiva é calculada no Apps Script, com o gabarito gravado na
             // planilha: o navegador envia as respostas, nunca o valor da nota.
@@ -3664,6 +3710,8 @@
             let syncedToSheet = !IS_PRODUCTION_API;
             let registro = { ...baseEntry, score: parseFloat(((hits / quiz.length) * 10).toFixed(1)) };
             let lockedNotice = '';
+            // Revisão (certa/errada + comentários) devolvida pelo Apps Script.
+            let review = null;
 
             if (IS_PRODUCTION_API) {
                 let result = null;
@@ -3687,6 +3735,7 @@
                         score: Number(result.score)
                     };
                     if (typeof result.hits === 'number') hits = result.hits;
+                    if (Array.isArray(result.review) && result.review.length) review = result.review;
                     if (result.locked) {
                         // A planilha já tinha essa nota: prevalece a registrada nela.
                         lockedNotice = ' A planilha já tinha esta nota e ela foi mantida.';
@@ -3723,6 +3772,9 @@
             gradeList.unshift(registro);
             clearPendingQuiz(course.id, lessonLabel);
             storeQuizAnswers(currentUser.email, course.id, lessonLabel, answers);
+            storeQuizReview(currentUser.email, course.id, lessonLabel, review);
+            // Gabarito e comentários chegam com a nota: reaplica na tela agora.
+            if (review) renderQuiz(quiz, answers, review);
             saveGradesCache(true);
             quizLocked = true;
             const submitBtnEl = document.getElementById('quiz-submit-btn');
@@ -4889,7 +4941,9 @@
                 quiz.push({
                     q,
                     opts,
-                    ans: Number.isInteger(ans) ? ans : 0,
+                    // Sem gabarito (o aluno não recebe `ans` do servidor) a questão
+                    // fica com -1: nenhuma alternativa é marcada como correta.
+                    ans: Number.isInteger(ans) ? ans : -1,
                     comment: String(item.comment != null ? item.comment : item.comentario != null ? item.comentario : '').trim(),
                     optComments: opts.map((_, oi) => String(Array.isArray(commentsRaw) && commentsRaw[oi] != null ? commentsRaw[oi] : '').trim())
                 });
