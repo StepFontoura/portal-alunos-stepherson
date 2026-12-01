@@ -236,6 +236,23 @@ function setupPortalSENAI() {
       textColumns: [4]
     },
     {
+      name: 'Presencas',
+      headers: PRESENCAS_HEADERS,
+      rows: [
+        [
+          'pr_exemplo_1', '28/11/2026 19:12', '28/11/2026', '19:12',
+          'lucas.mendes@aluno.senai.br', 'Lucas Mendes', 'LOG-2026-N', 'logistica',
+          'Gestão de Logística & WMS', 'AULA 01 - Recebimento, Conferência Cega e WMS'
+        ],
+        [
+          'pr_exemplo_2', '02/12/2026 19:07', '02/12/2026', '19:07',
+          'lucas.mendes@aluno.senai.br', 'Lucas Mendes', 'LOG-2026-N', 'logistica',
+          'Gestão de Logística & WMS', 'AULA 02 - Curva ABC e Inventário Cíclico'
+        ]
+      ],
+      textColumns: [1, 2, 3, 5, 7, 8]
+    },
+    {
       name: 'Notas',
       headers: ['Email_Aluno', 'CPF', 'Curso_ID', 'Nome_Curso', 'Aula', 'Data', 'Nota'],
       rows: [
@@ -502,6 +519,8 @@ function doGet(e) {
  * Endpoint POST principal.
  * Ações aceitas: `login`, `minhasNotas` (exige token), `listarNotas` (exige token docente),
  * `saveGrade` (exige token), `createGrade`, `updateGrade`, `deleteGrade` (exigem token docente),
+ * `registrarPresenca` / `minhasPresencas` (exigem token do aluno) e `listarPresencas`
+ * (exige token docente),
  * `logout`, `listarCursos`,
  * `listarLinks`, `listarGaleria`, `listAulas` (exige token), `addLesson` /
  * `listUsuarios` / `addUser` / `setUserCourses` / `addLink` / `removeLink` /
@@ -527,6 +546,18 @@ function doPost(e) {
 
     if (action === 'minhasNotas') {
       return handleMyGradesAction_(payload);
+    }
+
+    if (action === 'registrarPresenca') {
+      return handleRegisterAttendanceAction_(payload);
+    }
+
+    if (action === 'minhasPresencas') {
+      return handleMyAttendancesAction_(payload);
+    }
+
+    if (action === 'listarPresencas') {
+      return handleListAttendancesAction_(payload);
     }
 
     if (action === 'listarNotas') {
@@ -1280,6 +1311,12 @@ const GALLERY_SHEET = 'Galeria_Fotos';
 // (H) de propósito: as colunas do quiz continuam nas mesmas posições e as notas
 // antigas não precisam ser reescritas para o portal voltar a funcionar.
 const NOTAS_SHEET = 'Notas';
+// A aba Presencas guarda o registro de frequência do aluno: data/hora do registro,
+// nome completo e e-mail (dados que o aluno não escolhe no navegador) + curso e aula.
+const PRESENCAS_SHEET = 'Presencas';
+const PRESENCAS_HEADERS = [
+  'ID', 'DataHora', 'Data', 'Hora', 'Email_Aluno', 'Nome_Aluno', 'Turma', 'Curso_ID', 'Nome_Curso', 'Aula'
+];
 const NOTAS_ID_COLUMN = 8;
 const NOTAS_HEADERS = ['E-mail', 'CPF', 'Curso_ID', 'Curso', 'Nr_Aula', 'Data', 'Nota', 'ID'];
 const LINKS_HEADERS = ['ID', 'Titulo', 'Categoria', 'Descricao', 'URL'];
@@ -2744,6 +2781,189 @@ function safeEquals_(a, b) {
     diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
   }
   return diff === 0;
+}
+
+/*
+ * ============================================================================
+ * REGISTRO DE PRESENÇA — aba `Presencas`
+ * ============================================================================
+ * O aluno registra a própria presença na aula do curso ativo (ação
+ * `registrarPresenca`). A data e a hora vêm do SERVIDOR, e o nome completo e o
+ * e-mail vêm da linha dele na aba `Usuarios` — nunca do navegador. É gravada no
+ * máximo uma presença por aluno/curso/dia, então clicar duas vezes não duplica.
+ * O professor lê a lista completa em `listarPresencas` e filtra no portal por
+ * dia, turma, aluno e curso.
+ */
+
+function presencasSheet_() {
+  return ensureDataSheet_(getPortalSpreadsheet_(), PRESENCAS_SHEET, PRESENCAS_HEADERS);
+}
+
+/**
+ * Data e hora do registro no fuso da planilha (nunca no relógio do aluno).
+ */
+function attendanceNowParts_() {
+  const agora = new Date();
+  let tz = 'America/Sao_Paulo';
+  try {
+    tz = Session.getScriptTimeZone() || tz;
+  } catch (err) {
+    // Execução sem sessão: mantém o fuso padrão do SENAI/BR.
+  }
+  const data = Utilities.formatDate(agora, tz, 'dd/MM/yyyy');
+  const hora = Utilities.formatDate(agora, tz, 'HH:mm');
+  return { date: data, time: hora, dataHora: data + ' ' + hora };
+}
+
+/**
+ * Lê a aba Presencas como objetos do portal.
+ */
+function readAttendances_(sheet) {
+  return dataRows_(sheet).map(function (row) {
+    return {
+      id: String(row[0] || '').trim(),
+      dataHora: String(row[1] || '').trim(),
+      date: String(row[2] || '').trim(),
+      time: String(row[3] || '').trim(),
+      email: String(row[4] || '').trim().toLowerCase(),
+      name: String(row[5] || '').trim(),
+      turma: String(row[6] || '').trim(),
+      courseId: String(row[7] || '').trim(),
+      course: String(row[8] || '').trim(),
+      lesson: String(row[9] || '').trim()
+    };
+  }).filter(function (p) {
+    return p.email && p.date;
+  });
+}
+
+/**
+ * Registra a presença do aluno autenticado na aula do curso informado.
+ */
+function handleRegisterAttendanceAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session) {
+    return jsonResponse({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Sessão inválida ou expirada. Faça login novamente para registrar a presença.'
+    });
+  }
+
+  const ss = getPortalSpreadsheet_();
+  const email = String(session.email || '').trim().toLowerCase();
+  const info = authorInfo_(ss, email);
+  if (!info.nome) {
+    return jsonResponse({ ok: false, error: 'Cadastro do aluno não encontrado na aba Usuarios.' });
+  }
+
+  const cursoId = String(payload.courseId || '').trim();
+  if (!cursoId) {
+    return jsonResponse({ ok: false, error: 'Selecione o curso da aula de hoje.' });
+  }
+
+  // O aluno só registra presença em curso liberado no cadastro dele.
+  if (session.role !== 'professor') {
+    const acesso = studentCourseAccess_(ss, email);
+    if (!courseAllowedFor_(acesso, cursoId)) {
+      return jsonResponse({
+        ok: false,
+        code: 'FORBIDDEN',
+        error: 'Este curso não está liberado no seu cadastro.'
+      });
+    }
+  }
+
+  const catalogo = courseCatalogRows_(ss);
+  const oficial = catalogo.find(function (c) { return sameCourseId_(c.id, cursoId); });
+  const cursoNome = oficial ? oficial.nome : String(payload.course || cursoId).trim();
+  const aula = String(payload.lesson || '').trim().slice(0, 200);
+  const quando = attendanceNowParts_();
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'A planilha está ocupada. Tente novamente em alguns segundos.' });
+  }
+
+  try {
+    const sheet = presencasSheet_();
+
+    // Um registro por dia em cada curso: o botão pode ser tocado de novo sem duplicar.
+    const existente = readAttendances_(sheet).find(function (p) {
+      return p.email === email && p.date === quando.date && sameCourseId_(p.courseId, cursoId);
+    });
+    if (existente) {
+      return jsonResponse({
+        ok: true,
+        duplicate: true,
+        presenca: existente,
+        message: 'A presença de hoje neste curso já estava registrada.'
+      });
+    }
+
+    const registro = {
+      id: 'pr_' + Date.now().toString(36) + '_' + Utilities.getUuid().slice(0, 6),
+      dataHora: quando.dataHora,
+      date: quando.date,
+      time: quando.time,
+      email: email,
+      name: info.nome,
+      turma: info.turma,
+      courseId: oficial ? oficial.id : cursoId,
+      course: cursoNome,
+      lesson: aula
+    };
+
+    const range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, PRESENCAS_HEADERS.length);
+    range.setNumberFormat('@');
+    range.setValues([[
+      registro.id, registro.dataHora, registro.date, registro.time, registro.email,
+      registro.name, registro.turma, registro.courseId, registro.course, registro.lesson
+    ]]);
+
+    return jsonResponse({ ok: true, created: true, presenca: registro });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Presenças do próprio aluno autenticado.
+ */
+function handleMyAttendancesAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session) {
+    return jsonResponse({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Sessão inválida ou expirada. Faça login novamente.'
+    });
+  }
+
+  const email = String(session.email || '').trim().toLowerCase();
+  const presencas = readAttendances_(getPortalSpreadsheet_().getSheetByName(PRESENCAS_SHEET))
+    .filter(function (p) { return p.email === email; });
+
+  return jsonResponse({ ok: true, email: email, presencas: presencas, total: presencas.length });
+}
+
+/**
+ * Lista completa de presenças para o professor (filtros são aplicados no portal).
+ */
+function handleListAttendancesAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode consultar as presenças dos alunos.'
+    });
+  }
+
+  const presencas = readAttendances_(getPortalSpreadsheet_().getSheetByName(PRESENCAS_SHEET));
+  return jsonResponse({ ok: true, presencas: presencas, total: presencas.length });
 }
 
 /**

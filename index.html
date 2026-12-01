@@ -159,6 +159,85 @@
             color: #94A3B8;
         }
 
+        /* Documento institucional de impressão (boletim + presenças em PDF) */
+        .print-doc {
+            font-family: 'Inter', Arial, sans-serif;
+            color: #1E293B;
+            font-size: 10.5px;
+            line-height: 1.45;
+        }
+        .print-doc .pr-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            border-bottom: 3px solid #004587;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+        .print-doc .pr-brand { display: flex; align-items: center; gap: 8px; }
+        .print-doc .pr-logo {
+            width: 40px; height: 40px; border-radius: 8px; background: #004587; color: #FFFFFF;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 11px; letter-spacing: 0.5px;
+        }
+        .print-doc .pr-inst { font-size: 9.5px; font-weight: 700; color: #004587; text-transform: uppercase; letter-spacing: 0.6px; }
+        .print-doc .pr-course { font-size: 9px; color: #64748B; }
+        .print-doc .pr-doc-title { text-align: right; }
+        .print-doc .pr-title { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #002F5D; }
+        .print-doc .pr-subtitle { font-size: 9px; color: #64748B; }
+        .print-doc .pr-id {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px;
+            padding: 8px 10px; border: 1px solid #DBE3EC; border-radius: 8px; background: #F8FAFC; margin-bottom: 10px;
+        }
+        .print-doc .pr-id div { font-size: 10px; }
+        .print-doc .pr-id strong { color: #004587; }
+        .print-doc h3.pr-section {
+            font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 800;
+            color: #004587; text-transform: uppercase; letter-spacing: 0.6px;
+            margin: 12px 0 5px; border-bottom: 1px solid #CBD5E1; padding-bottom: 3px;
+        }
+        .print-doc table { width: 100%; border-collapse: collapse; }
+        .print-doc th {
+            background: #004587; color: #FFFFFF; font-size: 9px; text-transform: uppercase;
+            letter-spacing: 0.4px; padding: 4px 6px; text-align: left;
+        }
+        .print-doc td { border-bottom: 1px solid #E2E8F0; padding: 4px 6px; font-size: 9.5px; vertical-align: top; }
+        .print-doc tbody tr:nth-child(even) td { background: #F8FAFC; }
+        .print-doc .pr-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+        .print-doc .pr-chip { border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 7px; font-size: 9px; font-weight: 700; color: #004587; }
+        .print-doc .pr-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .print-doc .pr-month { border: 1px solid #DBE3EC; border-radius: 8px; padding: 6px; }
+        .print-doc .pr-month-name { font-size: 9px; font-weight: 800; color: #002F5D; margin-bottom: 4px; text-transform: uppercase; }
+        .print-doc .pr-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+        .print-doc .pr-day { text-align: center; font-size: 8px; padding: 2px 0; border-radius: 4px; color: #94A3B8; }
+        .print-doc .pr-day-on { background: #004587; color: #FFFFFF; font-weight: 800; }
+        .print-doc .pr-foot {
+            margin-top: 14px; border-top: 1px solid #CBD5E1; padding-top: 6px;
+            font-size: 8.5px; color: #64748B; display: flex; justify-content: space-between; gap: 10px;
+        }
+        .print-doc .pr-sign { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+        .print-doc .pr-sign div { border-top: 1px solid #64748B; text-align: center; font-size: 8.5px; color: #475569; padding-top: 3px; }
+
+        /* Em tela estreita (celular) o documento não pode cortar colunas; no papel
+           (A4, 12mm x 10mm de margem) essas regras não se aplicam. */
+        @media screen and (max-width: 640px) {
+            .print-doc .pr-head { flex-direction: column; }
+            .print-doc .pr-doc-title { text-align: left; }
+            .print-doc .pr-id { grid-template-columns: minmax(0, 1fr); }
+            .print-doc .pr-months { grid-template-columns: minmax(0, 1fr); }
+            .print-doc .pr-sign { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+            .print-doc .pr-scroll { overflow-x: auto; }
+        }
+
+        @media print {
+            body { background: #FFFFFF; }
+            body > *:not(.print-doc) { display: none !important; }
+            .print-doc { display: block !important; }
+            @page { size: A4; margin: 12mm 10mm; }
+            .print-doc tr, .print-doc .pr-month { page-break-inside: avoid; }
+        }
+
         /* Scrollbar institucional */
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #E2E8F0; }
@@ -847,6 +926,13 @@
                         <div id="boletim-sync-box" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]"></div>
                     </div>
 
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="printAcademicReport()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-senai-graphite hover:bg-slate-800 text-white text-[11px] sm:text-xs font-bold shadow-sm" title="Gera o PDF do boletim junto com a lista de presenças">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6z"/></svg>
+                            <span>Imprimir boletim + presenças (PDF)</span>
+                        </button>
+                    </div>
+
                     <div id="teacher-student-selector-box" class="hidden flex-wrap items-center gap-2 max-w-full min-w-0 bg-senai-bg px-3 py-2 rounded-xl border border-slate-200">
                         <label for="teacher-student-select" class="text-xs font-bold text-senai-graphite shrink-0">Aluno:</label>
                         <select id="teacher-student-select" onchange="renderBoletim(this.value)" class="flex-1 min-w-0 max-w-full text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"></select>
@@ -883,6 +969,9 @@
                         <div id="kpi-status" class="font-display text-2xl font-extrabold text-amber-700 mt-1.5">Em Andamento</div>
                     </div>
                 </div>
+
+                <!-- REGISTRO DE PRESENÇA (ALUNO) / RELATÓRIO DE PRESENÇAS (PROFESSOR) -->
+                <div id="attendance-section" class="pt-5 border-t border-slate-200 space-y-4"></div>
 
                 <!-- Celular: cada avaliação vira um cartão (a tabela volta a partir de md) -->
                 <div id="boletim-cards" class="md:hidden space-y-2"></div>
@@ -1408,6 +1497,7 @@
         // lista porque o Apps Script devolve a nota já gravada em vez de gravar de novo.
         // Envio de foto fica de fora: repetir criaria imagem duplicada no Drive.
         const RETRYABLE_ACTIONS = ['login', 'minhasNotas', 'listarNotas', 'listarCursos',
+            'registrarPresenca', 'minhasPresencas', 'listarPresencas',
             'listAulas', 'listUsuarios', 'listarLinks', 'listarGaleria', 'saveGrade', 'logout'];
 
         // Helper para chamadas POST ao Google Apps Script (evita bloqueio CORS usando text/plain).
@@ -1664,6 +1754,18 @@
                 'ana.carolina@aluno.senai.br': [
                     { courseId: 'logica', course: 'Lógica de Programação e Algoritmos', lesson: 'AULA 01 - Pensamento Computacional e Variáveis', date: '27/11/2026', score: 10.0 },
                     { courseId: 'ia', course: 'IA Aplicada ao Trabalho & NotebookLM', lesson: 'AULA 01 - Engenharia de Prompts e Fontes Fechadas', date: '29/11/2026', score: 8.5 }
+                ]
+            },
+            // Registro de presença (espelho local, usado apenas no Modo Demonstração).
+            attendance: {
+                'lucas.mendes@aluno.senai.br': [
+                    { id: 'pr_demo_1', dataHora: '28/11/2026 19:12', date: '28/11/2026', time: '19:12', email: 'lucas.mendes@aluno.senai.br', name: 'Lucas Mendes', turma: 'LOG-2026-N', courseId: 'logistica', course: 'Gestão de Logística & WMS', lesson: 'AULA 01 - Recebimento, Conferência Cega e WMS' },
+                    { id: 'pr_demo_2', dataHora: '02/12/2026 19:07', date: '02/12/2026', time: '19:07', email: 'lucas.mendes@aluno.senai.br', name: 'Lucas Mendes', turma: 'LOG-2026-N', courseId: 'logistica', course: 'Gestão de Logística & WMS', lesson: 'AULA 02 - Curva ABC e Inventário Cíclico' },
+                    { id: 'pr_demo_3', dataHora: '04/12/2026 19:03', date: '04/12/2026', time: '19:03', email: 'lucas.mendes@aluno.senai.br', name: 'Lucas Mendes', turma: 'LOG-2026-N', courseId: 'logistica', course: 'Gestão de Logística & WMS', lesson: 'AULA 03 - Endereçamento e Operação WMS' }
+                ],
+                'ana.carolina@aluno.senai.br': [
+                    { id: 'pr_demo_4', dataHora: '27/11/2026 18:58', date: '27/11/2026', time: '18:58', email: 'ana.carolina@aluno.senai.br', name: 'Ana Carolina', turma: 'INF-2026-M', courseId: 'logica', course: 'Lógica de Programação e Algoritmos', lesson: 'AULA 01 - Pensamento Computacional e Variáveis' },
+                    { id: 'pr_demo_5', dataHora: '03/12/2026 18:55', date: '03/12/2026', time: '18:55', email: 'ana.carolina@aluno.senai.br', name: 'Ana Carolina', turma: 'INF-2026-M', courseId: 'logica', course: 'Lógica de Programação e Algoritmos', lesson: 'AULA 02 - Estruturas de Repetição' }
                 ]
             },
             forum: [
@@ -2003,6 +2105,7 @@
             const courses = (Array.isArray(safeUser.courses) ? safeUser.courses : []).map(courseIdKey).filter(Boolean);
             currentUser = { ...safeUser, courses, sessionToken: sessionToken || user.sessionToken || '' };
             sessionStorage.setItem('senai_hybrid_user', JSON.stringify(currentUser));
+            resetAttendanceStore();
             // O espelho local guarda só as notas deste aluno (ou nada, no caso do professor).
             // Login aceito pela API significa notas recém-lidas da planilha: registra o horário.
             if (IS_PRODUCTION_API) gradesSyncedAt = Date.now();
@@ -2018,6 +2121,7 @@
             // matrículas antigas (ex.: "logistica") para o curso real.
             syncCoursesFromSheet();
             if (isProfessor()) syncUsersFromSheet();
+            syncAttendanceFromSheet();
 
             if (actionToRun) actionToRun();
         }
@@ -2039,6 +2143,9 @@
             updateAuthUI();
             closeMobileMenu();
             navigateTo('inicio');
+            resetAttendanceStore();
+            const printDoc = document.getElementById('print-doc');
+            if (printDoc) printDoc.innerHTML = '';
             showToast('Você saiu da sua conta. Navegando em modo visitante.');
 
             // Revoga o token no Apps Script (ação logout), encerrando a sessão antes
@@ -2553,6 +2660,8 @@
                 return openEnrollModal(course.id);
             }
             activeCourseId = courseIdKey(course.id);
+            // Abrir outro curso na sala também move o cartão de presença para ele.
+            attendanceCourseChoice = '';
             activeLessonIdx = 0;
             navigateTo('sala');
         }
@@ -3883,6 +3992,641 @@
                 : { text: 'Recuperação', tone: 'bg-amber-100 text-amber-800', ok: false };
         }
 
+        // ---------------------------------------------------------------------
+        // 7.1 REGISTRO DE PRESENÇA (ALUNO) E RELATÓRIO DE PRESENÇAS (PROFESSOR)
+        // ---------------------------------------------------------------------
+        // O aluno registra a própria presença na aula do curso ativo; o Apps Script
+        // grava data e hora do SERVIDOR, nome completo e e-mail na aba `Presencas`.
+        // O professor recebe a lista completa (`listarPresencas`) e filtra por dia,
+        // turma, aluno e curso. Em Modo Demonstração tudo fica nesta sessão.
+        const ATTENDANCE_MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        let attendanceSyncing = false;
+        let attendanceSyncedAt = 0;
+        let attendanceError = '';
+        const attendanceFilters = { student: '', turma: '', date: '', course: '' };
+        // Curso escolhido no cartão de presença: o selo "presença de hoje" vale
+        // só para ele e acompanha a troca de curso (cartão ou sala de aula).
+        let attendanceCourseChoice = '';
+
+        let attendanceSeedSnapshot = null;
+
+        function resetAttendanceStore() {
+            // Guarda o espelho de demonstração uma única vez (antes do primeiro login).
+            if (!attendanceSeedSnapshot) attendanceSeedSnapshot = JSON.parse(JSON.stringify(db.attendance || {}));
+            db.attendance = IS_PRODUCTION_API ? {} : JSON.parse(JSON.stringify(attendanceSeedSnapshot));
+            attendanceSyncedAt = 0;
+            attendanceError = '';
+            attendanceCourseChoice = '';
+        }
+
+        function attendanceKey(email) {
+            return String(email == null ? '' : email).trim().toLowerCase();
+        }
+
+        function attendanceList(email) {
+            return (db.attendance[attendanceKey(email)] || []).slice();
+        }
+
+        function allAttendance() {
+            const rows = [];
+            Object.keys(db.attendance || {}).forEach(email => {
+                (db.attendance[email] || []).forEach(p => {
+                    if (!p || !p.date) return;
+                    rows.push({ ...p, email: attendanceKey(p.email || email) });
+                });
+            });
+            return rows;
+        }
+
+        // Curso do cartão de presença: o último escolhido no seletor, senão o curso
+        // ativo da sala de aula, senão o primeiro curso liberado.
+        function selectedAttendanceCourseId(ids) {
+            const lista = Array.isArray(ids) ? ids : studentCourseIds();
+            const liberado = id => lista.some(x => courseIdKey(x) === courseIdKey(id));
+            if (attendanceCourseChoice && liberado(attendanceCourseChoice)) return attendanceCourseChoice;
+            if (liberado(activeCourseId)) return activeCourseId;
+            return lista[0] || '';
+        }
+
+        function setAttendanceCourse(courseId) {
+            attendanceCourseChoice = String(courseId || '').trim();
+            renderAttendance(currentUser ? currentUser.email : '');
+        }
+
+        // Compara a presença com um curso: pelo id e, se o registro antigo não tiver
+        // id, pelo nome do curso gravado na planilha.
+        function attendanceSameCourse(p, courseId) {
+            if (!p) return false;
+            const alvo = courseIdKey(courseId);
+            const registrado = courseIdKey(p.courseId);
+            if (alvo && registrado) return alvo === registrado;
+            const nome = String(p.course || '').trim().toLowerCase();
+            const titulo = String(courseTitleById(courseId) || '').trim().toLowerCase();
+            return Boolean(nome && titulo && nome === titulo);
+        }
+
+        function attendanceTimestamp(p) {
+            const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(p.date || '').trim());
+            if (!m) return 0;
+            const hm = /^(\d{1,2}):(\d{2})/.exec(String(p.time || '').trim()) || ['', 0, 0];
+            return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(hm[1]) || 0, Number(hm[2]) || 0).getTime();
+        }
+
+        function sortedAttendance(rows) {
+            return rows.slice().sort((a, b) => attendanceTimestamp(b) - attendanceTimestamp(a));
+        }
+
+        function isoDateFromBr(date) {
+            const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(date || '').trim());
+            return m ? `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}` : '';
+        }
+
+        function storeAttendanceRecord(record) {
+            if (!record || !record.email) return;
+            const email = attendanceKey(record.email);
+            if (!db.attendance[email]) db.attendance[email] = [];
+            const list = db.attendance[email];
+            const idx = list.findIndex(p => p && p.id && record.id && p.id === record.id);
+            if (idx >= 0) list[idx] = record; else list.unshift(record);
+        }
+
+        // Aula que está aberta na sala virtual do curso (o "curso ativo" do aluno).
+        function activeLessonLabelFor(courseId) {
+            const course = getCourseById(courseId);
+            if (!course || !Array.isArray(course.lessons) || !course.lessons.length) return '';
+            const idx = courseIdKey(courseId) === courseIdKey(activeCourseId)
+                ? Math.min(Math.max(activeLessonIdx, 0), course.lessons.length - 1)
+                : 0;
+            const lesson = course.lessons[idx] || {};
+            const num = String(lesson.num || '').trim();
+            const titulo = String(lesson.title || '').trim();
+            if (num && titulo) return `${num} - ${titulo}`;
+            return titulo || num;
+        }
+
+        async function registerAttendance() {
+            if (!currentUser) return openLoginModal('Entre como aluno para registrar sua presença.');
+            if (currentUser.role !== 'aluno') return showToast('O registro de presença é feito pelo próprio aluno no perfil dele.');
+
+            const sel = document.getElementById('attendance-course-select');
+            const courseId = sel ? String(sel.value || '').trim() : '';
+            if (!courseId) return showToast('Selecione o curso da aula de hoje.');
+            if (!hasCourseAccess(courseId)) return showToast('Este curso não está liberado no seu cadastro.');
+
+            const hoje = formatTodayDate();
+            const jaRegistrada = attendanceList(currentUser.email).find(p =>
+                p.date === hoje && courseIdKey(p.courseId) === courseIdKey(courseId));
+            if (jaRegistrada) {
+                showToast(`Sua presença de hoje já está registrada (${jaRegistrada.time} • ${jaRegistrada.course}).`, 6000);
+                renderAttendance(currentUser.email);
+                return;
+            }
+
+            const btn = document.getElementById('attendance-register-btn');
+            const courseName = courseTitleById(courseId);
+            const lesson = activeLessonLabelFor(courseId);
+            if (btn) { btn.disabled = true; btn.textContent = 'Registrando...'; }
+
+            try {
+                if (IS_PRODUCTION_API) {
+                    const data = await callAppsScript({
+                        action: 'registrarPresenca',
+                        token: currentUser.sessionToken,
+                        courseId: courseId,
+                        course: courseName,
+                        lesson: lesson
+                    });
+                    if (!data || !data.ok || !data.presenca) {
+                        showToast(apiErrorMessage(data, 'Não foi possível registrar sua presença agora.'), 8000);
+                        return;
+                    }
+                    storeAttendanceRecord(data.presenca);
+                    attendanceSyncedAt = Date.now();
+                    attendanceError = '';
+                    showToast(data.duplicate
+                        ? `Presença de hoje já estava registrada: ${data.presenca.time} • ${data.presenca.course}.`
+                        : `Presença registrada às ${data.presenca.time}! Ela já entra no seu PDF de frequência.`, 7000);
+                } else {
+                    const agora = formatNowDateTime();
+                    const registro = {
+                        id: 'pr_local_' + Date.now(),
+                        dataHora: agora,
+                        date: hoje,
+                        time: agora.split(' ')[1] || '',
+                        email: attendanceKey(currentUser.email),
+                        name: currentUser.name,
+                        turma: currentUser.turma || '',
+                        courseId: courseId,
+                        course: courseName,
+                        lesson: lesson
+                    };
+                    storeAttendanceRecord(registro);
+                    attendanceSyncedAt = Date.now();
+                    showToast(`Presença registrada às ${registro.time}! (modo demonstração)`, 6000);
+                }
+                renderAttendance(currentUser.email);
+                renderBoletimIfVisible();
+            } catch (err) {
+                showToast('Falha de conexão: a presença NÃO foi registrada. Tente novamente.', 8000);
+            } finally {
+                const b = document.getElementById('attendance-register-btn');
+                if (b) { b.disabled = false; b.textContent = 'Registrar presença'; }
+            }
+        }
+
+        async function syncAttendanceFromSheet(showFeedback = false) {
+            if (!currentUser) return false;
+            if (!IS_PRODUCTION_API || !currentUser.sessionToken) {
+                if (showFeedback) showToast('Modo demonstração: as presenças ficam só nesta sessão do navegador.');
+                renderAttendance(currentUser.email);
+                return false;
+            }
+            if (attendanceSyncing) return false;
+            attendanceSyncing = true;
+
+            try {
+                const action = currentUser.role === 'professor' ? 'listarPresencas' : 'minhasPresencas';
+                const data = await callAppsScript({ action: action, token: currentUser.sessionToken });
+                if (!data || !data.ok || !Array.isArray(data.presencas)) {
+                    attendanceError = apiErrorMessage(data, 'A planilha não devolveu os registros de presença.');
+                    if (showFeedback) showToast(attendanceError, 8000);
+                    renderAttendance(currentUser.email);
+                    return false;
+                }
+
+                const mapa = {};
+                data.presencas.forEach(p => {
+                    if (!p || !p.email) return;
+                    const email = attendanceKey(p.email);
+                    if (!mapa[email]) mapa[email] = [];
+                    mapa[email].push(p);
+                });
+                db.attendance = mapa;
+                attendanceSyncedAt = Date.now();
+                attendanceError = '';
+                renderAttendance(currentUser.email);
+                if (showFeedback) showToast(`${data.presencas.length} registro(s) de presença carregado(s) da planilha.`);
+                return true;
+            } catch (err) {
+                attendanceError = 'Não foi possível ler as presenças agora. Exibindo os registros já carregados.';
+                if (showFeedback) showToast(attendanceError, 8000);
+                renderAttendance(currentUser.email);
+                return false;
+            } finally {
+                attendanceSyncing = false;
+            }
+        }
+
+        function attendanceStatusLabel() {
+            if (attendanceError) return `<span class="text-rose-600 font-semibold">${escapeHtml(attendanceError)}</span>`;
+            if (attendanceSyncedAt) return `<span class="text-slate-500">Presenças lidas da planilha em ${escapeHtml(new Date(attendanceSyncedAt).toLocaleString('pt-BR'))}</span>`;
+            return '<span class="text-slate-400">Presenças desta sessão.</span>';
+        }
+
+        function attendanceMonthGroups(rows) {
+            const groups = new Map();
+            rows.forEach(p => {
+                const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(p.date || '').trim());
+                if (!m) return;
+                const mes = Number(m[2]), ano = Number(m[3]);
+                const key = `${String(mes).padStart(2, '0')}/${ano}`;
+                if (!groups.has(key)) groups.set(key, { key: key, mes: mes, ano: ano, dias: new Map() });
+                const g = groups.get(key);
+                const dia = Number(m[1]);
+                if (!g.dias.has(dia)) g.dias.set(dia, []);
+                g.dias.get(dia).push(p);
+            });
+            return [...groups.values()].sort((a, b) => (b.ano * 12 + b.mes) - (a.ano * 12 + a.mes));
+        }
+
+        function attendanceCalendarHtml(rows) {
+            const grupos = attendanceMonthGroups(rows);
+            if (!grupos.length) {
+                return '<div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">Nenhum dia registrado ainda. Clique em <strong>Registrar presença</strong> na aula de hoje.</div>';
+            }
+            const semana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+            return grupos.map(g => {
+                const total = new Date(g.ano, g.mes, 0).getDate();
+                const inicio = new Date(g.ano, g.mes - 1, 1).getDay();
+                const celulas = [];
+                for (let i = 0; i < inicio; i++) celulas.push('<div></div>');
+                for (let dia = 1; dia <= total; dia++) {
+                    const registros = g.dias.get(dia);
+                    if (registros && registros.length) {
+                        const titulo = registros.map(p => `${p.time} • ${p.course}${p.lesson ? ' • ' + p.lesson : ''}`).join(' | ');
+                        celulas.push(`<div title="${escapeHtml(titulo)}" class="aspect-square rounded-xl bg-senai-primary text-white flex flex-col items-center justify-center leading-none shadow-sm">
+                            <span class="font-display font-extrabold text-xs">${dia}</span>
+                            <span class="text-[8px] mt-0.5 text-blue-100">${escapeHtml(registros[0].time)}</span>
+                        </div>`);
+                    } else {
+                        celulas.push(`<div class="aspect-square rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-[11px] font-semibold">${dia}</div>`);
+                    }
+                }
+                return `<div class="rounded-2xl border border-slate-200 bg-white p-3">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="font-display text-xs font-extrabold text-senai-graphite">${ATTENDANCE_MONTHS[g.mes - 1]} / ${g.ano}</span>
+                        <span class="text-[10px] font-bold text-senai-primary">${g.dias.size} dia(s)</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-bold text-slate-400 mb-1">${semana.map(d => `<span>${d}</span>`).join('')}</div>
+                    <div class="grid grid-cols-7 gap-1">${celulas.join('')}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function attendanceCourseOptionsHtml(ids, current) {
+            return ids.map(id => `<option value="${escapeHtml(id)}"${courseIdKey(id) === courseIdKey(current) ? ' selected' : ''}>${escapeHtml(courseTitleById(id))}</option>`).join('');
+        }
+
+        function attendanceOptionsHtml(options, current, placeholder) {
+            return `<option value="">${escapeHtml(placeholder)}</option>` + options.map(o =>
+                `<option value="${escapeHtml(o.value)}"${String(current) === String(o.value) ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+            ).join('');
+        }
+
+        function attendanceStudentLabel(email) {
+            const aluno = db.users.find(u => attendanceKey(u.email) === attendanceKey(email));
+            return aluno ? `${aluno.name}${aluno.turma ? ' (' + aluno.turma + ')' : ''}` : email;
+        }
+
+        function attendanceRowsHtml(rows) {
+            if (!rows.length) {
+                return '<div class="p-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhum registro de presença com esses filtros.</div>';
+            }
+            // Celular: cada presença vira um cartão (a tabela volta a partir de md), como no boletim.
+            const cartoes = `<div class="md:hidden space-y-2">${rows.map(p => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-1">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-senai-graphite leading-snug">${escapeHtml(p.name || '')}</div>
+                            <div class="text-[11px] text-slate-500 break-all leading-snug">${escapeHtml(p.email || '')}</div>
+                        </div>
+                        <span class="shrink-0 rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">${escapeHtml(p.turma || '—')}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600 leading-snug">${escapeHtml(p.course || '')}</div>
+                    ${p.lesson ? `<div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(p.lesson)}</div>` : ''}
+                    <div class="font-mono text-[11px] text-slate-500 pt-0.5">${escapeHtml(p.dataHora || (p.date + ' ' + (p.time || '')))}</div>
+                </div>`).join('')}</div>`;
+            return cartoes + `<div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-left text-xs">
+                    <thead><tr class="bg-slate-50 text-[10px] uppercase font-bold text-slate-500">
+                        <th class="px-3 py-2.5">Data e hora</th>
+                        <th class="px-3 py-2.5">Nome completo</th>
+                        <th class="px-3 py-2.5">E-mail</th>
+                        <th class="px-3 py-2.5">Turma</th>
+                        <th class="px-3 py-2.5">Curso</th>
+                        <th class="px-3 py-2.5">Aula</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-slate-200">
+                        ${rows.map(p => `<tr class="hover:bg-slate-50">
+                            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(p.dataHora || (p.date + ' ' + (p.time || '')))}</td>
+                            <td class="px-3 py-2.5 font-bold text-senai-graphite">${escapeHtml(p.name || '')}</td>
+                            <td class="px-3 py-2.5 text-slate-500 break-all">${escapeHtml(p.email || '')}</td>
+                            <td class="px-3 py-2.5 text-slate-600">${escapeHtml(p.turma || '—')}</td>
+                            <td class="px-3 py-2.5 text-slate-600">${escapeHtml(p.course || '')}</td>
+                            <td class="px-3 py-2.5 text-slate-500">${escapeHtml(p.lesson || '—')}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+        }
+
+        function renderStudentAttendance(box) {
+            const ids = studentCourseIds();
+            const dono = attendanceKey(currentUser.email);
+            const registros = sortedAttendance(attendanceList(dono));
+            const hoje = formatTodayDate();
+
+            if (!ids.length) {
+                box.innerHTML = '<div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-4 text-xs text-slate-500">O registro de presença fica disponível quando o professor liberar pelo menos um curso no seu cadastro.</div>';
+                return;
+            }
+
+            const cursoAtivo = selectedAttendanceCourseId(ids);
+            const jaHoje = registros.find(p => p.date === hoje && attendanceSameCourse(p, cursoAtivo));
+            const ultimo = registros[0];
+
+            box.innerHTML = `
+                <div class="rounded-3xl border border-senai-primary/25 bg-gradient-to-br from-senai-primary to-senai-dark text-white p-5 sm:p-6">
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-senai-amber/20 text-senai-amber text-[10px] font-extrabold uppercase tracking-wider">Frequência</span>
+                            <h3 class="font-display text-lg sm:text-xl font-extrabold">Registrar presença na aula de hoje</h3>
+                            <p class="text-[11px] sm:text-xs text-blue-100 leading-relaxed max-w-xl">Escolha o curso da aula e confirme. O portal grava <strong>data e hora</strong> do registro, seu <strong>nome completo</strong> e seu <strong>e-mail</strong> — é o mesmo comprovante que sai no PDF do boletim.</p>
+                            <p class="text-[11px] text-blue-200">${ultimo ? `Último registro: ${escapeHtml(ultimo.dataHora)} • ${escapeHtml(ultimo.course)}` : 'Nenhuma presença registrada ainda.'}</p>
+                        </div>
+                        <div class="w-full lg:w-auto flex flex-col sm:flex-row gap-2">
+                            <label for="attendance-course-select" class="sr-only">Curso da aula</label>
+                            <select id="attendance-course-select" onchange="setAttendanceCourse(this.value)" class="rounded-xl border border-white/25 bg-white/10 text-white px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-senai-amber">
+                                ${attendanceCourseOptionsHtml(ids, cursoAtivo)}
+                            </select>
+                            <button type="button" id="attendance-register-btn" onclick="registerAttendance()" class="whitespace-nowrap rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-display font-bold text-xs px-5 py-2.5 shadow-md disabled:opacity-60">Registrar presença</button>
+                        </div>
+                    </div>
+                    ${jaHoje ? `<div class="mt-4 p-3 rounded-xl bg-white/15 border border-white/20 text-[11px] font-semibold">✓ Presença de hoje registrada às ${escapeHtml(jaHoje.time)} • ${escapeHtml(jaHoje.course)}. É permitido um registro por dia em cada curso.</div>` : ''}
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Grid dos dias com presença</h4>
+                        <span class="text-[11px] text-slate-500">${registros.length} registro(s) • ${attendanceMonthGroups(registros).length} mês(es)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${attendanceCalendarHtml(registros)}</div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Histórico de presenças</h4>
+                        <button type="button" onclick="printAcademicReport()" class="text-[11px] font-bold text-senai-primary hover:underline">Imprimir boletim + presenças (PDF)</button>
+                    </div>
+                    ${attendanceRowsHtml(registros)}
+                    <p class="text-[11px] text-slate-400">${attendanceStatusLabel()}</p>
+                </div>`;
+        }
+
+        function filteredAttendance() {
+            let rows = allAttendance();
+            if (attendanceFilters.student) rows = rows.filter(p => p.email === attendanceKey(attendanceFilters.student));
+            if (attendanceFilters.turma) rows = rows.filter(p => String(p.turma || '') === attendanceFilters.turma);
+            if (attendanceFilters.course) rows = rows.filter(p => courseIdKey(p.courseId) === courseIdKey(attendanceFilters.course));
+            if (attendanceFilters.date) rows = rows.filter(p => isoDateFromBr(p.date) === attendanceFilters.date);
+            return sortedAttendance(rows);
+        }
+
+        function setAttendanceFilter(key, value) {
+            if (!(key in attendanceFilters)) return;
+            attendanceFilters[key] = String(value || '');
+            renderAttendance(currentUser ? currentUser.email : '');
+        }
+
+        function clearAttendanceFilters() {
+            attendanceFilters.student = '';
+            attendanceFilters.turma = '';
+            attendanceFilters.date = '';
+            attendanceFilters.course = '';
+            renderAttendance(currentUser ? currentUser.email : '');
+        }
+
+        function renderTeacherAttendance(box) {
+            const alunos = db.users.filter(u => u.role === 'aluno');
+            const turmas = [...new Set(alunos.map(u => String(u.turma || '').trim()).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            const cursos = cmsCourseList().map(c => ({ value: c.value, label: c.title }));
+            const filtradas = filteredAttendance();
+
+            const dias = [...new Set(filtradas.map(p => p.date))].sort((a, b) => attendanceTimestamp({ date: b }) - attendanceTimestamp({ date: a }));
+            const resumoDias = dias.map(dia => {
+                const registros = filtradas.filter(p => p.date === dia);
+                const presentes = new Set(registros.map(p => p.email)).size;
+                return `<button type="button" onclick="setAttendanceFilter('date', '${escapeHtml(isoDateFromBr(dia))}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] font-bold text-senai-primary">${escapeHtml(dia)} • ${presentes} aluno(s)</button>`;
+            }).join('');
+
+            box.innerHTML = `
+                <div class="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-display text-sm font-bold text-senai-graphite">Presenças da turma</h3>
+                            <p class="text-[11px] text-slate-500">Cada registro traz data e hora, nome completo e e-mail do aluno.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="syncAttendanceFromSheet(true)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-senai-graphite text-[11px] font-bold">Atualizar planilha</button>
+                            <button type="button" onclick="printAttendanceReport()" class="px-3 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-[11px] font-bold">Imprimir lista (PDF)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <select id="attendance-filter-student" onchange="setAttendanceFilter('student', this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            ${attendanceOptionsHtml(alunos.map(u => ({ value: u.email, label: `${u.name} (${u.turma})` })), attendanceFilters.student, 'Todos os alunos')}
+                        </select>
+                        <select id="attendance-filter-turma" onchange="setAttendanceFilter('turma', this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            ${attendanceOptionsHtml(turmas.map(t => ({ value: t, label: t })), attendanceFilters.turma, 'Todas as turmas')}
+                        </select>
+                        <select id="attendance-filter-course" onchange="setAttendanceFilter('course', this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                            ${attendanceOptionsHtml(cursos, attendanceFilters.course, 'Todos os cursos')}
+                        </select>
+                        <input type="date" id="attendance-filter-date" value="${escapeHtml(attendanceFilters.date)}" onchange="setAttendanceFilter('date', this.value)" title="Filtrar por dia" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700">${filtradas.length} registro(s)</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[11px] font-bold text-emerald-800">${new Set(filtradas.map(p => p.email)).size} aluno(s)</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[11px] font-bold text-senai-primary">${dias.length} dia(s)</span>
+                        <button type="button" onclick="clearAttendanceFilters()" class="text-[11px] font-bold text-slate-500 hover:underline">Limpar filtros</button>
+                    </div>
+
+                    ${resumoDias ? `<div class="flex flex-wrap gap-1.5">${resumoDias}</div>` : ''}
+
+                    ${attendanceRowsHtml(filtradas)}
+                    <p class="text-[11px] text-slate-400">${attendanceStatusLabel()}</p>
+                </div>`;
+        }
+
+        function renderAttendance(email) {
+            const box = document.getElementById('attendance-section');
+            if (!box) return;
+            if (!currentUser) { box.innerHTML = ''; return; }
+            if (isProfessor()) return renderTeacherAttendance(box);
+            renderStudentAttendance(box);
+        }
+
+        // ---- Documento de impressão (boletim + presenças no mesmo layout) ----
+        function printDocHeader(title, subtitle) {
+            return `<div class="pr-head">
+                <div class="pr-brand">
+                    <div class="pr-logo">SENAI</div>
+                    <div>
+                        <div class="pr-inst">Serviço Nacional de Aprendizagem Industrial</div>
+                        <div class="pr-course">Portal dos Alunos • Prof. Stepherson Fontoura</div>
+                    </div>
+                </div>
+                <div class="pr-doc-title">
+                    <div class="pr-title">${escapeHtml(title)}</div>
+                    <div class="pr-subtitle">${escapeHtml(subtitle)}</div>
+                </div>
+            </div>`;
+        }
+
+        function printAttendanceCalendar(rows) {
+            const grupos = attendanceMonthGroups(rows);
+            if (!grupos.length) return '<p style="font-size:10px;color:#64748B">Nenhum dia de presença registrado.</p>';
+            return `<div class="pr-months">${grupos.map(g => {
+                const total = new Date(g.ano, g.mes, 0).getDate();
+                const inicio = new Date(g.ano, g.mes - 1, 1).getDay();
+                const celulas = [];
+                for (let i = 0; i < inicio; i++) celulas.push('<span class="pr-day"></span>');
+                for (let dia = 1; dia <= total; dia++) {
+                    celulas.push(`<span class="pr-day${g.dias.has(dia) ? ' pr-day-on' : ''}" title="${escapeHtml((g.dias.get(dia) || []).map(p => p.time + ' ' + p.course).join(' | '))}">${dia}</span>`);
+                }
+                return `<div class="pr-month"><div class="pr-month-name">${ATTENDANCE_MONTHS[g.mes - 1]} / ${g.ano} — ${g.dias.size} dia(s)</div><div class="pr-days">${celulas.join('')}</div></div>`;
+            }).join('')}</div>`;
+        }
+
+        function printAttendanceTable(rows) {
+            if (!rows.length) return '<p style="font-size:10px;color:#64748B">Nenhum registro de presença.</p>';
+            return `<table>
+                <thead><tr><th>Data e hora</th><th>Nome completo</th><th>E-mail</th><th>Turma</th><th>Curso</th><th>Aula</th></tr></thead>
+                <tbody>${rows.map(p => `<tr>
+                    <td>${escapeHtml(p.dataHora || (p.date + ' ' + (p.time || '')))}</td>
+                    <td>${escapeHtml(p.name || '')}</td>
+                    <td>${escapeHtml(p.email || '')}</td>
+                    <td>${escapeHtml(p.turma || '—')}</td>
+                    <td>${escapeHtml(p.course || '')}</td>
+                    <td>${escapeHtml(p.lesson || '—')}</td>
+                </tr>`).join('')}</tbody>
+            </table>`;
+        }
+
+        function printFooterHtml() {
+            return `<div class="pr-sign"><div>Assinatura do Aluno</div><div>Prof. Stepherson Fontoura — Docente SENAI</div></div>
+                <div class="pr-foot">
+                    <span>Documento emitido pelo Portal dos Alunos em ${escapeHtml(new Date().toLocaleString('pt-BR'))}.</span>
+                    <span>Frequência e notas extraídas da planilha de gestão do docente.</span>
+                </div>`;
+        }
+
+        function buildAcademicReportHtml(student, email, grades, attendances) {
+            const nome = student ? student.name : email;
+            const turma = student ? (student.turma || '—') : '—';
+            const cursos = (student && student.role !== 'professor')
+                ? resolveCourseIds(student.courses || []).map(id => courseTitleById(id))
+                : [];
+            const cursosTxt = cursos.length ? cursos.join(' • ') : '—';
+            const media = grades.length
+                ? grades.reduce((a, b) => a + Number(b.score || 0), 0) / grades.length
+                : 0;
+            const situacao = gradeStatus(media, grades.length);
+
+            const boletim = grades.length
+                ? `<table>
+                    <thead><tr><th>Curso</th><th>Atividade</th><th>Data</th><th>Nota</th><th>Situação</th></tr></thead>
+                    <tbody>${grades.map(g => {
+                        const ok = (Number(g.score) || 0) >= PASSING_GRADE;
+                        const titulo = gradeLessonTitle(g);
+                        return `<tr>
+                            <td>${escapeHtml(g.course || '')}</td>
+                            <td>${escapeHtml(gradeActivityLabel(g))}${titulo ? ' — ' + escapeHtml(titulo) : ''}</td>
+                            <td>${escapeHtml(g.date || '')}</td>
+                            <td><strong>${fmtGrade(g.score)}</strong></td>
+                            <td>${ok ? 'Na média' : 'Abaixo da média'}</td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table>`
+                : '<p style="font-size:10px;color:#64748B">Nenhuma avaliação registrada até a emissão deste documento.</p>';
+
+            return `
+                ${printDocHeader('Boletim de Acompanhamento e Registro de Presenças', 'Documento de frequência e desempenho do aluno')}
+                <div class="pr-id">
+                    <div><strong>Aluno:</strong> ${escapeHtml(nome)}</div>
+                    <div><strong>E-mail:</strong> ${escapeHtml(email)}</div>
+                    <div><strong>Turma:</strong> ${escapeHtml(turma)}</div>
+                    <div><strong>Cursos:</strong> ${escapeHtml(cursosTxt)}</div>
+                </div>
+
+                <h3 class="pr-section">Desempenho — notas das atividades</h3>
+                <div class="pr-scroll">${boletim}</div>
+                <div class="pr-summary">
+                    <span class="pr-chip">Média geral: ${fmtGrade(media)}</span>
+                    <span class="pr-chip">Avaliações: ${grades.length}</span>
+                    <span class="pr-chip">Situação: ${escapeHtml(situacao.text)}</span>
+                    <span class="pr-chip">Aprovação a partir de ${fmtGrade(PASSING_GRADE)}</span>
+                </div>
+
+                <h3 class="pr-section">Frequência — dias com presença registrada</h3>
+                <div class="pr-summary">
+                    <span class="pr-chip">Registros: ${attendances.length}</span>
+                    <span class="pr-chip">Dias: ${new Set(attendances.map(p => p.date)).size}</span>
+                    <span class="pr-chip">Último registro: ${attendances.length ? escapeHtml(attendances[0].dataHora || attendances[0].date) : '—'}</span>
+                </div>
+                ${printAttendanceCalendar(attendances)}
+                <div style="margin-top:8px" class="pr-scroll">${printAttendanceTable(attendances)}</div>
+                ${printFooterHtml()}`;
+        }
+
+        function buildAttendanceReportHtml(rows) {
+            const filtros = [];
+            if (attendanceFilters.student) filtros.push(`Aluno: ${attendanceStudentLabel(attendanceFilters.student)}`);
+            if (attendanceFilters.turma) filtros.push(`Turma: ${attendanceFilters.turma}`);
+            if (attendanceFilters.course) filtros.push(`Curso: ${courseTitleById(attendanceFilters.course)}`);
+            if (attendanceFilters.date) {
+                const partes = attendanceFilters.date.split('-');
+                filtros.push(`Dia: ${partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : attendanceFilters.date}`);
+            }
+            return `
+                ${printDocHeader('Relatório de Presenças', filtros.length ? filtros.join(' • ') : 'Todos os registros')}
+                <div class="pr-summary">
+                    <span class="pr-chip">Registros: ${rows.length}</span>
+                    <span class="pr-chip">Alunos: ${new Set(rows.map(p => p.email)).size}</span>
+                    <span class="pr-chip">Dias: ${new Set(rows.map(p => p.date)).size}</span>
+                    <span class="pr-chip">Professor: ${escapeHtml(currentUser ? currentUser.name : '')}</span>
+                </div>
+                ${printAttendanceCalendar(rows)}
+                <div style="margin-top:8px" class="pr-scroll">${printAttendanceTable(rows)}</div>
+                ${printFooterHtml()}`;
+        }
+
+        function printAcademicReport() {
+            if (!currentUser) return openLoginModal('Faça login para emitir o boletim com a lista de presenças.');
+            const email = isProfessor()
+                ? ((document.getElementById('teacher-student-select') || {}).value || currentUser.email)
+                : currentUser.email;
+            const student = db.users.find(u => u.email === email)
+                || (currentUser.email === email ? currentUser : null);
+            const doc = document.getElementById('print-doc');
+            if (!doc) return showToast('Não foi possível preparar o documento de impressão.');
+            doc.innerHTML = buildAcademicReportHtml(
+                student, email, db.grades[email] || [], sortedAttendance(attendanceList(email))
+            );
+            window.print();
+        }
+
+        function printAttendanceReport() {
+            if (!requireProfessor('imprimir o relatório de presenças')) return;
+            const doc = document.getElementById('print-doc');
+            if (!doc) return showToast('Não foi possível preparar o documento de impressão.');
+            doc.innerHTML = buildAttendanceReportHtml(filteredAttendance());
+            window.print();
+        }
+
         function renderBoletim(email) {
             // Aluno enxerga apenas o próprio boletim: fora do perfil docente o e-mail
             // pedido é ignorado (o seletor e o console não trocam de aluno).
@@ -3891,6 +4635,7 @@
             renderReleasedCourses(email);
             const list = db.grades[email] || [];
             document.getElementById('boletim-student-info').textContent = st ? `${st.name} • Turma ${st.turma} • ${st.email}` : '';
+            renderAttendance(email);
             renderGradesSyncStatus();
 
             const avg = list.length ? list.reduce((a, b) => a + Number(b.score || 0), 0) / list.length : 0;
@@ -5707,6 +6452,7 @@
                 });
                 syncClassroomFromSheet();
                 if (isProfessor()) syncUsersFromSheet();
+                syncAttendanceFromSheet();
             }
             syncCoursesFromSheet();
             syncPortalCoursesFromSheet(false);
@@ -5727,5 +6473,7 @@
             navigateTo('inicio');
         });
     </script>
+    <!-- DOCUMENTO DE IMPRESSÃO (usado por Imprimir / PDF; oculto na tela) -->
+    <div id="print-doc" class="print-doc"></div>
 </body>
 </html>

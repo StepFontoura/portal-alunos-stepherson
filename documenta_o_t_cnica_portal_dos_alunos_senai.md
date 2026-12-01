@@ -23,6 +23,7 @@ O **Portal dos Alunos** foi projetado sob o conceito de **Portal Híbrido (Vitri
 | **Comunidade & Fórum** | Somente Leitura | Ler, Postar e Responder | Ler, Postar, Responder (Selo Docente) |
 | **Sala de Aula (5 Seções Multimídia)** | Bloqueado (Abre Login) | Apenas Cursos Matriculados | Todos os Cursos |
 | **Boletim de Acompanhamento** | Bloqueado (Abre Login) | Boletim Individual | Boletim de Toda a Turma |
+| **Registro de Presença (Frequência)** | Bloqueado (Abre Login) | Registra a própria presença + grid de dias + PDF | Lista completa com filtro por dia, turma, aluno e curso |
 | **Gestão CMS (4 Abas)** | Oculto | Oculto | Acesso Exclusivo |
 
 ### 1.2. Diagrama de Arquitetura e Fluxo de Dados
@@ -175,7 +176,22 @@ No **Meu Boletim** essa nota aparece como **Atividade da Aula 07** (`X` = `Nr_Au
 e a lista completa alimenta a **média final do curso**: pela regra SENAI MSEP o aluno é
 **aprovado com média ≥ 6,1** e fica em **recuperação** abaixo disso.
 
-#### Aba 6: `Sessoes` (controle interno)
+#### Aba 6: `Presencas`
+| ID | DataHora | Data | Hora | Email_Aluno | Nome_Aluno | Turma | Curso_ID | Nome_Curso | Aula |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `pr_exemplo_1` | `28/11/2026 19:12` | `28/11/2026` | `19:12` | `lucas.mendes@aluno.senai.br` | Lucas Mendes | `LOG-2026-N` | `logistica` | Gestão de Logística & WMS | `AULA 01 - Recebimento, Conferência Cega e WMS` |
+
+O aluno registra a presença no próprio perfil, na aula do **curso ativo**. A ação
+`registrarPresenca` exige token de sessão, recusa curso que não esteja em
+`Cursos_Liberados` e grava **data e hora do servidor**, **nome completo** e **e-mail**
+lidos da sessão e da aba `Usuarios` (não do navegador). Só é aceito **um registro por
+aluno/curso/dia** — o botão pode ser tocado de novo sem duplicar. `minhasPresencas`
+devolve as presenças do aluno autenticado e `listarPresencas` (token docente) devolve a
+aba completa, que o professor filtra no portal por **dia, turma, aluno e curso**. Os dias
+registrados formam o **grid de frequência** exibido junto ao boletim, e o botão
+**Imprimir / PDF** monta boletim + lista de presenças no mesmo documento A4.
+
+#### Aba 7: `Sessoes` (controle interno)
 
 Criada automaticamente pelo script. Guarda apenas o **hash SHA-256** dos tokens emitidos
 no login, com e-mail, perfil e data de expiração — nenhum token em texto puro é gravado
@@ -199,6 +215,7 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 >
 > * **Token de sessão** por login (256 bits), com apenas o hash SHA-256 gravado na aba `Sessoes` e validade de 8 horas.
 > * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
+> * **Presença autenticada**: `registrarPresenca` exige token, valida o curso liberado e grava data/hora do servidor + nome completo + e-mail direto na aba `Presencas` (um registro por aluno/curso/dia). `minhasPresencas` devolve só as do aluno; `listarPresencas` só responde ao token docente.
 > * **Gravação de notas autenticada**: `saveGrade` exige token válido, o aluno só grava a própria nota e o quiz é de **envio único** (a nota registrada é devolvida em vez de sobrescrita; o professor continua podendo corrigir). A nota do aluno é **calculada no servidor**: o portal envia as respostas (`answers`) e o Apps Script corrige com o gabarito da coluna `Quiz_JSON`; enviar um `score` forjado não muda a nota da planilha.
 > * **Leitura das próprias notas**: `minhasNotas` (exige token) devolve as notas do aluno autenticado. Ao restaurar a sessão o portal consulta essa ação na planilha; o espelho guardado no navegador tem apenas as notas do aluno logado, é limpo no logout e só é usado quando a planilha não responde.
 > * **Notas da turma**: `listarNotas` (exige token docente) devolve a aba `Notas` completa. Ao restaurar a sessão do professor o portal chama essa ação e mantém as notas apenas na memória, sem gravar nada no navegador.

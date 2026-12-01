@@ -28,6 +28,11 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
 - **Boletim** com cada quiz registrado como “Atividade da Aula X”, média final do curso e
   situação do aluno (aprovado a partir de 6,1 — padrão SENAI MSEP). O quiz é de **envio único**:
   a nota vai para a planilha e não pode ser refeita pelo aluno.
+- **Registro de presença** dentro do perfil do aluno: um botão grava a presença na
+  aula do curso ativo com **data e hora do servidor**, **nome completo** e **e-mail**;
+  os dias registrados formam um **grid de frequência** no boletim. O professor vê a
+  lista completa de presenças e filtra por **dia, turma, aluno e curso**. O botão
+  **Imprimir / PDF** gera o boletim e a lista de presenças no **mesmo documento**.
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 
@@ -58,7 +63,7 @@ fictícios — inclusive os botões de preenchimento rápido no modal de login.
 3. Cole todo o conteúdo de `google_apps_script_setup_api_da_planilha_de_gest_o.js` e salve.
 4. Execute a função `setupPortalSENAI` (menu **Portal SENAI → 1. Criar / Atualizar Abas**).
    Ela cria e formata as abas `Cursos`, `Cursos_Aulas`, `Usuarios`, `Links_Uteis`,
-   `Galeria_Fotos`, `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que
+   `Galeria_Fotos`, `Presencas`, `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que
    já tem dados, as abas existentes são preservadas (só o cabeçalho é conferido) e os dados
    de exemplo entram apenas em abas novas ou vazias.
    A aba `Cursos` já nasce com o catálogo do docente, mas **não alimenta mais a vitrine**
@@ -140,6 +145,11 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   da aba `Sessoes`, encerrando o acesso antes das 8 horas.
 - **Limite de tentativas**: após 5 falhas de login para o mesmo e-mail, novas tentativas
   ficam bloqueadas por 15 minutos.
+- **Presença gravada no servidor**: `registrarPresenca` exige token válido, recusa curso que
+  não está em `Cursos_Liberados` e grava **data, hora, nome completo e e-mail** a partir da
+  sessão e da aba `Usuarios` — o navegador não escolhe esses valores. É aceito **um registro
+  por aluno/curso/dia**, então clicar duas vezes não duplica a presença. `listarPresencas`
+  (aba `Presencas` completa) só responde ao token docente.
 - **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a
   própria nota; o professor pode lançar notas de qualquer aluno.
 - **Nota do quiz calculada no servidor**: no envio do quiz o navegador manda apenas as
