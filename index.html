@@ -178,28 +178,28 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             
             <!-- Logo SENAI / Prof. Stepherson -->
-            <button onclick="navigateTo('inicio')" class="flex items-center gap-3 text-left group focus:outline-none">
+            <button onclick="navigateTo('inicio')" class="shrink-0 flex items-center gap-3 text-left group focus:outline-none">
                 <div class="w-10 h-10 rounded-xl bg-white text-senai-primary flex items-center justify-center font-display font-extrabold text-base shadow-md relative group-hover:scale-105 transition-transform">
                     SF
                     <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-senai-amber border-2 border-senai-primary"></span>
                 </div>
                 <div class="hidden sm:block">
-                    <div class="font-display font-extrabold text-sm lg:text-base leading-none text-white">Portal dos Alunos</div>
-                    <div class="text-[11px] text-blue-200 font-medium mt-0.5">Prof. Stepherson Fontoura • SENAI</div>
+                    <div class="font-display font-extrabold text-sm lg:text-base leading-none text-white whitespace-nowrap">Portal dos Alunos</div>
+                    <div class="hidden xl:block text-[11px] text-blue-200 font-medium mt-0.5">Prof. Stepherson Fontoura • SENAI</div>
                 </div>
             </button>
 
             <!-- Navegação Principal Desktop -->
-            <nav class="hidden xl:flex items-center gap-1 bg-senai-dark/45 p-1 rounded-xl border border-white/10">
-                <button onclick="navigateTo('inicio')" data-nav="inicio" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Início & Cursos</button>
-                <button onclick="navigateTo('galeria')" data-nav="galeria" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Galeria de Fotos</button>
-                <button onclick="navigateTo('links')" data-nav="links" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Links Úteis</button>
-                <button onclick="navigateTo('forum')" data-nav="forum" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all">Comunidade & Fórum</button>
-                <button onclick="navigateTo('boletim')" data-nav="boletim" id="nav-boletim-btn" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+            <nav class="hidden lg:flex items-center gap-1 bg-senai-dark/45 p-1 rounded-xl border border-white/10">
+                <button onclick="navigateTo('inicio')" data-nav="inicio" class="nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all">Início & Cursos</button>
+                <button onclick="navigateTo('galeria')" data-nav="galeria" class="nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all">Galeria de Fotos</button>
+                <button onclick="navigateTo('links')" data-nav="links" class="nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all">Links Úteis</button>
+                <button onclick="navigateTo('forum')" data-nav="forum" class="nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all">Comunidade & Fórum</button>
+                <button onclick="navigateTo('boletim')" data-nav="boletim" id="nav-boletim-btn" class="nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all flex items-center gap-1.5">
                     <span id="boletim-lock-icon" class="text-[10px]">🔒</span>
                     <span id="nav-boletim-label">Meu Boletim</span>
                 </button>
-                <button onclick="navigateTo('cms')" data-nav="cms" id="nav-cms-btn" class="hidden nav-btn px-3 py-2 rounded-lg text-xs font-bold text-amber-300 border border-amber-400/30 transition-all">
+                <button onclick="navigateTo('cms')" data-nav="cms" id="nav-cms-btn" class="hidden nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold text-amber-300 border border-amber-400/30 transition-all">
                     Gestão (CMS)
                 </button>
             </nav>
@@ -208,7 +208,7 @@
             <div class="flex items-center gap-2">
                 <!-- Visitante -->
                 <div id="header-guest-box" class="flex items-center gap-2">
-                    <button onclick="navigateTo('cadastro')" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors" title="Criar cadastro de aluno">
+                    <button onclick="navigateTo('cadastro')" class="hidden xl:inline-flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors" title="Criar cadastro de aluno">
                         Criar cadastro
                     </button>
                     <button onclick="openLoginModal('Entre com seu E-mail e CPF (aluno) ou senha docente.')" class="px-4 py-2 rounded-xl bg-senai-amber hover:bg-senai-amberHover text-senai-graphite font-display font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
@@ -221,7 +221,7 @@
                 <div id="header-user-box" class="hidden items-center gap-2.5">
                     <div class="flex items-center gap-2 bg-senai-dark/60 border border-white/15 rounded-xl px-2.5 py-1.5">
                         <div id="header-avatar" class="w-7 h-7 rounded-lg bg-senai-amber text-senai-graphite font-display font-extrabold text-xs flex items-center justify-center">LM</div>
-                        <div class="hidden sm:block leading-tight">
+                        <div class="hidden xl:block leading-tight">
                             <div id="header-user-name" class="text-xs font-bold text-white">Usuário</div>
                             <div id="header-user-meta" class="text-[10px] text-blue-200">Aluno</div>
                         </div>
@@ -232,14 +232,14 @@
                 </div>
 
                 <!-- Botão Menu Mobile -->
-                <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="xl:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white" aria-label="Abrir menu">
+                <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white" aria-label="Abrir menu">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
             </div>
         </div>
 
         <!-- Menu Mobile Expansível -->
-        <div id="mobile-menu" class="hidden xl:hidden bg-senai-dark border-t border-white/10 px-4 py-3 space-y-1">
+        <div id="mobile-menu" class="hidden lg:hidden bg-senai-dark border-t border-white/10 px-4 py-3 space-y-1">
             <button onclick="navigateTo('inicio'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Início & Cursos</button>
             <button onclick="navigateTo('galeria'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Galeria de Fotos</button>
             <button onclick="navigateTo('links'); closeMobileMenu()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10">Links Úteis</button>
@@ -875,7 +875,10 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <!-- Celular: cada avaliação vira um cartão (a tabela volta a partir de md) -->
+                <div id="boletim-cards" class="md:hidden space-y-2"></div>
+
+                <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
@@ -984,7 +987,10 @@
                         </div>
                     </form>
 
-                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <!-- Celular: cada aluno vira um cartão (a tabela volta a partir de md) -->
+                    <div id="cms-users-cards" class="md:hidden space-y-2"></div>
+
+                    <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="bg-senai-graphite text-white font-mono text-[11px]">
@@ -1014,7 +1020,10 @@
 
                 <!-- ABA 4: MODERAÇÃO DA GALERIA -->
                 <div id="cms-panel-galeria" class="cms-panel hidden p-6 space-y-4">
-                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <!-- Celular: cada foto vira um cartão (a tabela volta a partir de md) -->
+                    <div id="cms-gallery-cards" class="md:hidden space-y-2"></div>
+
+                    <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="bg-senai-graphite text-white font-mono text-[11px]">
@@ -1605,12 +1614,12 @@
                 const active = btn.dataset.nav === view;
                 if (btn.dataset.nav === 'cms') {
                     btn.className = active
-                        ? 'nav-btn px-3 py-2 rounded-lg text-xs font-bold bg-senai-amber text-senai-graphite'
-                        : 'nav-btn px-3 py-2 rounded-lg text-xs font-bold text-amber-300 border border-amber-400/30 hover:bg-white/10';
+                        ? 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold bg-senai-amber text-senai-graphite'
+                        : 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold text-amber-300 border border-amber-400/30 hover:bg-white/10';
                 } else {
                     btn.className = active
-                        ? 'nav-btn px-3 py-2 rounded-lg text-xs font-bold bg-white text-senai-primary shadow-sm flex items-center gap-1.5'
-                        : 'nav-btn px-3 py-2 rounded-lg text-xs font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-1.5';
+                        ? 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold bg-white text-senai-primary shadow-sm flex items-center gap-1.5'
+                        : 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-1.5';
                 }
             });
 
@@ -3151,17 +3160,35 @@
             document.getElementById('kpi-count').textContent = list.length;
             document.getElementById('kpi-status').textContent = list.length === 0 ? 'Em Andamento' : (parseFloat(avg) >= 7 ? 'Aprovado' : 'Recuperação');
 
+            const linhaNota = g => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3.5 px-4 font-bold text-senai-graphite">${escapeHtml(g.course)}</td>
+                    <td class="py-3.5 px-4 text-slate-600">${escapeHtml(g.lesson)}</td>
+                    <td class="py-3.5 px-4 text-slate-500">${escapeHtml(g.date)}</td>
+                    <td class="py-3.5 px-4 text-center font-display font-extrabold text-base ${g.score >= 7 ? 'text-senai-primary' : 'text-rose-600'}">${Number(g.score).toFixed(1)}</td>
+                    <td class="py-3.5 px-4 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${g.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${g.score >= 7 ? 'Aprovado' : 'Recuperação'}</span></td>
+                </tr>
+            `;
+
             document.getElementById('boletim-tbody').innerHTML = list.length
-                ? list.map(g => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-3.5 px-4 font-bold text-senai-graphite">${g.course}</td>
-                        <td class="py-3.5 px-4 text-slate-600">${g.lesson}</td>
-                        <td class="py-3.5 px-4 text-slate-500">${g.date}</td>
-                        <td class="py-3.5 px-4 text-center font-display font-extrabold text-base ${g.score >= 7 ? 'text-senai-primary' : 'text-rose-600'}">${Number(g.score).toFixed(1)}</td>
-                        <td class="py-3.5 px-4 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${g.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${g.score >= 7 ? 'Aprovado' : 'Recuperação'}</span></td>
-                    </tr>
-                `).join('')
+                ? list.map(linhaNota).join('')
                 : '<tr><td colspan="5" class="py-8 text-center text-slate-400">Nenhuma avaliação registrada ainda.</td></tr>';
+
+            document.getElementById('boletim-cards').innerHTML = list.length
+                ? list.map(g => `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-senai-graphite leading-snug">${escapeHtml(g.course)}</div>
+                            <div class="text-[11px] text-slate-600 mt-1 leading-snug">${escapeHtml(g.lesson)}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(g.date)}</div>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            <div class="font-display font-extrabold text-base ${g.score >= 7 ? 'text-senai-primary' : 'text-rose-600'}">${Number(g.score).toFixed(1)}</div>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${g.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${g.score >= 7 ? 'Aprovado' : 'Recuperação'}</span>
+                        </div>
+                    </div>
+                `).join('')
+                : '<div class="py-8 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma avaliação registrada ainda.</div>';
         }
 
         // ---------------------------------------------------------------------
@@ -3192,19 +3219,43 @@
                 </div>
             `).join('');
 
-            document.getElementById('cms-users-tbody').innerHTML = db.users.filter(u => u.role === 'aluno').map(u => `
+            const alunos = db.users.filter(u => u.role === 'aluno');
+            const cpfMascarado = cpf => `${(cpf || '').slice(0, 3)}.***.***-${(cpf || '').slice(9)}`;
+            const pendenteHtml = u => (u.pending || []).length
+                ? `<div class="mt-1 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Pedido pendente: ${escapeHtml(releasedCourseTitles(u.pending).join(', '))}</div>`
+                : '';
+
+            document.getElementById('cms-users-tbody').innerHTML = alunos.map(u => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-3">
-                        <div class="font-bold">${u.name}</div>
-                        ${(u.pending || []).length ? `<div class="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Pedido pendente: ${releasedCourseTitles(u.pending).join(', ')}</div>` : ''}
+                        <div class="font-bold">${escapeHtml(u.name)}</div>
+                        ${pendenteHtml(u)}
                     </td>
-                    <td class="py-2.5 px-3">${u.email}</td>
-                    <td class="py-2.5 px-3 font-mono">${(u.cpf || '').slice(0,3)}.***.***-${(u.cpf || '').slice(9)}</td>
-                    <td class="py-2.5 px-3">${u.turma}</td>
-                    <td class="py-2.5 px-3">${releasedCourseTitles(u.courses).join(', ')}</td>
-                    <td class="py-2.5 px-3 text-right"><button onclick="openStudentCoursesModal('${u.email}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100 whitespace-nowrap">Cursos</button></td>
+                    <td class="py-2.5 px-3">${escapeHtml(u.email)}</td>
+                    <td class="py-2.5 px-3 font-mono">${escapeHtml(cpfMascarado(u.cpf))}</td>
+                    <td class="py-2.5 px-3">${escapeHtml(u.turma)}</td>
+                    <td class="py-2.5 px-3">${escapeHtml(releasedCourseTitles(u.courses).join(', '))}</td>
+                    <td class="py-2.5 px-3 text-right"><button onclick="openStudentCoursesModal('${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100 whitespace-nowrap">Cursos</button></td>
                 </tr>
             `).join('');
+
+            document.getElementById('cms-users-cards').innerHTML = alunos.length ? alunos.map(u => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-senai-graphite">${escapeHtml(u.name)}</div>
+                            <div class="text-[11px] text-slate-500 break-all mt-0.5">${escapeHtml(u.email)}</div>
+                            ${pendenteHtml(u)}
+                        </div>
+                        <button onclick="openStudentCoursesModal('${escapeHtml(u.email)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100 whitespace-nowrap">Cursos</button>
+                    </div>
+                    <div class="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-100">
+                        <div><span class="font-semibold text-slate-600">CPF:</span> <span class="font-mono">${escapeHtml(cpfMascarado(u.cpf))}</span></div>
+                        <div><span class="font-semibold text-slate-600">Turma:</span> ${escapeHtml(u.turma)}</div>
+                        <div><span class="font-semibold text-slate-600">Cursos:</span> ${escapeHtml(releasedCourseTitles(u.courses).join(', ') || 'nenhum liberado')}</div>
+                    </div>
+                </div>
+            `).join('') : '<div class="py-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhum aluno cadastrado.</div>';
 
             document.getElementById('cms-links-list').innerHTML = db.links.map(l => `
                 <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
@@ -3222,6 +3273,18 @@
                     <td class="py-2.5 px-3 text-right"><button onclick="deletePhoto('${safeId(p.id)}')" class="text-rose-600 font-bold hover:underline">Remover</button></td>
                 </tr>
             `).join('');
+
+            document.getElementById('cms-gallery-cards').innerHTML = db.photos.length ? db.photos.map(p => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-white flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-senai-graphite">${escapeHtml(p.author)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 font-mono">${escapeHtml(p.datetime)}</div>
+                        <div class="text-[11px] text-slate-500">Turma ${escapeHtml(p.turma)}</div>
+                        <div class="text-[11px] text-slate-600 mt-1 leading-snug">${escapeHtml(p.courseName)}</div>
+                    </div>
+                    <button onclick="deletePhoto('${safeId(p.id)}')" class="shrink-0 text-[11px] font-bold text-rose-600 hover:underline whitespace-nowrap">Remover</button>
+                </div>
+            `).join('') : '<div class="py-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma foto na galeria.</div>';
         }
 
         function toggleCourseOpen(id) {
