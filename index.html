@@ -1919,6 +1919,10 @@
                         errBox.textContent = data.error || 'E-mail docente ou senha inválidos.';
                         errBox.classList.remove('hidden');
                     } else {
+                        // A planilha é a fonte da verdade: o espelho local (que já vem
+                        // com notas de exemplo) não pode se somar a ela, senão a aba 5
+                        // mostra a mesma nota duas vezes — uma delas sem ID.
+                        db.grades = {};
                         if (Array.isArray(data.grades)) {
                             data.grades.forEach(g => {
                                 if (!db.grades[g.email]) db.grades[g.email] = [];
@@ -3984,6 +3988,41 @@
             });
         }
 
+        // Aplica na hora a nota devolvida pela API (createGrade/updateGrade). A tabela
+        // não precisa esperar a releitura da planilha, que pode demorar ou falhar.
+        function applyGradeFromApi(saved) {
+            if (!saved || !saved.id) return false;
+            const registro = {
+                id: String(saved.id).trim(),
+                email: String(saved.email || '').trim().toLowerCase(),
+                courseId: String(saved.courseId || '').trim(),
+                course: String(saved.course || courseTitleById(saved.courseId) || ''),
+                lesson: String(saved.lesson || ''),
+                date: String(saved.date || ''),
+                score: Number(saved.score) || 0
+            };
+
+            let aplicado = false;
+            Object.keys(db.grades).forEach(email => {
+                const lista = db.grades[email] || [];
+                lista.forEach((g, i) => {
+                    if (String(g.id || '').trim() === registro.id) {
+                        lista[i] = Object.assign({}, g, registro);
+                        aplicado = true;
+                    }
+                });
+            });
+            if (!aplicado) {
+                if (!db.grades[registro.email]) db.grades[registro.email] = [];
+                db.grades[registro.email].push(registro);
+            }
+
+            cmsGrades = cmsGradeRows();
+            renderCmsGrades();
+            renderHomeShowcase();
+            return true;
+        }
+
         async function submitCmsGrade(e) {
             e.preventDefault();
             if (!requireProfessor('lançar ou corrigir notas')) return;
@@ -4007,7 +4046,12 @@
             if (!cmsGradeEditingId && (!email || !courseId)) return showToast('Selecione o aluno e o curso da nota.');
 
             const btn = document.getElementById('cms-grade-submit');
-            if (btn) btn.disabled = true;
+            if (btn) {
+                // Sem isso o botão parece morto enquanto o Apps Script responde.
+                btn.disabled = true;
+                btn.textContent = 'Salvando...';
+                btn.classList.add('opacity-70', 'cursor-wait');
+            }
 
             try {
                 if (!IS_PRODUCTION_API) {
@@ -4042,14 +4086,27 @@
                 }
 
                 const editando = Boolean(cmsGradeEditingId);
+                applyGradeFromApi(data.grade);
                 cancelCmsGradeEdit();
-                await syncCmsGrades(false);
                 renderBoletimIfVisible();
-                showToast(editando ? 'Nota corrigida na planilha.' : 'Nota lançada na planilha.');
+                // O reset do formulário devolve o rótulo original: mantém o aviso de
+                // que ainda estamos relendo a planilha.
+                if (btn) btn.textContent = 'Salvando...';
+                const releu = await syncCmsGrades(false);
+                if (releu) {
+                    showToast(editando ? 'Nota corrigida na planilha.' : 'Nota lançada na planilha.');
+                } else {
+                    showToast((editando ? 'Nota corrigida' : 'Nota lançada') +
+                        ' na planilha. A lista não pôde ser relida agora — use ↻ Sincronizar planilha.', 9000);
+                }
             } catch (_) {
                 showToast('Falha de conexão ao salvar a nota. Tente novamente.', 9000);
             } finally {
-                if (btn) btn.disabled = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = cmsGradeEditingId ? 'Salvar alterações' : 'Lançar nota';
+                    btn.classList.remove('opacity-70', 'cursor-wait');
+                }
             }
         }
 
