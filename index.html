@@ -1808,10 +1808,14 @@
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 const active = btn.dataset.nav === view;
+                // A aba Gestão (CMS) é exclusiva do professor: reescrever o className
+                // aqui não pode revelar o botão que `updateAuthUI` escondeu.
+                const ocultar = btn.dataset.nav === 'cms' && !isProfessor();
                 if (btn.dataset.nav === 'cms') {
-                    btn.className = active
+                    btn.className = (active
                         ? 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold bg-senai-amber text-senai-graphite'
-                        : 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold text-amber-300 border border-amber-400/30 hover:bg-white/10';
+                        : 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold text-amber-300 border border-amber-400/30 hover:bg-white/10')
+                        + (ocultar ? ' hidden' : '');
                 } else {
                     btn.className = active
                         ? 'nav-btn whitespace-nowrap px-2 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-bold bg-white text-senai-primary shadow-sm flex items-center gap-1.5'
@@ -1915,6 +1919,9 @@
                         errBox.textContent = data.error || 'E-mail ou CPF não encontrado.';
                         errBox.classList.remove('hidden');
                     } else {
+                        // Só as próprias notas: descarta o retrato de uma sessão anterior
+                        // (um professor que usou este navegador antes via a turma toda).
+                        db.grades = {};
                         if (Array.isArray(data.grades)) {
                             db.grades[data.user.email] = data.grades;
                         }
@@ -2018,7 +2025,9 @@
         async function handleLogout() {
             const token = currentUser && currentUser.sessionToken ? currentUser.sessionToken : '';
             // O espelho de notas pertence à sessão: ao sair, ele sai do navegador.
-            if (currentUser && currentUser.role === 'aluno' && currentUser.email) delete db.grades[currentUser.email];
+            // Nenhuma nota sobrevive à sessão na memória: o professor vê a turma inteira,
+            // o aluno só a si, e a próxima leitura da planilha refaz o retrato.
+            db.grades = {};
             clearGradesCache();
             // A fila de envio também pertence à sessão: nada fica esperando de um aluno
             // para o próximo que entrar neste navegador.
@@ -2083,7 +2092,9 @@
                 hBtn.textContent = isProf ? 'Abrir Gestão (CMS) →' : 'Acessar Meu Boletim →';
                 hBtn.onclick = () => navigateTo(isProf ? 'cms' : 'boletim');
 
-                if (isProf) populateTeacherStudentSelect();
+                // Sempre passa por aqui: a função mostra o seletor para o professor e
+                // esconde/limpa para os demais perfis.
+                populateTeacherStudentSelect();
             } else {
                 guestBox.classList.remove('hidden');
                 userBox.classList.add('hidden');
@@ -2104,6 +2115,7 @@
                 const hBtn = document.getElementById('hero-card-btn');
                 hBtn.textContent = 'Fazer Login no Portal →';
                 hBtn.onclick = () => openLoginModal('Entre com seu perfil para acessar suas aulas e notas.');
+                populateTeacherStudentSelect();
             }
 
             renderHomeShowcase();
@@ -3730,6 +3742,14 @@
         function populateTeacherStudentSelect() {
             const box = document.getElementById('teacher-student-selector-box');
             const sel = document.getElementById('teacher-student-select');
+            // Escolher de quem é o boletim é exclusivo do professor: para aluno (ou
+            // visitante) o seletor sai da tela e a lista de nomes da turma sai do DOM.
+            if (!isProfessor()) {
+                sel.innerHTML = '';
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+                return;
+            }
             box.classList.remove('hidden'); box.classList.add('flex');
             sel.innerHTML = db.users.filter(u => u.role === 'aluno').map(s => `<option value="${s.email}">${s.name} (${s.turma})</option>`).join('');
         }
@@ -3812,6 +3832,9 @@
         }
 
         function renderBoletim(email) {
+            // Aluno enxerga apenas o próprio boletim: fora do perfil docente o e-mail
+            // pedido é ignorado (o seletor e o console não trocam de aluno).
+            if (!isProfessor()) email = currentUser ? currentUser.email : '';
             const st = db.users.find(u => u.email === email) || (currentUser?.email === email ? currentUser : null);
             renderReleasedCourses(email);
             const list = db.grades[email] || [];
@@ -5339,6 +5362,9 @@
                         showError(apiErrorMessage(data, 'Não foi possível concluir o cadastro.'));
                         return;
                     }
+                    // Cadastro também entra como aluno: nada de herdar o retrato da turma
+                    // que uma sessão docente anterior deixou na memória.
+                    db.grades = {};
                     if (Array.isArray(data.grades)) db.grades[data.user.email] = data.grades;
                     pendingAction = () => navigateTo('boletim');
                     applyAuthenticatedUser(data.user, data.token);
