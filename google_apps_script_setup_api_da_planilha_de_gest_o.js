@@ -198,13 +198,15 @@ function setupPortalSENAI() {
     },
     {
       name: 'Usuarios',
-      headers: ['Email', 'CPF_ou_Senha', 'Nome_Completo', 'Perfil', 'Turma', 'Cursos_Liberados'],
+      // Coluna G (`Cursos_Pendentes`) nasce vazia: é preenchida no auto-cadastro e
+      // limpa quando o professor libera os cursos no CMS.
+      headers: ['Email', 'CPF_ou_Senha', 'Nome_Completo', 'Perfil', 'Turma', 'Cursos_Liberados', 'Cursos_Pendentes'],
       // ATENÇÃO: credenciais FICTÍCIAS, apenas para o primeiro teste.
       // Troque por alunos reais e por uma senha docente forte antes de divulgar o portal.
       rows: [
-        ['lucas.mendes@aluno.senai.br', '00000000000', 'Lucas Mendes', 'aluno', 'LOG-2026-N', 'logistica,logica'],
-        ['ana.carolina@aluno.senai.br', '11111111111', 'Ana Carolina', 'aluno', 'INF-2026-M', 'logica,ia,sst'],
-        ['stepherson@senai.br', 'altere-esta-senha', 'Prof. Stepherson Fontoura', 'professor', 'DOCENTE', 'TODOS']
+        ['lucas.mendes@aluno.senai.br', '00000000000', 'Lucas Mendes', 'aluno', 'LOG-2026-N', 'logistica,logica', ''],
+        ['ana.carolina@aluno.senai.br', '11111111111', 'Ana Carolina', 'aluno', 'INF-2026-M', 'logica,ia,sst', ''],
+        ['stepherson@senai.br', 'altere-esta-senha', 'Prof. Stepherson Fontoura', 'professor', 'DOCENTE', 'TODOS', '']
       ],
       // Coluna B (índice 2) formatada como Texto Simples para nunca perder zero à esquerda no CPF
       textColumns: [2]
@@ -263,6 +265,11 @@ function setupPortalSENAI() {
       : [];
     const headerIsEmpty = currentHeaders.every(h => h === '');
     const headersMatch = schema.headers.every((h, i) => currentHeaders[i] === h);
+    // Planilha em uso antes da coluna `Cursos_Pendentes`: o cabeçalho sem a coluna G
+    // continua sendo reconhecido como padrão (a coluna é acrescentada logo abaixo).
+    const headersMatchSemPendentes = schema.headers
+      .filter(h => h !== 'Cursos_Pendentes')
+      .every((h, i) => currentHeaders[i] === h);
     const seedSamples = isNewSheet || sheet.getLastRow() === 0;
 
     if (seedSamples || headerIsEmpty) {
@@ -296,7 +303,7 @@ function setupPortalSENAI() {
         }
       }
       prepared.push(schema.name);
-    } else if (headersMatch) {
+    } else if (headersMatch || headersMatchSemPendentes) {
       // Aba em uso com o cabeçalho esperado: só reaplica o visual, sem tocar nos dados.
       const headerRange = sheet.getRange(1, 1, 1, schema.headers.length);
       headerRange
@@ -312,6 +319,9 @@ function setupPortalSENAI() {
       // Cabeçalho diferente do padrão: preserva a aba inteira e apenas avisa.
       preserved.push(schema.name + ' (cabeçalho diferente — não alterada)');
     }
+
+    // Garante a coluna G em planilhas antigas, sem tocar nas linhas existentes.
+    if (schema.name === 'Usuarios') ensurePendingColumn_(sheet);
 
     // Ajusta largura automática das colunas com pequena folga
     for (let c = 1; c <= Math.max(schema.headers.length, lastColumn); c++) {

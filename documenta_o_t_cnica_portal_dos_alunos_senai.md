@@ -137,12 +137,19 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 | `logistica` | Gestão de Logística & WMS | Logística | 60h | AULA 01 | Conferência Cega | `url...` | `url...` | `url...` | `url...` | `url...` |
 
 #### Aba 2: `Usuarios` (Acesso Restrito via Apps Script)
-| Email | CPF_ou_Senha | Nome_Completo | Perfil | Turma | Cursos_Liberados |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `lucas.mendes@aluno.senai.br` | `00000000000` | Lucas Mendes | `aluno` | `LOG-2026-N` | `logistica,logica` |
-| `stepherson@senai.br` | `SuaSenhaForte` | Prof. Stepherson Fontoura | `professor` | `DOCENTE` | `TODOS` |
+| Email | CPF_ou_Senha | Nome_Completo | Perfil | Turma | Cursos_Liberados | Cursos_Pendentes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `lucas.mendes@aluno.senai.br` | `00000000000` | Lucas Mendes | `aluno` | `LOG-2026-N` | `logistica,logica` | *(vazio)* |
+| `ana.carolina@aluno.senai.br` | `11111111111` | Ana Carolina | `aluno` | `INF-2026-M` | `logica` | `marketing digital` |
+| `stepherson@senai.br` | `SuaSenhaForte` | Prof. Stepherson Fontoura | `professor` | `DOCENTE` | `TODOS` | *(vazio)* |
 
 > **Atenção:** A coluna `Cursos_Liberados` aceita múltiplos IDs separados por vírgula, permitindo que um mesmo aluno esteja matriculado em vários cursos simultaneamente.
+
+> **Coluna G — `Cursos_Pendentes`:** o auto-cadastro do aluno **não libera nada**. Ele grava
+> ali o(s) curso(s) pedido(s) e o aluno recebe a mensagem de que o pedido aguardou liberação.
+> No CMS, o professor marca os cursos e salva: a API preenche `Cursos_Liberados` e **limpa**
+> `Cursos_Pendentes` na mesma operação. A coluna é criada automaticamente na primeira vez que
+> o portal precisa dela — em planilha nova, `setupPortalSENAI()` já a cria como cabeçalho vazio.
 
 #### Aba 3: `Links_Uteis`
 | ID | Titulo | Categoria | Descricao | URL |
@@ -195,7 +202,9 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 4. Execute a função `setupPortalSENAI` (**Executar** no editor ou menu **Portal SENAI → 1. Criar / Atualizar Abas**).
    Ela é **não destrutiva**: cria apenas as abas que faltam, confere o cabeçalho das existentes
    e preserva todos os registros de uma planilha que já esteja em uso. Os dados de exemplo entram
-   somente em abas novas ou vazias. A aba `Cursos` já vem com o catálogo de 34 cursos.
+   somente em abas novas ou vazias. Em planilha nova, a aba `Usuarios` já nasce com a coluna
+   `Cursos_Pendentes` (G); em planilha antiga, a coluna é acrescentada sem mexer nas linhas.
+   A aba `Cursos` já vem com o catálogo de 34 cursos.
    Em planilha que já existia, use **Portal SENAI → 2. Inserir Catálogo de Cursos** para
    complementar a aba `Cursos` sem duplicar nem apagar linhas.
 5. Clique em **Implantar → Nova implantação → Tipo: App da Web**.
