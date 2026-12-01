@@ -33,6 +33,9 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
   os dias registrados formam um **grid de frequência** no boletim. O professor vê a
   lista completa de presenças e filtra por **dia, turma, aluno e curso**. O botão
   **Imprimir / PDF** gera o boletim e a lista de presenças no **mesmo documento**.
+- **CMS docente com edição e exclusão de aluno**: na guia **Usuários & Matrículas** o professor
+  abre **Editar** para corrigir nome, e-mail, CPF, turma e cursos liberados (matrícula lançada
+  por engano) e **Excluir** para remover o cadastro, sem o aluno precisar fazer outro pedido.
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 

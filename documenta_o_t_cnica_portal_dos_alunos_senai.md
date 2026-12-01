@@ -153,6 +153,15 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 > `Cursos_Pendentes` na mesma operação. A coluna é criada automaticamente na primeira vez que
 > o portal precisa dela — em planilha nova, `setupPortalSENAI()` já a cria como cabeçalho vazio.
 
+> **Editar e excluir aluno (guia 2 do CMS):** o botão **Editar** abre a mesma janela dos cursos
+> já com **nome, e-mail, CPF e turma**, e a ação `updateUser` regrava a linha inteira — é assim que
+> o professor corrige uma turma ou um curso escolhido por engano sem pedir um novo cadastro ao
+> aluno (o pedido pendente é limpo no mesmo save). Se o e-mail mudar, o Apps Script reescreve também
+> a coluna de e-mail das abas `Notas` e `Presencas`, para o aluno não perder o próprio histórico.
+> O botão **Excluir** (ação `deleteUser`) apaga a linha da aba `Usuarios`: o aluno deixa de entrar
+> no portal, mas as notas e presenças já lançadas continuam na planilha. Nenhuma das duas ações
+> toca na linha do professor.
+
 #### Aba 3: `Links_Uteis`
 | ID | Titulo | Categoria | Descricao | URL |
 | :--- | :--- | :--- | :--- | :--- |
