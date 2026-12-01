@@ -169,7 +169,7 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-senai-primary selection:text-white">
 
     <!-- Container de Notificações Toast (Substitui alert/confirm) -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"></div>
 
     <!-- =========================================================================
          1. CABEÇALHO INSTITUCIONAL (MODELO HÍBRIDO)
@@ -371,18 +371,18 @@
                     </div>
 
                     <!-- 3 Cards KPI Translúcidos (Glassmorphism Azul) -->
-                    <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl">
-                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 text-center shadow-sm">
-                            <div id="portal-kpi-cursos" class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-none">14</div>
-                            <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-blue-200 uppercase mt-1.5">CURSOS</div>
+                    <div class="grid grid-cols-3 gap-2 sm:gap-4 max-w-xl">
+                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-2 py-3 sm:px-4 sm:py-3.5 text-center shadow-sm">
+                            <div id="portal-kpi-cursos" class="font-display text-lg sm:text-3xl font-extrabold text-white leading-none">14</div>
+                            <div class="text-[9px] sm:text-[11px] font-bold tracking-wide sm:tracking-wider text-blue-200 uppercase mt-1.5 leading-tight">CURSOS</div>
                         </div>
-                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 text-center shadow-sm">
-                            <div id="portal-kpi-vagas" class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-none">256</div>
-                            <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-blue-200 uppercase mt-1.5">VAGAS LIVRES</div>
+                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-2 py-3 sm:px-4 sm:py-3.5 text-center shadow-sm">
+                            <div id="portal-kpi-vagas" class="font-display text-lg sm:text-3xl font-extrabold text-white leading-none">256</div>
+                            <div class="text-[9px] sm:text-[11px] font-bold tracking-wide sm:tracking-wider text-blue-200 uppercase mt-1.5 leading-tight">VAGAS LIVRES</div>
                         </div>
-                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 text-center shadow-sm">
-                            <div class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-none">100%</div>
-                            <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-blue-200 uppercase mt-1.5">GRATUITO</div>
+                        <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-2 py-3 sm:px-4 sm:py-3.5 text-center shadow-sm">
+                            <div class="font-display text-lg sm:text-3xl font-extrabold text-white leading-none">100%</div>
+                            <div class="text-[9px] sm:text-[11px] font-bold tracking-wide sm:tracking-wider text-blue-200 uppercase mt-1.5 leading-tight">GRATUITO</div>
                         </div>
                     </div>
                 </div>
@@ -488,13 +488,13 @@
                 </div>
 
                 <!-- Filtros por Curso / Turma -->
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-senai-bg p-3.5 rounded-2xl border border-slate-200">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-bold text-slate-500 mr-1">Filtrar por Curso:</span>
-                        <select id="gallery-filter-course" onchange="galleryPhotosPage = 1; renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 bg-senai-bg p-3.5 rounded-2xl border border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto min-w-0">
+                        <span class="text-xs font-bold text-slate-500 sm:mr-1">Filtrar por Curso:</span>
+                        <select id="gallery-filter-course" onchange="galleryPhotosPage = 1; renderGallery()" class="w-full sm:w-auto max-w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 sm:py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
                             <option value="ALL">Todos os Cursos</option>
                         </select>
-                        <select id="gallery-filter-turma" onchange="galleryPhotosPage = 1; renderGallery()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                        <select id="gallery-filter-turma" onchange="galleryPhotosPage = 1; renderGallery()" class="w-full sm:w-auto max-w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 sm:py-1.5 text-xs font-semibold text-senai-graphite focus:outline-none focus:ring-2 focus:ring-senai-primary">
                             <option value="ALL">Todas as Turmas</option>
                         </select>
                     </div>
@@ -846,9 +846,9 @@
                         <p id="boletim-student-info" class="text-xs text-slate-500 mt-1"></p>
                     </div>
 
-                    <div id="teacher-student-selector-box" class="hidden items-center gap-2 bg-senai-bg px-3 py-2 rounded-xl border border-slate-200">
-                        <label for="teacher-student-select" class="text-xs font-bold text-senai-graphite">Aluno:</label>
-                        <select id="teacher-student-select" onchange="renderBoletim(this.value)" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"></select>
+                    <div id="teacher-student-selector-box" class="hidden flex-wrap items-center gap-2 max-w-full min-w-0 bg-senai-bg px-3 py-2 rounded-xl border border-slate-200">
+                        <label for="teacher-student-select" class="text-xs font-bold text-senai-graphite shrink-0">Aluno:</label>
+                        <select id="teacher-student-select" onchange="renderBoletim(this.value)" class="flex-1 min-w-0 max-w-full text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"></select>
                     </div>
                 </div>
 
@@ -1047,7 +1047,7 @@
 
     <!-- MODAL 1: LOGIN SOB DEMANDA -->
     <div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
             <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
 
             <div class="text-center mb-5">
@@ -1186,7 +1186,7 @@
 
     <!-- MODAL 4: VER EMENTA / QUERO ME INSCREVER -->
     <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" onclick="if(event.target===this) closeInfoModal()">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
             <button onclick="closeInfoModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
             <span id="info-modal-badge" class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold uppercase mb-2">Ementa</span>
             <h3 id="info-modal-title" class="font-display text-xl font-extrabold text-senai-graphite"></h3>
@@ -2715,7 +2715,7 @@
 
         function renderForum() {
             document.getElementById('forum-list').innerHTML = db.forum.map(p => `
-                <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="px-2.5 py-0.5 rounded bg-blue-100 text-senai-primary text-[11px] font-bold">${p.course}</span>
                         <span class="text-xs font-bold text-senai-graphite">${p.author}</span>
@@ -2732,9 +2732,9 @@
                             </div>
                         `).join('')}
                     </div>
-                    <div class="flex gap-2 pt-1">
-                        <input type="text" id="f-rep-${p.id}" placeholder="${currentUser ? 'Escreva uma resposta...' : 'Faça login para responder...'}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
-                        <button onclick="replyForumPost(${p.id})" class="px-4 py-2 rounded-xl bg-senai-primary text-white text-xs font-bold">Responder</button>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input type="text" id="f-rep-${p.id}" placeholder="${currentUser ? 'Escreva uma resposta...' : 'Faça login para responder...'}" class="w-full sm:flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <button onclick="replyForumPost(${p.id})" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-senai-primary text-white text-xs font-bold whitespace-nowrap">Responder</button>
                     </div>
                 </div>
             `).join('');
@@ -4108,7 +4108,7 @@
         function showToast(msg, durationMs = 3200) {
             const c = document.getElementById('toast-container');
             const t = document.createElement('div');
-            t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold max-w-sm leading-relaxed';
+            t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold max-w-full sm:max-w-sm leading-relaxed';
             t.textContent = msg;
             c.appendChild(t);
             setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, durationMs);
