@@ -1099,23 +1099,23 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
                             <div class="sm:col-span-2 lg:col-span-6">
                                 <label for="cms-grade-email" class="block text-[11px] font-bold text-senai-primary mb-1">Aluno</label>
-                                <select id="cms-grade-email" onchange="updateGradeSelectTitle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                                <select id="cms-grade-email" onchange="updateGradeSelectTitle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 sm:py-2 text-xs font-semibold"></select>
                             </div>
                             <div class="sm:col-span-2 lg:col-span-6">
                                 <label for="cms-grade-course" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
-                                <select id="cms-grade-course" onchange="updateGradeSelectTitle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                                <select id="cms-grade-course" onchange="updateGradeSelectTitle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 sm:py-2 text-xs font-semibold"></select>
                             </div>
                             <div class="sm:col-span-2 lg:col-span-6">
                                 <label for="cms-grade-lesson" class="block text-[11px] font-bold text-senai-primary mb-1">Atividade</label>
-                                <input type="text" id="cms-grade-lesson" required placeholder="AULA 05 - Inventário cíclico" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <input type="text" id="cms-grade-lesson" required placeholder="AULA 05 - Inventário cíclico" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 sm:py-2 text-xs">
                             </div>
                             <div class="lg:col-span-3">
                                 <label for="cms-grade-date" class="block text-[11px] font-bold text-senai-primary mb-1">Data</label>
-                                <input type="text" id="cms-grade-date" required inputmode="numeric" oninput="maskGradeDate(this)" onblur="normalizeGradeDateField(this)" placeholder="dd/mm/aaaa" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <input type="text" id="cms-grade-date" required inputmode="numeric" oninput="maskGradeDate(this)" onblur="normalizeGradeDateField(this)" placeholder="dd/mm/aaaa" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 sm:py-2 text-xs">
                             </div>
                             <div class="lg:col-span-3">
                                 <label for="cms-grade-score" class="block text-[11px] font-bold text-senai-primary mb-1">Nota (0 a 10)</label>
-                                <input type="text" id="cms-grade-score" required inputmode="decimal" placeholder="0,0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono">
+                                <input type="text" id="cms-grade-score" required inputmode="decimal" placeholder="0,0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 sm:py-2 text-xs font-mono">
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -3902,8 +3902,10 @@
                             <div class="shrink-0 text-right"><div class="text-[10px] uppercase tracking-wide text-slate-400 leading-none">Nota</div><div class="font-display font-extrabold text-base mt-0.5 ${notaClass(g)}">${fmtGrade(g.score)}</div></div>
                         </div>
                         <div class="text-[11px] text-slate-600 leading-snug">${escapeHtml(g.lesson)}</div>
-                        <div class="text-[11px] text-slate-400">${escapeHtml(g.date)}</div>
-                        <div class="pt-2 border-t border-slate-100 text-right">${acoes(g)}</div>
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div class="text-[11px] text-slate-400">${escapeHtml(g.date)}</div>
+                            <div class="shrink-0">${acoes(g)}</div>
+                        </div>
                     </div>
                 `).join('')
                 : '<div class="py-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma nota encontrada.</div>';
@@ -5351,10 +5353,19 @@
             const alturaRodape = rodape ? Math.max(0, window.innerHeight - rodape.getBoundingClientRect().top) : 0;
             c.style.bottom = `${Math.max(96, Math.round(alturaRodape) + 16)}px`;
             const t = document.createElement('div');
-            t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold max-w-full sm:max-w-sm leading-relaxed';
+            // O container é pointer-events-none: sem pointer-events-auto o toque não fecha.
+            t.className = 'pointer-events-auto cursor-pointer bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold max-w-full sm:max-w-sm leading-relaxed';
+            t.setAttribute('role', 'status');
+            t.style.pointerEvents = 'auto';
             t.textContent = msg;
             c.appendChild(t);
-            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, durationMs);
+            const fechar = () => {
+                if (!t.isConnected) return;
+                t.style.opacity = '0';
+                setTimeout(() => t.remove(), 300);
+            };
+            t.addEventListener('click', fechar);
+            setTimeout(fechar, durationMs);
         }
 
         // Inicialização
