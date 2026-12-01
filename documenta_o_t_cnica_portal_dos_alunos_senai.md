@@ -199,7 +199,7 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 >
 > * **Token de sessão** por login (256 bits), com apenas o hash SHA-256 gravado na aba `Sessoes` e validade de 8 horas.
 > * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
-> * **Gravação de notas autenticada**: `saveGrade` exige token válido, o aluno só grava a própria nota e o quiz é de **envio único** (a nota registrada é devolvida em vez de sobrescrita; o professor continua podendo corrigir).
+> * **Gravação de notas autenticada**: `saveGrade` exige token válido, o aluno só grava a própria nota e o quiz é de **envio único** (a nota registrada é devolvida em vez de sobrescrita; o professor continua podendo corrigir). A nota do aluno é **calculada no servidor**: o portal envia as respostas (`answers`) e o Apps Script corrige com o gabarito da coluna `Quiz_JSON`; enviar um `score` forjado não muda a nota da planilha.
 > * **Leitura das próprias notas**: `minhasNotas` (exige token) devolve as notas do aluno autenticado. Ao restaurar a sessão o portal consulta essa ação na planilha; o espelho guardado no navegador tem apenas as notas do aluno logado, é limpo no logout e só é usado quando a planilha não responde.
 > * **Notas da turma**: `listarNotas` (exige token docente) devolve a aba `Notas` completa. Ao restaurar a sessão do professor o portal chama essa ação e mantém as notas apenas na memória, sem gravar nada no navegador.
 > * **Gestão de notas**: `createGrade`, `updateGrade` e `deleteGrade` (token docente) permitem lançar, corrigir e excluir notas na aba Notas. A coluna `ID` (H) identifica cada linha; as notas antigas recebem ID automaticamente na primeira consulta de `listarNotas`.
@@ -313,7 +313,11 @@ Formato Apps Script / lista:
   Se a gravação na planilha falhar, nada é registrado e o quiz volta a ficar disponível.
 * Ao reabrir a aba, a sessão é restaurada e o portal busca as notas de novo na planilha
   (`minhasNotas`); o espelho em `localStorage` guarda só as notas do aluno logado, é apagado
-  no logout e serve apenas como fallback se a consulta falhar.
+  no logout e serve apenas como fallback se a consulta falhar. O espelho leva o horário da
+  última leitura (`updatedAt`): o boletim mostra "Notas atualizadas em …", avisa quando exibe
+  dados salvos por falta de conexão e oferece **Atualizar agora**. A sincronização repete
+  sozinha as chamadas de leitura e de `saveGrade` quando a rede ou o Google falham, e relê a
+  planilha ao voltar a internet ou ao reabrir a aba do boletim depois de 2 minutos.
 * No **Meu Boletim** cada nota aparece como **Atividade da Aula X** (`X` = `Nr_Aula`) e a seção
   **Média final do curso** mostra a média das atividades daquele curso com a situação:
   **aprovado a partir de 6,1** (padrão SENAI MSEP) ou **recuperação** abaixo disso.

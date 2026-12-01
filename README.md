@@ -142,6 +142,11 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   ficam bloqueadas por 15 minutos.
 - **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a
   própria nota; o professor pode lançar notas de qualquer aluno.
+- **Nota do quiz calculada no servidor**: no envio do quiz o navegador manda apenas as
+  **respostas** (`answers`). O Apps Script relê o gabarito da coluna `Quiz_JSON` da aba
+  `Cursos_Aulas`, corrige e grava a nota — alterar o JavaScript do portal (ou o `score` no
+  console) não muda a nota da planilha. Sem respostas, o aluno recebe
+  `QUIZ_ANSWERS_REQUIRED` e nada é gravado.
 - **Leitura das próprias notas**: `minhasNotas` (exige token) devolve as notas do aluno
   autenticado. O portal chama essa ação ao restaurar a sessão; o espelho mantido no
   navegador guarda só as notas do aluno logado, é limpo no logout e serve apenas como
@@ -158,7 +163,9 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   `removeCmsLink`), todas passam por `requireProfessor()` e são recusadas para quem não
   está logado como professor. Esconder o botão no menu não é a única barreira.
 - `localStorage` guarda apenas as anotações de aula e o espelho de notas do próprio aluno
-  logado (limpo no logout); a sessão fica em `sessionStorage` (some ao fechar a aba).
+  logado (limpo no logout), com o horário da última leitura da planilha (`updatedAt`), mais
+  as respostas de um quiz que não chegou a ser gravado (`senai_quiz_pending`), reenviadas
+  sozinhas na próxima sincronização; a sessão fica em `sessionStorage` (some ao fechar a aba).
 - Nenhum CPF real, senha docente ou chave de API deve ser commitado neste repositório.
 
 ---

@@ -844,6 +844,7 @@
                         <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Desempenho Acadêmico</span>
                         <h2 id="boletim-heading" class="font-display text-2xl font-extrabold text-senai-graphite mt-0.5">Meu Boletim</h2>
                         <p id="boletim-student-info" class="text-xs text-slate-500 mt-1"></p>
+                        <div id="boletim-sync-box" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]"></div>
                     </div>
 
                     <div id="teacher-student-selector-box" class="hidden flex-wrap items-center gap-2 max-w-full min-w-0 bg-senai-bg px-3 py-2 rounded-xl border border-slate-200">
@@ -1403,15 +1404,42 @@
             return msg || fallback;
         }
 
-        // Helper para chamadas POST ao Google Apps Script (evita bloqueio CORS usando text/plain)
-        async function callAppsScript(payload) {
-            const response = await fetch(APP_CONFIG.APPS_SCRIPT_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
-            });
-            if (!response.ok) throw new Error(`Falha na API (HTTP ${response.status})`);
-            return await response.json();
+        // Ações que podem ser repetidas sem duplicar nada na planilha. `saveGrade` entra na
+        // lista porque o Apps Script devolve a nota já gravada em vez de gravar de novo.
+        // Envio de foto fica de fora: repetir criaria imagem duplicada no Drive.
+        const RETRYABLE_ACTIONS = ['login', 'minhasNotas', 'listarNotas', 'listarCursos',
+            'listAulas', 'listUsuarios', 'listarLinks', 'listarGaleria', 'saveGrade', 'logout'];
+
+        // Helper para chamadas POST ao Google Apps Script (evita bloqueio CORS usando text/plain).
+        // Falha de rede e resposta 429/5xx são repetidas com espera crescente: o Apps Script
+        // às vezes demora mais que o navegador e responde na segunda tentativa.
+        async function callAppsScript(payload, options) {
+            const maxTentativas = (options && options.tentativas)
+                ? options.tentativas
+                : (RETRYABLE_ACTIONS.indexOf(payload && payload.action) >= 0 ? 3 : 1);
+            let ultimoErro = null;
+
+            for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+                let repetivel = false;
+                try {
+                    const response = await fetch(APP_CONFIG.APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) return await response.json();
+                    ultimoErro = new Error(`Falha na API (HTTP ${response.status})`);
+                    repetivel = response.status === 429 || response.status >= 500;
+                } catch (err) {
+                    // Sem resposta: rede caiu, Apps Script fora do ar ou CORS bloqueado.
+                    ultimoErro = err;
+                    repetivel = true;
+                }
+                if (!repetivel || tentativa === maxTentativas) break;
+                await new Promise(done => setTimeout(done, tentativa * 900));
+            }
+
+            throw ultimoErro || new Error('Falha na API.');
         }
 
         // ---------------------------------------------------------------------
@@ -1969,6 +1997,8 @@
             currentUser = { ...safeUser, courses, sessionToken: sessionToken || user.sessionToken || '' };
             sessionStorage.setItem('senai_hybrid_user', JSON.stringify(currentUser));
             // O espelho local guarda só as notas deste aluno (ou nada, no caso do professor).
+            // Login aceito pela API significa notas recém-lidas da planilha: registra o horário.
+            if (IS_PRODUCTION_API) gradesSyncedAt = Date.now();
             saveGradesCache();
 
             const actionToRun = pendingAction;
@@ -1990,6 +2020,9 @@
             // O espelho de notas pertence à sessão: ao sair, ele sai do navegador.
             if (currentUser && currentUser.role === 'aluno' && currentUser.email) delete db.grades[currentUser.email];
             clearGradesCache();
+            // A fila de envio também pertence à sessão: nada fica esperando de um aluno
+            // para o próximo que entrar neste navegador.
+            clearPendingQuiz();
             currentUser = null;
             sessionStorage.removeItem('senai_hybrid_user');
             document.getElementById('lesson-audio').pause();
@@ -3259,6 +3292,153 @@
         // apenas como fallback. Ao restaurar a sessão as notas são buscadas de novo na
         // planilha (`minhasNotas`); o espelho é limpo no logout.
         const GRADES_CACHE_KEY = 'senai_grades_cache';
+        // Respostas de quiz que não chegaram à planilha ficam aqui e são reenviadas sozinhas.
+        const PENDING_QUIZ_KEY = 'senai_quiz_pending';
+        // Passado esse tempo, voltar para a aba do boletim já relê a planilha.
+        const GRADES_STALE_MS = 2 * 60 * 1000;
+
+        // Horário (ms) da última leitura bem-sucedida da planilha: é o que o boletim
+        // mostra ao aluno quando os dados vêm do espelho local.
+        let gradesSyncedAt = 0;
+        let gradesSyncError = '';
+        let gradesSyncing = false;
+
+        function readPendingQuiz() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(PENDING_QUIZ_KEY) || 'null');
+                if (!raw || !Array.isArray(raw.answers) || !raw.email) return null;
+                return raw;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function savePendingQuiz(entry) {
+            try { localStorage.setItem(PENDING_QUIZ_KEY, JSON.stringify(entry)); } catch (_) {}
+        }
+
+        // Sem IDs, limpa a fila inteira; com curso+aula, só apaga quando é a mesma atividade.
+        function clearPendingQuiz(courseId, lessonLabel) {
+            try {
+                if (courseId && lessonLabel) {
+                    const atual = readPendingQuiz();
+                    if (atual && !sameActivity({ courseId: atual.courseId, lesson: atual.lesson }, courseId, lessonLabel)) return;
+                }
+                localStorage.removeItem(PENDING_QUIZ_KEY);
+            } catch (_) {}
+        }
+
+        // Reenvia o quiz que ficou sem confirmação. É seguro repetir: o Apps Script
+        // devolve a nota já gravada em vez de criar uma segunda linha.
+        async function flushPendingQuiz() {
+            const pending = readPendingQuiz();
+            if (!pending || !currentUser || !currentUser.sessionToken) return false;
+            if (String(currentUser.email || '').toLowerCase() !== pending.email) return false;
+
+            try {
+                const result = await callAppsScript({
+                    action: 'saveGrade',
+                    token: currentUser.sessionToken,
+                    email: pending.email,
+                    courseId: pending.courseId,
+                    course: pending.course,
+                    lesson: pending.lesson,
+                    date: pending.date,
+                    answers: pending.answers
+                });
+                if (!result || !result.ok) return false;
+
+                clearPendingQuiz(pending.courseId, pending.lesson);
+                const entry = {
+                    courseId: pending.courseId,
+                    course: pending.course,
+                    lesson: pending.lesson,
+                    date: String(result.date || pending.date),
+                    score: Number(result.score)
+                };
+                const lista = db.grades[currentUser.email] || (db.grades[currentUser.email] = []);
+                const posicao = lista.findIndex(g => sameActivity(g, pending.courseId, pending.lesson));
+                if (posicao >= 0) lista[posicao] = entry; else lista.unshift(entry);
+                storeQuizAnswers(currentUser.email, pending.courseId, pending.lesson, pending.answers);
+                showToast(`Nota pendente enviada: ${gradeActivityLabel(entry)} • ${fmtGrade(entry.score)}`, 6000);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function describeSyncError(err) {
+            const texto = err && err.message ? String(err.message) : '';
+            if (navigator.onLine === false) return 'Sem conexão com a internet.';
+            if (/HTTP 5\d\d|HTTP 429/.test(texto)) return 'A planilha não respondeu (instabilidade no Google).';
+            if (/Falha na API/.test(texto)) return 'A planilha não respondeu.';
+            return 'Não foi possível falar com a planilha.';
+        }
+
+        function fmtSyncTime(ms) {
+            if (!ms) return '';
+            const d = new Date(ms);
+            const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const mesmoDia = d.toDateString() === new Date().toDateString();
+            return mesmoDia ? hora : `${d.toLocaleDateString('pt-BR')} às ${hora}`;
+        }
+
+        // Linha de status do boletim: de quando são as notas e como atualizar de novo.
+        function renderGradesSyncStatus() {
+            const box = document.getElementById('boletim-sync-box');
+            if (!box) return;
+            if (!currentUser || !IS_PRODUCTION_API) { box.innerHTML = ''; return; }
+
+            const professor = currentUser.role === 'professor';
+            const quando = fmtSyncTime(gradesSyncedAt);
+            const partes = [];
+
+            if (gradesSyncError) {
+                partes.push(`<span class="font-semibold text-amber-800">${escapeHtml(gradesSyncError)}</span>`);
+                partes.push(professor
+                    ? `<span class="text-slate-500">${quando ? `Última leitura às ${escapeHtml(quando)}.` : 'Nenhuma leitura nesta sessão.'}</span>`
+                    : `<span class="text-slate-500">${quando ? `Estas são as notas salvas neste aparelho, de ${escapeHtml(quando)}.` : 'Estas são as notas salvas neste aparelho.'}</span>`);
+            } else if (quando) {
+                partes.push(professor
+                    ? `<span class="text-slate-500">Notas lidas da planilha às ${escapeHtml(quando)}.</span>`
+                    : `<span class="text-slate-500">Notas atualizadas em ${escapeHtml(quando)}.</span>`);
+            } else {
+                partes.push('<span class="text-slate-500">As notas da planilha são lidas ao abrir o boletim.</span>');
+            }
+
+            const pendente = readPendingQuiz();
+            if (!professor && pendente && currentUser.email
+                && String(pendente.email || '').toLowerCase() === String(currentUser.email).toLowerCase()) {
+                partes.push('<span class="font-semibold text-amber-800">Há uma nota de quiz aguardando envio: tentamos de novo quando a conexão voltar.</span>');
+            }
+
+            partes.push('<button type="button" onclick="refreshGradesNow()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-senai-primary hover:border-senai-blue">Atualizar agora</button>');
+            box.innerHTML = partes.join(' ');
+        }
+
+        // Botão "Atualizar agora", retorno da internet e volta para a aba chamam isto.
+        async function refreshGradesNow(silencioso) {
+            if (!currentUser || !IS_PRODUCTION_API) {
+                if (!silencioso) showToast('Modo demonstração: as notas ficam só nesta sessão.', 4000);
+                return false;
+            }
+
+            const ok = await refreshGradesFromSheet();
+            if (currentUser && currentUser.role === 'professor') {
+                cmsGrades = cmsGradeRows();
+                renderCmsGrades();
+            }
+            renderHomeShowcase();
+            renderBoletimIfVisible();
+            renderGradesSyncStatus();
+
+            if (!silencioso) {
+                showToast(ok
+                    ? 'Notas atualizadas a partir da planilha.'
+                    : (gradesSyncError || 'Não foi possível atualizar as notas agora.'), ok ? 3200 : 8000);
+            }
+            return ok;
+        }
 
         function loadGradesCache() {
             try {
@@ -3275,22 +3455,27 @@
                     return false;
                 }
                 db.grades[currentUser.email] = cached.grades;
+                gradesSyncedAt = Date.parse(cached.updatedAt || '') || 0;
                 return true;
             } catch (_) {
                 return false;
             }
         }
 
-        function saveGradesCache() {
+        function saveGradesCache(marcarAtualizado) {
             try {
                 if (!currentUser || currentUser.role !== 'aluno' || !currentUser.email) {
                     localStorage.removeItem(GRADES_CACHE_KEY);
                     return;
                 }
+                if (marcarAtualizado) gradesSyncedAt = Date.now();
                 const grades = db.grades[currentUser.email];
                 localStorage.setItem(GRADES_CACHE_KEY, JSON.stringify({
                     email: currentUser.email,
-                    grades: Array.isArray(grades) ? grades : []
+                    grades: Array.isArray(grades) ? grades : [],
+                    // O horário acompanha o espelho: é ele que o boletim mostra quando
+                    // a planilha não responde.
+                    updatedAt: gradesSyncedAt ? new Date(gradesSyncedAt).toISOString() : ''
                 }));
             } catch (_) {}
         }
@@ -3304,33 +3489,48 @@
         // as notas de todos os alunos (`listarNotas`) sem guardar nada no navegador.
         async function refreshGradesFromSheet() {
             if (!IS_PRODUCTION_API || !currentUser || !currentUser.sessionToken) return false;
+            if (gradesSyncing) return false;
+            gradesSyncing = true;
 
-            if (currentUser.role === 'professor') {
-                try {
+            try {
+                // Antes de reler, tenta o envio que ficou pendente: ele é idempotente e,
+                // se passar, a nota já aparece na leitura feita logo abaixo.
+                if (currentUser.role === 'aluno') await flushPendingQuiz();
+
+                if (currentUser.role === 'professor') {
                     const data = await callAppsScript({ action: 'listarNotas', token: currentUser.sessionToken });
-                    if (!data || !data.ok || !Array.isArray(data.grades)) return false;
+                    if (!data || !data.ok || !Array.isArray(data.grades)) {
+                        gradesSyncError = apiErrorMessage(data, 'A planilha não devolveu as notas.');
+                        return false;
+                    }
                     // A planilha é a fonte da verdade: substitui o retrato anterior.
                     db.grades = {};
                     data.grades.forEach(g => {
                         if (!db.grades[g.email]) db.grades[g.email] = [];
                         db.grades[g.email].push(g);
                     });
+                    gradesSyncedAt = Date.now();
+                    gradesSyncError = '';
                     return true;
-                } catch (_) {
+                }
+
+                if (currentUser.role !== 'aluno') return false;
+
+                const data = await callAppsScript({ action: 'minhasNotas', token: currentUser.sessionToken });
+                if (!data || !data.ok || !Array.isArray(data.grades)) {
+                    gradesSyncError = apiErrorMessage(data, 'A planilha não devolveu as notas.');
                     return false;
                 }
-            }
-
-            if (currentUser.role !== 'aluno') return false;
-
-            try {
-                const data = await callAppsScript({ action: 'minhasNotas', token: currentUser.sessionToken });
-                if (!data || !data.ok || !Array.isArray(data.grades)) return false;
                 db.grades[currentUser.email] = data.grades;
-                saveGradesCache();
+                gradesSyncedAt = Date.now();
+                gradesSyncError = '';
+                saveGradesCache(true);
                 return true;
-            } catch (_) {
+            } catch (err) {
+                gradesSyncError = describeSyncError(err);
                 return false;
+            } finally {
+                gradesSyncing = false;
             }
         }
 
@@ -3426,7 +3626,8 @@
                 answers.push(picked);
                 if (picked === quiz[i].ans) hits++;
             }
-            const score = parseFloat(((hits / quiz.length) * 10).toFixed(1));
+            // A nota definitiva é calculada no Apps Script, com o gabarito gravado na
+            // planilha: o navegador envia as respostas, nunca o valor da nota.
 
             // Mostra o gabarito e os comentários antes de registrar a nota.
             renderQuiz(quiz, answers);
@@ -3440,69 +3641,88 @@
             }
 
             const lessonLabel = lessonEntryLabel(lesson);
-            const entry = {
+            const baseEntry = {
                 courseId: course.id,
                 course: course.title,
                 lesson: lessonLabel,
-                date: new Date().toLocaleDateString('pt-BR'),
-                score
+                date: new Date().toLocaleDateString('pt-BR')
             };
 
-            const gradeList = db.grades[currentUser.email] || (db.grades[currentUser.email] = []);
-            const previous = gradeList.slice();
-            gradeList.unshift(entry);
-
-            // Envia a nota para a aba Notas usando o token de sessão emitido no login
+            // Só as respostas vão para a planilha; a nota volta calculada de lá.
             let syncedToSheet = !IS_PRODUCTION_API;
+            let registro = { ...baseEntry, score: parseFloat(((hits / quiz.length) * 10).toFixed(1)) };
             let lockedNotice = '';
+
             if (IS_PRODUCTION_API) {
+                let result = null;
                 try {
-                    const result = await callAppsScript({
+                    result = await callAppsScript({
                         action: 'saveGrade',
                         token: currentUser.sessionToken || '',
                         email: currentUser.email,
-                        ...entry
+                        ...baseEntry,
+                        answers: answers
                     });
-                    syncedToSheet = Boolean(result && result.ok);
-                    if (syncedToSheet && result.locked) {
+                } catch (_) {
+                    result = null;
+                }
+
+                if (result && result.ok) {
+                    syncedToSheet = true;
+                    registro = {
+                        ...baseEntry,
+                        date: String(result.date || baseEntry.date),
+                        score: Number(result.score)
+                    };
+                    if (typeof result.hits === 'number') hits = result.hits;
+                    if (result.locked) {
                         // A planilha já tinha essa nota: prevalece a registrada nela.
-                        gradeList[0] = { ...entry, date: String(result.date || entry.date), score: Number(result.score) };
                         lockedNotice = ' A planilha já tinha esta nota e ela foi mantida.';
                     }
-                    if (!syncedToSheet && result && result.code === 'SESSION_EXPIRED') {
-                        showToast('Sessão expirada: entre novamente para gravar a nota na planilha.', 9000);
-                    } else if (!syncedToSheet && result && result.error) {
-                        showToast(result.error, 9000);
-                    }
-                } catch (_) {
-                    syncedToSheet = false;
+                } else if (result && result.code === 'SESSION_EXPIRED') {
+                    showToast('Sessão expirada: entre novamente para gravar a nota na planilha.', 9000);
+                } else if (result && result.error) {
+                    showToast(apiErrorMessage(result, 'Não foi possível registrar a nota.'), 9000);
                 }
             }
 
             if (!syncedToSheet) {
-                // Sem gravação na planilha a nota não é definitiva: desfaz o registro
-                // local e libera uma nova tentativa.
-                db.grades[currentUser.email] = previous;
+                // Sem confirmação da planilha nada é definitivo. As respostas ficam
+                // guardadas e são reenviadas sozinhas assim que a conexão voltar.
+                savePendingQuiz({
+                    email: currentUser.email,
+                    courseId: baseEntry.courseId,
+                    course: baseEntry.course,
+                    lesson: lessonLabel,
+                    date: baseEntry.date,
+                    answers: answers,
+                    savedAt: new Date().toISOString()
+                });
                 quizInReview = false;
                 quizLocked = false;
                 renderQuiz(quiz);
-                msgBox.textContent = 'A nota NÃO foi gravada na planilha. Responda novamente para enviar.';
                 msgBox.className = 'text-xs sm:text-sm text-rose-600 font-bold';
-                return showToast('Não foi possível registrar a nota na planilha. Nada foi gravado: envie novamente.', 9000);
+                msgBox.textContent = 'A nota NÃO foi gravada na planilha. Suas respostas ficaram guardadas e serão reenviadas automaticamente; você também pode responder de novo.';
+                renderGradesSyncStatus();
+                return showToast('Não foi possível registrar a nota agora. Respostas guardadas: tentamos de novo quando a conexão voltar.', 9000);
             }
 
+            const gradeList = db.grades[currentUser.email] || (db.grades[currentUser.email] = []);
+            gradeList.unshift(registro);
+            clearPendingQuiz(course.id, lessonLabel);
             storeQuizAnswers(currentUser.email, course.id, lessonLabel, answers);
-            saveGradesCache();
+            saveGradesCache(true);
             quizLocked = true;
             const submitBtnEl = document.getElementById('quiz-submit-btn');
             if (submitBtnEl) { submitBtnEl.classList.add('hidden'); submitBtnEl.disabled = true; }
 
-            const finalScore = Number((gradeList[0] || entry).score);
+            const finalScore = Number(registro.score);
             const resultMsg = lockedNotice
-                ? `${gradeActivityLabel(entry)} já estava registrada na planilha: nota ${fmtGrade(finalScore)} mantida. Envio único: esta nota não pode ser refeita.`
-                : `${gradeActivityLabel(entry)} • ${hits}/${quiz.length} acertos • Nota ${fmtGrade(finalScore)} registrada no Boletim! Envio único: esta nota não pode ser refeita.`;
+                ? `${gradeActivityLabel(registro)} já estava registrada na planilha: nota ${fmtGrade(finalScore)} mantida. Envio único: esta nota não pode ser refeita.`
+                : `${gradeActivityLabel(registro)} • ${hits}/${quiz.length} acertos • Nota ${fmtGrade(finalScore)} registrada no Boletim! Envio único: esta nota não pode ser refeita.`;
             msgBox.className = 'text-xs sm:text-sm text-slate-600 font-medium';
             msgBox.innerHTML = `<span class="text-emerald-700 font-bold">✓ ${escapeHtml(resultMsg)}</span>`;
+            renderGradesSyncStatus();
             renderHomeShowcase();
             showToast(resultMsg, 6000);
         }
@@ -3596,6 +3816,7 @@
             renderReleasedCourses(email);
             const list = db.grades[email] || [];
             document.getElementById('boletim-student-info').textContent = st ? `${st.name} • Turma ${st.turma} • ${st.email}` : '';
+            renderGradesSyncStatus();
 
             const avg = list.length ? list.reduce((a, b) => a + Number(b.score || 0), 0) / list.length : 0;
             const situacao = gradeStatus(avg, list.length);
@@ -5384,7 +5605,15 @@
             syncGalleryFromSheet();
             if (currentUser) {
                 refreshGradesFromSheet().then(updated => {
-                    if (!updated || !currentUser) return;
+                    if (!currentUser) return;
+                    renderGradesSyncStatus();
+                    if (!updated) {
+                        // A planilha não respondeu: o boletim segue com o espelho local
+                        // e o status informa de quando são aquelas notas.
+                        renderHomeShowcase();
+                        renderBoletimIfVisible();
+                        return;
+                    }
                     renderHomeShowcase();
                     const boletimView = document.getElementById('view-boletim');
                     if (!boletimView || boletimView.classList.contains('hidden')) return;
@@ -5401,6 +5630,20 @@
             }
             syncCoursesFromSheet();
             syncPortalCoursesFromSheet(false);
+
+            // Sincronização resistente: voltar para a aba do boletim com o retrato velho
+            // ou recuperar a internet relê a planilha sem o aluno precisar fazer nada.
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden || !currentUser || gradesSyncing) return;
+                const boletim = document.getElementById('view-boletim');
+                if (!boletim || boletim.classList.contains('hidden')) return;
+                if (gradesSyncedAt && Date.now() - gradesSyncedAt < GRADES_STALE_MS) return;
+                refreshGradesNow(true);
+            });
+            window.addEventListener('online', () => {
+                if (currentUser) refreshGradesNow(true);
+            });
+
             navigateTo('inicio');
         });
     </script>

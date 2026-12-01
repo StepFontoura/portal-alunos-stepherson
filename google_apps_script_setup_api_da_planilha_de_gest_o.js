@@ -2170,6 +2170,10 @@ function handleDeleteGradeAction_(payload) {
 /**
  * Grava ou atualiza a nota de um aluno na aba Notas ao finalizar um Quiz no portal.
  * Exige token de sessão válido: aluno grava apenas a própria nota, professor grava qualquer uma.
+ *
+ * A nota do quiz é calculada AQUI, com o gabarito da aba `Cursos_Aulas`: o navegador
+ * envia só as respostas (`answers`). Assim, editar o JavaScript do portal (ou o valor
+ * de `score` enviado no console) não muda a nota que fica na planilha.
  */
 function handleSaveGradeAction(payload) {
   const session = validateSession_(payload.token);
@@ -2185,20 +2189,33 @@ function handleSaveGradeAction(payload) {
   const courseId = String(payload.courseId || '').trim();
   const course = String(payload.course || '').trim();
   const lesson = String(payload.lesson || '').trim();
-  const date = String(payload.date || '').trim();
-  const score = Number(payload.score);
+  const date = normalizeGradeDate_(payload.date) || formatTodayBR_();
+  let score = Number(payload.score);
+  let hits = null;
+  let total = null;
 
-  if (!email || !courseId || !lesson || isNaN(score)) {
+  if (!email || !courseId || !lesson) {
     return jsonResponse({ ok: false, error: 'Dados incompletos para salvar nota.' });
-  }
-
-  if (score < 0 || score > 10) {
-    return jsonResponse({ ok: false, error: 'Nota fora do intervalo permitido (0 a 10).' });
   }
 
   // Aluno só pode gravar a própria nota; professor pode lancar para qualquer aluno.
   if (session.role !== 'professor' && session.email !== email) {
     return jsonResponse({ ok: false, error: 'Sem permissão para gravar nota de outro usuário.' });
+  }
+
+  // Nota do aluno nunca vem do navegador: sai da correção no servidor.
+  // O lançamento manual (`score`) continua valendo só para o professor, que usa
+  // `createGrade`/`updateGrade` — aqui ele não envia respostas.
+  if (session.role !== 'professor') {
+    const correcao = correctQuizAnswers_(courseId, lesson, payload.answers);
+    if (!correcao.ok) return jsonResponse(correcao);
+    score = correcao.score;
+    hits = correcao.hits;
+    total = correcao.total;
+  }
+
+  if (!isFinite(score) || score < 0 || score > 10) {
+    return jsonResponse({ ok: false, error: 'Nota fora do intervalo permitido (0 a 10).' });
   }
 
   // Dois envios simultâneos do mesmo quiz não podem criar duas linhas em Notas.
@@ -2234,21 +2251,129 @@ function handleSaveGradeAction(payload) {
           locked: true,
           id: existente.id,
           date: existente.date,
-          score: existente.score
+          score: existente.score,
+          total: total,
+          serverGraded: true
         });
       }
 
       sheetNotas.getRange(existente.rowNumber, 6, 1, 2).setValues([[date, score]]);
-      return jsonResponse({ ok: true, updated: true, id: existente.id });
+      return jsonResponse({ ok: true, updated: true, id: existente.id, date: date, score: score });
     }
 
     // Caso seja nova avaliação, insere nova linha (com o ID da coluna H)
     const novoId = newGradeId_();
     sheetNotas.appendRow([email, userCpf_(ss, email), courseId, course, lesson, date, score, novoId]);
-    return jsonResponse({ ok: true, created: true, id: novoId });
+    return jsonResponse({
+      ok: true,
+      created: true,
+      id: novoId,
+      date: date,
+      score: score,
+      hits: hits,
+      total: total,
+      serverGraded: true
+    });
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Data de hoje no padrão da coluna `Data` da aba Notas (dd/mm/aaaa). */
+function formatTodayBR_() {
+  const hoje = new Date();
+  const pad = function (n) { return String(n).length < 2 ? '0' + n : String(n); };
+  return pad(hoje.getDate()) + '/' + pad(hoje.getMonth() + 1) + '/' + hoje.getFullYear();
+}
+
+/**
+ * Corrige as respostas de um quiz com o gabarito gravado na aba `Cursos_Aulas`.
+ * É a única fonte da nota do aluno: nada aqui depende do que o navegador calculou.
+ * Devolve { ok: true, score, hits, total } ou { ok: false, code, error }.
+ */
+function correctQuizAnswers_(courseId, lesson, respostas) {
+  let answers = respostas;
+  if (typeof answers === 'string') {
+    try {
+      answers = JSON.parse(answers);
+    } catch (err) {
+      answers = null;
+    }
+  }
+
+  if (!Array.isArray(answers) || !answers.length) {
+    return {
+      ok: false,
+      code: 'QUIZ_ANSWERS_REQUIRED',
+      error: 'O portal precisa enviar as respostas do quiz para calcular a nota. ' +
+        'Atualize a página (Ctrl+F5) e responda novamente.'
+    };
+  }
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Cursos_Aulas');
+  if (!sheet || sheet.getLastRow() < 2) {
+    return {
+      ok: false,
+      code: 'QUIZ_NOT_FOUND',
+      error: 'Nenhuma aula cadastrada na planilha para corrigir este quiz.'
+    };
+  }
+
+  const rows = sheet.getDataRange().getDisplayValues();
+  let quiz = null;
+
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const cursoId = String(r[0] || '').trim();
+    const nrAula = String(r[4] || '').trim();
+    const titulo = String(r[5] || '').trim();
+    if (!cursoId || !titulo) continue;
+    if (!sameCourseId_(cursoId, courseId)) continue;
+
+    // A aba Notas grava a atividade como "AULA 07 - Título", enquanto
+    // Cursos_Aulas separa número (coluna E) e título (coluna F).
+    const rotulo = (nrAula ? nrAula + ' - ' : '') + titulo;
+    if (!sameLessonLabel_(rotulo, lesson) && !sameLessonLabel_(titulo, lesson)) continue;
+
+    quiz = parseQuizColumn_(r[11]);
+    break;
+  }
+
+  if (!quiz || !quiz.length) {
+    return {
+      ok: false,
+      code: 'QUIZ_NOT_FOUND',
+      error: 'Esta aula não tem quiz nativo na planilha: a nota não pode ser corrigida.'
+    };
+  }
+
+  if (answers.length !== quiz.length) {
+    return {
+      ok: false,
+      code: 'QUIZ_INVALID',
+      error: 'Respostas incompletas: responda as ' + quiz.length + ' questões antes de finalizar.'
+    };
+  }
+
+  let acertos = 0;
+  for (let i = 0; i < quiz.length; i++) {
+    const escolha = Number(answers[i]);
+    const alternativas = Array.isArray(quiz[i].opts) ? quiz[i].opts.length : 0;
+    if (!isFinite(escolha) || Math.round(escolha) !== escolha || escolha < 0 || escolha >= alternativas) {
+      return {
+        ok: false,
+        code: 'QUIZ_INVALID',
+        error: 'Questão ' + (i + 1) + ': resposta inválida. Responda novamente.'
+      };
+    }
+    if (escolha === Number(quiz[i].ans)) acertos++;
+  }
+
+  const total = quiz.length;
+  // Mesma conta do portal: uma casa decimal de 0 a 10.
+  const score = Math.round((acertos / total) * 100) / 10;
+  return { ok: true, score: score, hits: acertos, total: total };
 }
 
 /**
