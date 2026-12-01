@@ -1153,6 +1153,10 @@ function handleSetUserCoursesAction_(payload) {
  * escrita exige sessão válida. A foto chega em base64, sobe para uma pasta do
  * Drive e a planilha guarda apenas a URL pública do arquivo — nunca o base64,
  * que estouraria o limite de célula.
+ *
+ * ATENÇÃO (Drive): subir foto exige que a implantação tenha a permissão de
+ * Drive autorizada. Rode `testarGaleriaDrive` uma vez no editor do Apps Script
+ * e aceite o acesso ao Drive; depois publique uma NOVA VERSÃO da implantação.
  */
 
 const LINKS_SHEET = 'Links_Uteis';
@@ -1163,6 +1167,9 @@ const GALLERY_HEADERS = [
 ];
 // Limite do base64 aceito (~6 MB). O portal já reduz a imagem para 1280 px antes de enviar.
 const GALLERY_MAX_BASE64 = 6 * 1024 * 1024;
+// Pasta do Drive onde as fotos ficam. O ID é guardado nas propriedades do script.
+const GALLERY_FOLDER_NAME = 'Portal dos Alunos — Galeria de Fotos';
+const GALLERY_FOLDER_PROP = 'PORTAL_GALLERY_FOLDER_ID';
 
 /**
  * Devolve a aba pedida, criando com o cabeçalho padrão se ela ainda não existir.
@@ -1178,12 +1185,46 @@ function ensureDataSheet_(ss, name, headers) {
 }
 
 /**
+ * Linhas de dados da aba (sem o cabeçalho), já como texto exibido na planilha.
+ */
+function dataRows_(sheet) {
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getDataRange().getDisplayValues().slice(1);
+}
+
+/**
+ * Insere uma linha no topo da lista (linha 2), igual à ordem mostrada no portal.
+ */
+function prependDataRow_(sheet, headers, values) {
+  sheet.insertRowBefore(2);
+  const range = sheet.getRange(2, 1, 1, headers.length);
+  range.setNumberFormat('@');
+  range.setValues([values]);
+}
+
+/**
+ * Remove a linha cujo ID (coluna A) é o informado e devolve a resposta padrão.
+ */
+function removeRowById_(sheetName, id, missingMessage) {
+  const sheet = getPortalSpreadsheet_().getSheetByName(sheetName);
+  const linha = dataRows_(sheet).findIndex(function (row) {
+    return String(row[0] || '').trim() === id;
+  });
+  if (linha < 0) return jsonResponse({ ok: false, error: missingMessage });
+
+  sheet.deleteRow(linha + 2);
+  return jsonResponse({ ok: true, removed: id });
+}
+
+/**
  * Pasta do Drive que guarda as fotos da galeria. O ID fica nas propriedades do
- * script para a pasta ser reaproveitada em todas as publicações.
+ * script, então toda publicação reaproveita a mesma pasta; se ela sumir do
+ * Drive, uma nova é criada no próximo envio.
  */
 function galleryFolder_() {
   const props = PropertiesService.getScriptProperties();
-  const salvo = props.getProperty('PORTAL_GALLERY_FOLDER_ID');
+  const salvo = props.getProperty(GALLERY_FOLDER_PROP);
+
   if (salvo) {
     try {
       return DriveApp.getFolderById(salvo);
@@ -1192,56 +1233,92 @@ function galleryFolder_() {
     }
   }
 
-  const nome = 'Portal dos Alunos — Galeria de Fotos';
-  const pastas = DriveApp.getFoldersByName(nome);
-  const folder = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(nome);
-  props.setProperty('PORTAL_GALLERY_FOLDER_ID', folder.getId());
+  const folder = DriveApp.createFolder(GALLERY_FOLDER_NAME);
+  props.setProperty(GALLERY_FOLDER_PROP, folder.getId());
   return folder;
 }
 
 /**
- * Nome e turma de quem publicou, lidos da aba `Usuarios` (fonte da verdade).
+ * Teste manual da permissão de Drive: rode esta função no editor do Apps Script
+ * (Executar > testarGaleriaDrive), aceite o acesso ao Drive e publique uma nova
+ * versão da implantação. Sem isso o Web App não consegue subir fotos.
+ */
+function testarGaleriaDrive() {
+  const folder = galleryFolder_();
+  const info = {
+    pasta: folder.getName(),
+    pastaId: folder.getId(),
+    urlDaPasta: folder.getUrl(),
+    jaTemArquivos: folder.getFiles().hasNext()
+  };
+  Logger.log(JSON.stringify(info, null, 2));
+  return info;
+}
+
+/**
+ * Erro de Drive vira instrução para o professor, não um erro cru no portal.
+ */
+function galleryErrorMessage_(err) {
+  const msg = String((err && err.message) || err || '');
+  if (/drive|permiss/i.test(msg)) {
+    return 'O Apps Script ainda não tem permissão para gravar no Drive. Abra o editor do ' +
+      'script, execute a função testarGaleriaDrive e aceite as permissões do Drive; depois ' +
+      'publique uma nova versão da implantação. A foto NÃO foi publicada.';
+  }
+  return msg;
+}
+
+/**
+ * Nome, turma e cursos liberados de quem publicou, lidos da aba `Usuarios`
+ * (fonte da verdade).
  */
 function authorInfo_(ss, email) {
-  const info = { nome: '', turma: '' };
-  const sheet = ss.getSheetByName('Usuarios');
-  if (!sheet || sheet.getLastRow() < 2) return info;
+  const info = { nome: '', turma: '', cursos: [] };
+  const alvo = String(email || '').trim().toLowerCase();
 
-  const rows = sheet.getDataRange().getDisplayValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim().toLowerCase() !== email) continue;
-    info.nome = String(rows[i][2] || '').trim();
-    info.turma = String(rows[i][4] || '').trim();
+  for (const row of dataRows_(ss.getSheetByName('Usuarios'))) {
+    if (String(row[0] || '').trim().toLowerCase() !== alvo) continue;
+    info.nome = String(row[2] || '').trim();
+    info.turma = String(row[4] || '').trim();
+    info.cursos = parseCourseIds_(row[5]);
     break;
   }
   return info;
 }
 
 /**
+ * O aluno só publica foto de curso liberado para ele; `TODOS` libera todos.
+ */
+function hasCourseAccess_(cursos, cursoId) {
+  const alvo = String(cursoId || '').trim().toLowerCase();
+  return (cursos || []).some(function (token) {
+    const id = String(token || '').trim().toLowerCase();
+    return id === 'todos' || id === alvo;
+  });
+}
+
+/**
  * Nome oficial do curso na aba `Cursos` (ou o próprio ID, se não achar).
  */
 function courseName_(ss, cursoId) {
-  const sheet = ss.getSheetByName('Cursos');
-  if (!sheet || sheet.getLastRow() < 2) return cursoId;
+  const alvo = String(cursoId || '').trim().toLowerCase();
 
-  const rows = sheet.getDataRange().getDisplayValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim().toLowerCase() !== String(cursoId).toLowerCase()) continue;
-    return String(rows[i][1] || '').trim() || cursoId;
+  for (const row of dataRows_(ss.getSheetByName('Cursos'))) {
+    if (String(row[0] || '').trim().toLowerCase() !== alvo) continue;
+    return String(row[1] || '').trim() || cursoId;
   }
-  return cursoId;
+  return String(cursoId || '');
 }
 
 /**
  * Sobe a imagem para o Drive e devolve a URL pública usada na galeria.
  */
 function saveGalleryImage_(base64, mimeType) {
-  const folder = galleryFolder_();
-  const mime = mimeType || 'image/jpeg';
+  const mime = String(mimeType || '').toLowerCase() === 'image/png' ? 'image/png' : 'image/jpeg';
   const blob = Utilities.newBlob(
     Utilities.base64Decode(base64), mime, 'foto_' + Date.now() + (mime === 'image/png' ? '.png' : '.jpg')
   );
-  const file = folder.createFile(blob);
+  const file = galleryFolder_().createFile(blob);
 
   let aviso = '';
   try {
@@ -1262,28 +1339,22 @@ function saveGalleryImage_(base64, mimeType) {
  * Aba `Links_Uteis` — leitura pública, mesmo contrato de campos do portal.
  */
 function handleListLinksAction_() {
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName(LINKS_SHEET);
-  if (!sheet || sheet.getLastRow() < 2) {
-    return jsonResponse({ ok: true, links: [], total: 0 });
-  }
-
-  const rows = sheet.getDataRange().getDisplayValues();
+  const sheet = getPortalSpreadsheet_().getSheetByName(LINKS_SHEET);
   const links = [];
 
-  for (let i = 1; i < rows.length; i++) {
-    const titulo = String(rows[i][1] || '').trim();
-    const url = String(rows[i][4] || '').trim();
-    if (!titulo || !url) continue;
+  dataRows_(sheet).forEach(function (row, i) {
+    const titulo = String(row[1] || '').trim();
+    const url = String(row[4] || '').trim();
+    if (!titulo || !url) return;
 
     links.push({
-      id: String(rows[i][0] || '').trim() || ('l' + i),
+      id: String(row[0] || '').trim() || ('l' + (i + 2)),
       title: titulo,
-      category: String(rows[i][2] || '').trim(),
-      desc: String(rows[i][3] || '').trim(),
+      category: String(row[2] || '').trim(),
+      desc: String(row[3] || '').trim(),
       url: url
     });
-  }
+  });
 
   return jsonResponse({ ok: true, links: links, total: links.length });
 }
@@ -1307,20 +1378,16 @@ function handleAddLinkAction_(payload) {
     const descricao = String(payload.descricao || '').trim() || 'Recurso indicado pelo professor.';
     const url = normalizeLink_(payload.url, 'URL');
 
-    if (!titulo) return jsonResponse({ ok: false, error: 'Informe o título do link.' });
-    if (!categoria) return jsonResponse({ ok: false, error: 'Informe a categoria do link.' });
+    if (!titulo || !categoria) {
+      return jsonResponse({ ok: false, error: 'Informe o título e a categoria do link.' });
+    }
     if (!url) return jsonResponse({ ok: false, error: 'Informe a URL do link.' });
 
-    const ss = getPortalSpreadsheet_();
-    const sheet = ensureDataSheet_(ss, LINKS_SHEET, LINKS_HEADERS);
-
+    const sheet = ensureDataSheet_(getPortalSpreadsheet_(), LINKS_SHEET, LINKS_HEADERS);
     const link = { id: 'l_' + Date.now(), title: titulo, category: categoria, desc: descricao, url: url };
 
-    // Entra na primeira linha de dados, igual à ordem mostrada no portal.
-    sheet.insertRowBefore(2);
-    const range = sheet.getRange(2, 1, 1, LINKS_HEADERS.length);
-    range.setNumberFormat('@');
-    range.setValues([[link.id, link.title, link.category, link.desc, link.url]]);
+    prependDataRow_(sheet, LINKS_HEADERS,
+      [link.id, link.title, link.category, link.desc, link.url]);
 
     return jsonResponse({ ok: true, link: link, total: Math.max(sheet.getLastRow() - 1, 0) });
   } catch (err) {
@@ -1344,53 +1411,35 @@ function handleRemoveLinkAction_(payload) {
   const id = String(payload.id || '').trim();
   if (!id) return jsonResponse({ ok: false, error: 'Informe o link a remover.' });
 
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName(LINKS_SHEET);
-  if (!sheet || sheet.getLastRow() < 2) {
-    return jsonResponse({ ok: false, error: 'Nenhum link cadastrado na planilha.' });
-  }
-
-  const rows = sheet.getDataRange().getDisplayValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim() !== id) continue;
-    sheet.deleteRow(i + 1);
-    return jsonResponse({ ok: true, removed: id });
-  }
-
-  return jsonResponse({ ok: false, error: 'Link não encontrado na planilha. Atualize a lista e tente novamente.' });
+  return removeRowById_(LINKS_SHEET, id,
+    'Link não encontrado na planilha. Atualize a lista e tente novamente.');
 }
 
 /**
  * Aba `Galeria_Fotos` — leitura pública, já no formato usado pelos cards do portal.
  */
 function handleListGalleryAction_() {
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName(GALLERY_SHEET);
-  if (!sheet || sheet.getLastRow() < 2) {
-    return jsonResponse({ ok: true, fotos: [], total: 0 });
-  }
-
-  const rows = sheet.getDataRange().getDisplayValues();
+  const sheet = getPortalSpreadsheet_().getSheetByName(GALLERY_SHEET);
   const fotos = [];
 
-  for (let i = 1; i < rows.length; i++) {
-    const imgUrl = String(rows[i][8] || '').trim();
-    const autor = String(rows[i][1] || '').trim();
-    if (!autor || !imgUrl) continue;
+  dataRows_(sheet).forEach(function (row, i) {
+    const autor = String(row[1] || '').trim();
+    const imgUrl = String(row[8] || '').trim();
+    if (!autor || !imgUrl) return;
 
-    const cursoId = String(rows[i][5] || '').trim();
+    const cursoId = String(row[5] || '').trim();
     fotos.push({
-      id: String(rows[i][0] || '').trim() || ('ph' + i),
+      id: String(row[0] || '').trim() || ('ph' + (i + 2)),
       author: autor,
-      role: String(rows[i][2] || '').trim().toLowerCase() === 'professor' ? 'professor' : 'aluno',
-      datetime: String(rows[i][3] || '').trim(),
-      turma: String(rows[i][4] || '').trim(),
+      role: String(row[2] || '').trim().toLowerCase() === 'professor' ? 'professor' : 'aluno',
+      datetime: String(row[3] || '').trim(),
+      turma: String(row[4] || '').trim(),
       courseId: cursoId,
-      courseName: String(rows[i][6] || '').trim() || cursoId,
-      obs: String(rows[i][7] || '').trim(),
+      courseName: String(row[6] || '').trim() || cursoId,
+      obs: String(row[7] || '').trim(),
       imgUrl: imgUrl
     });
-  }
+  });
 
   return jsonResponse({ ok: true, fotos: fotos, total: fotos.length });
 }
@@ -1409,22 +1458,30 @@ function handlePublishPhotoAction_(payload) {
     });
   }
 
+  const base64Bruto = String(payload.base64 || payload.imagem || '').trim();
+  const base64 = base64Bruto.indexOf(',') >= 0 ? base64Bruto.split(',').pop() : base64Bruto;
+  const cursoId = String(payload.courseId || '').trim();
+  const obs = String(payload.obs || '').trim().slice(0, 300);
+
+  if (!base64) return jsonResponse({ ok: false, error: 'Nenhuma imagem recebida.' });
+  if (base64.length > GALLERY_MAX_BASE64) {
+    return jsonResponse({ ok: false, error: 'A imagem é muito grande. Use uma foto de até 5 MB.' });
+  }
+  if (!cursoId) return jsonResponse({ ok: false, error: 'Selecione o curso da foto.' });
+
+  const ss = getPortalSpreadsheet_();
+  const autor = authorInfo_(ss, session.email);
+
+  // O aluno só publica em curso liberado na aba `Usuarios`; o professor, em qualquer um.
+  if (session.role !== 'professor' && !hasCourseAccess_(autor.cursos, cursoId)) {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Seu cadastro não tem esse curso liberado, então a foto não pode ser publicada nele.'
+    });
+  }
+
   try {
-    const base64Bruto = String(payload.base64 || payload.imagem || '').trim();
-    const base64 = base64Bruto.indexOf(',') >= 0 ? base64Bruto.split(',').pop() : base64Bruto;
-    const cursoId = String(payload.courseId || '').trim();
-    const obs = String(payload.obs || '').trim().slice(0, 300);
-
-    if (!base64) return jsonResponse({ ok: false, error: 'Nenhuma imagem recebida.' });
-    if (base64.length > GALLERY_MAX_BASE64) {
-      return jsonResponse({ ok: false, error: 'A imagem é muito grande. Use uma foto de até 5 MB.' });
-    }
-    if (!cursoId) return jsonResponse({ ok: false, error: 'Selecione o curso da foto.' });
-
-    const ss = getPortalSpreadsheet_();
-    const autor = authorInfo_(ss, session.email);
-    const cursoNome = String(payload.courseName || '').trim() || courseName_(ss, cursoId);
-
     const imagem = saveGalleryImage_(base64, payload.mimeType);
     const sheet = ensureDataSheet_(ss, GALLERY_SHEET, GALLERY_HEADERS);
 
@@ -1435,16 +1492,13 @@ function handlePublishPhotoAction_(payload) {
       datetime: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'),
       turma: autor.turma,
       courseId: cursoId,
-      courseName: cursoNome,
+      courseName: courseName_(ss, cursoId),
       obs: obs,
       imgUrl: imagem.url
     };
 
-    sheet.insertRowBefore(2);
-    const range = sheet.getRange(2, 1, 1, GALLERY_HEADERS.length);
-    range.setNumberFormat('@');
-    range.setValues([[foto.id, foto.author, foto.role, foto.datetime, foto.turma,
-      foto.courseId, foto.courseName, foto.obs, foto.imgUrl]]);
+    prependDataRow_(sheet, GALLERY_HEADERS, [foto.id, foto.author, foto.role, foto.datetime,
+      foto.turma, foto.courseId, foto.courseName, foto.obs, foto.imgUrl]);
 
     return jsonResponse({
       ok: true,
@@ -1454,7 +1508,7 @@ function handlePublishPhotoAction_(payload) {
       total: Math.max(sheet.getLastRow() - 1, 0)
     });
   } catch (err) {
-    return jsonResponse({ ok: false, error: err.message });
+    return jsonResponse({ ok: false, error: galleryErrorMessage_(err) });
   }
 }
 
@@ -1475,20 +1529,8 @@ function handleRemovePhotoAction_(payload) {
   const id = String(payload.id || '').trim();
   if (!id) return jsonResponse({ ok: false, error: 'Informe a foto a remover.' });
 
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName(GALLERY_SHEET);
-  if (!sheet || sheet.getLastRow() < 2) {
-    return jsonResponse({ ok: false, error: 'Nenhuma foto cadastrada na planilha.' });
-  }
-
-  const rows = sheet.getDataRange().getDisplayValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim() !== id) continue;
-    sheet.deleteRow(i + 1);
-    return jsonResponse({ ok: true, removed: id });
-  }
-
-  return jsonResponse({ ok: false, error: 'Foto não encontrada na planilha. Atualize a galeria e tente novamente.' });
+  return removeRowById_(GALLERY_SHEET, id,
+    'Foto não encontrada na planilha. Atualize a galeria e tente novamente.');
 }
 
 /**

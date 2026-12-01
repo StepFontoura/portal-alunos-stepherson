@@ -192,7 +192,14 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 > * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
 > * **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a própria nota.
 > * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
-> * **Galeria e links na planilha**: `listarLinks`, `addLink` e `removeLink` (+ `listarGaleria`, `publicarFoto`, `removerFoto`). A foto é enviada em base64, sobe para a pasta **Portal dos Alunos — Galeria de Fotos** no Drive e a aba `Galeria_Fotos` guarda **apenas a URL pública** do arquivo. Leitura pública; escrita com token (publicar foto: aluno ou professor; o resto: professor). Enquanto a implantação não for republicada, o `index.html` mantém os dados locais como fallback.
+> * **Galeria e links na planilha**: `listarLinks`, `addLink` e `removeLink` (+ `listarGaleria`, `publicarFoto`, `removerFoto`). A foto é enviada em base64, sobe para a pasta **Portal dos Alunos — Galeria de Fotos** no Drive e a aba `Galeria_Fotos` guarda **apenas a URL pública** do arquivo. Leitura pública; escrita com token (publicar foto: aluno ou professor; o resto: professor). O aluno só publica foto de curso que está em `Cursos_Liberados` na aba `Usuarios` (`TODOS` libera todos); o professor publica em qualquer curso. Enquanto a implantação não for republicada, o `index.html` mantém os dados locais como fallback.
+>
+> **Permissão do Drive (obrigatória para a galeria):** depois de colar este arquivo, execute
+> uma vez a função `testarGaleriaDrive` (**Executar → testarGaleriaDrive**) e aceite o acesso ao
+> Drive. O retorno mostra o nome, o ID e o link da pasta **Portal dos Alunos — Galeria de Fotos**,
+> criada no seu Drive. Sem esse aceite, publicar foto falha com
+> `Você não tem permissão para chamar DriveApp...`; nesse caso o portal exibe a instrução de
+> reautorizar em vez de um erro cru. Publique a nova versão da implantação **depois** do aceite.
 
 > **Criar a planilha sem digitar nada:** em um projeto **autônomo** (script.google.com),
 > rode `criarPlanilhaDoPortal()`. Ele cria a planilha no Drive, monta todas as abas com o

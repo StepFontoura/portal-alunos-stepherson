@@ -1248,6 +1248,23 @@
 
         const IS_PRODUCTION_API = Boolean(APP_CONFIG.APPS_SCRIPT_URL && APP_CONFIG.APPS_SCRIPT_URL.startsWith('https://'));
 
+        // Escapa texto vindo da planilha (autor, observação, título de link...) antes
+        // de entrar em template de innerHTML.
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Id vindo da planilha só pode ter caracteres seguros: ele vai para dentro
+        // de onclick="deletePhoto('...')" e de URLs internas.
+        function safeId(value) {
+            return String(value == null ? '' : value).replace(/[^A-Za-z0-9_-]/g, '');
+        }
+
         // Traduz a resposta de erro da API em uma mensagem acionável. O caso mais comum
         // é a implantação do Web App estar em uma versão anterior do script, sem as
         // ações de cadastro (addLesson/addUser/listAulas/listUsuarios).
@@ -2367,24 +2384,26 @@
             const curT = tSel.value || 'ALL';
 
             cSel.innerHTML = '<option value="ALL">Todos os Cursos</option>' +
-                Object.values(db.courses).map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+                Object.values(db.courses).map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
 
             const turmas = [...new Set(db.photos.map(p => p.turma))];
             tSel.innerHTML = '<option value="ALL">Todas as Turmas</option>' +
-                turmas.map(t => `<option value="${t}">Turma ${t}</option>`).join('');
+                turmas.map(t => `<option value="${escapeHtml(t)}">Turma ${escapeHtml(t)}</option>`).join('');
 
             cSel.value = curC;
             tSel.value = curT;
         }
 
         function renderPhotoCardHtml(p, allowDelete) {
-            const caption = buildOfficialCaption(p);
+            const caption = escapeHtml(buildOfficialCaption(p));
+            const fotoId = safeId(p.id);
+            const imgUrl = escapeHtml(p.imgUrl);
             const isProf = p.role === 'professor';
             return `
                 <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-all flex flex-col justify-between group">
                     <div>
-                        <div onclick="openLightbox('${p.id}')" class="aspect-[16/10] bg-slate-900 overflow-hidden cursor-pointer relative">
-                            <img src="${p.imgUrl}" alt="${caption}" onerror="this.src='https://placehold.co/800x500/004587/FFFFFF?text=Registro+SENAI'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        <div onclick="openLightbox('${fotoId}')" class="aspect-[16/10] bg-slate-900 overflow-hidden cursor-pointer relative">
+                            <img src="${imgUrl}" alt="${caption}" onerror="this.src='https://placehold.co/800x500/004587/FFFFFF?text=Registro+SENAI'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                             <div class="absolute top-2.5 left-2.5">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase shadow ${isProf ? 'bg-senai-amber text-senai-graphite' : 'bg-senai-primary text-white'}">
                                     ${isProf ? '★ Professor' : 'Aluno'}
@@ -2399,13 +2418,13 @@
                             <div class="text-xs font-bold text-senai-primary leading-snug">
                                 ${caption}
                             </div>
-                            ${p.obs ? `<p class="text-xs text-slate-600 leading-relaxed">${p.obs}</p>` : ''}
+                            ${p.obs ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(p.obs)}</p>` : ''}
                         </div>
                     </div>
 
                     ${allowDelete && currentUser?.role === 'professor' ? `
                         <div class="px-4 pb-3 pt-1 flex justify-end">
-                            <button onclick="deletePhoto('${p.id}')" class="text-[11px] font-bold text-rose-600 hover:underline">Remover foto</button>
+                            <button onclick="deletePhoto('${fotoId}')" class="text-[11px] font-bold text-rose-600 hover:underline">Remover foto</button>
                         </div>
                     ` : ''}
                 </div>
@@ -2453,7 +2472,7 @@
                 ? cmsCourseList().map(c => c.value)
                 : studentCourseIds();
             const sel = document.getElementById('photo-course-select');
-            sel.innerHTML = allowed.map(id => `<option value="${id}">${courseTitleById(id)}</option>`).join('');
+            sel.innerHTML = allowed.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(courseTitleById(id))}</option>`).join('');
 
             updateCaptionPreview();
             const m = document.getElementById('upload-photo-modal');
@@ -2635,12 +2654,14 @@
         // 6. LINKS ÚTEIS E FÓRUM HÍBRIDO
         // ---------------------------------------------------------------------
         function renderPublicLinks() {
-            document.getElementById('public-links-grid').innerHTML = db.links.map(l => `
-                <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="bg-senai-bg hover:bg-white rounded-2xl border border-slate-200 hover:border-senai-blue p-5 transition-all flex flex-col justify-between group shadow-sm hover:shadow-md">
+            // Só http(s) vira href: um link colado na planilha não pode virar javascript:.
+            const links = db.links.filter(l => /^https?:\/\//i.test(l.url || ''));
+            document.getElementById('public-links-grid').innerHTML = links.map(l => `
+                <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="bg-senai-bg hover:bg-white rounded-2xl border border-slate-200 hover:border-senai-blue p-5 transition-all flex flex-col justify-between group shadow-sm hover:shadow-md">
                     <div>
-                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-senai-primary text-[10px] font-bold uppercase">${l.category}</span>
-                        <h3 class="font-display font-bold text-base text-senai-graphite group-hover:text-senai-primary mt-2">${l.title}</h3>
-                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${l.desc}</p>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-senai-primary text-[10px] font-bold uppercase">${escapeHtml(l.category)}</span>
+                        <h3 class="font-display font-bold text-base text-senai-graphite group-hover:text-senai-primary mt-2">${escapeHtml(l.title)}</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(l.desc)}</p>
                     </div>
                     <div class="mt-4 text-xs font-bold text-senai-primary flex items-center gap-1">
                         Acessar recurso externo →
@@ -3187,18 +3208,18 @@
 
             document.getElementById('cms-links-list').innerHTML = db.links.map(l => `
                 <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
-                    <div><strong class="text-senai-graphite">${l.title}</strong> <span class="text-slate-400">(${l.category})</span></div>
-                    <button onclick="removeCmsLink('${l.id}')" class="text-rose-600 font-bold hover:underline">Remover</button>
+                    <div><strong class="text-senai-graphite">${escapeHtml(l.title)}</strong> <span class="text-slate-400">(${escapeHtml(l.category)})</span></div>
+                    <button onclick="removeCmsLink('${safeId(l.id)}')" class="text-rose-600 font-bold hover:underline">Remover</button>
                 </div>
             `).join('');
 
             document.getElementById('cms-gallery-tbody').innerHTML = db.photos.map(p => `
                 <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3 font-bold">${p.author}</td>
-                    <td class="py-2.5 px-3 font-mono">${p.datetime}</td>
-                    <td class="py-2.5 px-3">${p.turma}</td>
-                    <td class="py-2.5 px-3">${p.courseName}</td>
-                    <td class="py-2.5 px-3 text-right"><button onclick="deletePhoto('${p.id}')" class="text-rose-600 font-bold hover:underline">Remover</button></td>
+                    <td class="py-2.5 px-3 font-bold">${escapeHtml(p.author)}</td>
+                    <td class="py-2.5 px-3 font-mono">${escapeHtml(p.datetime)}</td>
+                    <td class="py-2.5 px-3">${escapeHtml(p.turma)}</td>
+                    <td class="py-2.5 px-3">${escapeHtml(p.courseName)}</td>
+                    <td class="py-2.5 px-3 text-right"><button onclick="deletePhoto('${safeId(p.id)}')" class="text-rose-600 font-bold hover:underline">Remover</button></td>
                 </tr>
             `).join('');
         }
@@ -3573,12 +3594,12 @@
 
                 linksFromSheet = true;
                 db.links = data.links.map(l => ({
-                    id: String(l.id || ''),
+                    id: safeId(l.id),
                     title: String(l.title || ''),
                     category: String(l.category || 'Recurso'),
                     desc: String(l.desc || ''),
                     url: String(l.url || '')
-                })).filter(l => l.title && l.url);
+                })).filter(l => l.title && /^https?:\/\//i.test(l.url));
 
                 renderPublicLinks();
                 if (isProfessor()) renderAllCms();
@@ -3599,7 +3620,7 @@
 
                 galleryFromSheet = true;
                 db.photos = data.fotos.map(p => ({
-                    id: String(p.id || ''),
+                    id: safeId(p.id),
                     author: String(p.author || ''),
                     role: p.role === 'professor' ? 'professor' : 'aluno',
                     datetime: String(p.datetime || ''),
