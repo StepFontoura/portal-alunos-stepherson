@@ -25,7 +25,8 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
 - **Login de aluno** (e-mail + CPF) e **login docente** (e-mail + senha).
 - **Sala de aula em 5 etapas**: slides, videoaula, áudio/podcast com estúdio animado,
   apostila com caderno de anotações e quiz avaliativo.
-- **Boletim** com notas do quiz, média e situação do aluno.
+- **Boletim** com cada quiz registrado como “Atividade da Aula X”, média final do curso e
+  situação do aluno (aprovado a partir de 6,1 — padrão SENAI MSEP).
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 

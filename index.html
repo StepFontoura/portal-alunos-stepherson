@@ -860,6 +860,14 @@
                     <div id="boletim-courses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                 </div>
 
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-display font-bold text-sm text-senai-graphite">Média final do curso</h3>
+                        <span class="text-[11px] text-slate-500">Regra SENAI MSEP: aprovado com média ≥ 6,1</span>
+                    </div>
+                    <div id="boletim-course-averages" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="p-5 rounded-2xl bg-blue-50/70 border border-blue-200/70">
                         <span class="text-xs font-semibold text-senai-primary">Média Geral</span>
@@ -958,6 +966,42 @@
                             <div class="sm:col-span-2">
                                 <label for="cms-lesson-forms" class="block text-[11px] font-bold text-senai-primary mb-1">Link do Google Forms (Quiz)</label>
                                 <input type="url" id="cms-lesson-forms" placeholder="https://docs.google.com/forms/d/ID/viewform" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-3 pt-1">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                    <label for="cms-lesson-quiz" class="block text-[11px] font-bold text-senai-primary">Questões do Quiz Nativo (cole o HTML ou o Apps Script)</label>
+                                    <span id="cms-quiz-hint" class="text-[10px] font-semibold text-slate-400">0 questões</span>
+                                </div>
+                                <textarea id="cms-lesson-quiz" rows="6" oninput="updateQuizCodeHint()" placeholder='Cole aqui as questões em HTML (div class="questao" data-correta="B") ou a lista em Apps Script ([{ q: "...", opts: ["...", "..."], ans: 1, comment: "...", optComments: ["...", "..."] }]).'
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[11px] font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-senai-primary"></textarea>
+                                <details class="mt-2">
+                                    <summary class="text-[11px] font-bold text-senai-primary cursor-pointer">Modelo pronto para copiar (HTML ou Apps Script)</summary>
+                                    <div class="mt-2 grid grid-cols-1 xl:grid-cols-2 gap-2">
+                                        <pre class="p-3 rounded-xl bg-slate-900 text-slate-100 text-[10px] leading-relaxed overflow-x-auto whitespace-pre-wrap">&lt;div class="questao" data-correta="B"&gt;
+  &lt;p class="enunciado"&gt;Qual é o objetivo da conferência cega?&lt;/p&gt;
+  &lt;ul&gt;
+    &lt;li data-alt="A" data-comentario="Ela depende da nota fiscal."&gt;Acelerar a conferência&lt;/li&gt;
+    &lt;li data-alt="B" data-comentario="É exatamente o objetivo."&gt;Contar sem olhar a nota fiscal&lt;/li&gt;
+    &lt;li data-alt="C" data-comentario="Não é uma etapa do recebimento."&gt;Dispensar o inventário&lt;/li&gt;
+  &lt;/ul&gt;
+  &lt;p class="comentario"&gt;A contagem cega evita induzir o conferente.&lt;/p&gt;
+&lt;/div&gt;</pre>
+                                        <pre class="p-3 rounded-xl bg-slate-900 text-slate-100 text-[10px] leading-relaxed overflow-x-auto whitespace-pre-wrap">[
+  {
+    q: 'Qual é o objetivo da conferência cega?',
+    opts: ['Acelerar a conferência', 'Contar sem olhar a nota fiscal', 'Dispensar o inventário'],
+    ans: 1,
+    comment: 'A contagem cega evita induzir o conferente.',
+    optComments: [
+      'Ela depende da nota fiscal.',
+      'É exatamente o objetivo.',
+      'Não é uma etapa do recebimento.'
+    ]
+  }
+]</pre>
+                                    </div>
+                                </details>
+                                <p class="text-[11px] text-slate-500 leading-relaxed mt-2">Cole de 15 a 30 questões por aula. O código não é executado: o portal lê as questões, monta o quiz nativo e lança a nota em <strong>Meu Boletim</strong>. Os comentários aparecem para o aluno ao finalizar, marcando a alternativa correta e a que ele escolheu.</p>
                             </div>
                         </div>
 
@@ -3015,58 +3059,102 @@
             document.getElementById('qtab-forms').className = mode === 'forms' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-senai-primary text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
         }
 
-        function renderQuiz(qs) {
+        function renderQuiz(qs, answers) {
             const list = document.getElementById('quiz-questions-list');
             const submitBtn = document.getElementById('quiz-submit-btn');
+            const msg = document.getElementById('quiz-result-msg');
+            quizInReview = Array.isArray(answers);
 
             if (!qs || !qs.length) {
-                list.innerHTML = '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">Esta aula ainda não tem quiz nativo. Use a aba <strong>Google Forms</strong> quando o formulário estiver cadastrado no CMS.</div>';
-                document.getElementById('quiz-result-msg').textContent = 'Sem questões nativas para esta aula.';
+                quizInReview = false;
+                list.innerHTML = '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">Esta aula ainda não tem quiz nativo. No CMS (aba 1) cole as questões em <strong>Questões do Quiz Nativo</strong> ou use a aba <strong>Google Forms</strong>.</div>';
+                msg.textContent = 'Sem questões nativas para esta aula.';
                 if (submitBtn) submitBtn.classList.add('hidden');
                 return;
             }
 
-            if (submitBtn) submitBtn.classList.remove('hidden');
-            document.getElementById('quiz-result-msg').textContent = 'Responda às questões para registrar sua nota no Boletim.';
-            list.innerHTML = qs.map((item, i) => `
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                    <div class="font-display font-bold text-sm text-senai-graphite">${i + 1}. ${item.q}</div>
-                    <div class="space-y-1.5">
-                        ${item.opts.map((o, oi) => `
-                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-senai-blue cursor-pointer text-xs sm:text-sm">
-                                <input type="radio" name="qq_${i}" value="${oi}">
-                                <span>${o}</span>
-                            </label>
-                        `).join('')}
-                    </div>
-                </div>
-            `).join('');
+            if (submitBtn) {
+                submitBtn.classList.remove('hidden');
+                submitBtn.textContent = quizInReview ? '↺ Refazer quiz' : 'Finalizar e Registrar Nota';
+            }
+            if (!quizInReview) msg.textContent = 'Responda às questões para registrar sua nota no Boletim.';
+
+            list.innerHTML = qs.map((item, qi) => {
+                const picked = quizInReview ? answers[qi] : -1;
+                const options = item.opts.map((opt, oi) => {
+                    const right = quizInReview && oi === item.ans;
+                    const wrongPick = quizInReview && oi === picked && picked !== item.ans;
+                    const note = quizInReview ? ((item.optComments || [])[oi] || '') : '';
+                    const tone = right
+                        ? 'border-emerald-300 bg-emerald-50'
+                        : wrongPick
+                            ? 'border-rose-300 bg-rose-50'
+                            : 'border-slate-200 bg-white';
+                    const seal = right
+                        ? '<span class="ml-auto shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Correta</span>'
+                        : wrongPick
+                            ? '<span class="ml-auto shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Sua resposta</span>'
+                            : '';
+                    return `
+                        <label class="flex flex-wrap sm:flex-nowrap items-start gap-2.5 p-2.5 rounded-xl border ${tone} ${quizInReview ? '' : 'hover:border-senai-blue cursor-pointer'} text-xs sm:text-sm">
+                            <input type="radio" name="qq_${qi}" value="${oi}" ${picked === oi ? 'checked' : ''} ${quizInReview ? 'disabled' : ''} class="mt-0.5">
+                            <span class="font-bold text-slate-500 shrink-0">${QUIZ_LETTERS.charAt(oi)})</span>
+                            <span class="min-w-0 flex-1">${escapeHtml(opt)}${note ? `<span class="block mt-0.5 text-[11px] text-slate-500 leading-snug">${escapeHtml(note)}</span>` : ''}</span>
+                            ${seal}
+                        </label>`;
+                }).join('');
+
+                return `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div class="font-display font-bold text-sm text-senai-graphite">${qi + 1}. ${escapeHtml(item.q)}</div>
+                        <div class="space-y-1.5">${options}</div>
+                        ${quizInReview && item.comment ? `<div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-[11px] sm:text-xs text-slate-700 leading-relaxed"><strong class="text-senai-primary">Comentário do professor:</strong> ${escapeHtml(item.comment)}</div>` : ''}
+                    </div>`;
+            }).join('');
         }
 
         async function submitQuiz() {
             const course = db.courses[activeCourseId];
             const lesson = course.lessons[activeLessonIdx];
+            const quiz = lesson.quiz || [];
+
+            if (quizInReview) {
+                renderQuiz(quiz);
+                return;
+            }
+            if (!quiz.length) return showToast('Esta aula não tem quiz nativo cadastrado.');
+
             let hits = 0;
-            for (let i = 0; i < lesson.quiz.length; i++) {
+            const answers = [];
+            for (let i = 0; i < quiz.length; i++) {
                 const sel = document.querySelector(`input[name="qq_${i}"]:checked`);
                 if (!sel) return showToast(`Responda à questão ${i + 1}.`);
-                if (parseInt(sel.value) === lesson.quiz[i].ans) hits++;
+                const picked = parseInt(sel.value, 10);
+                answers.push(picked);
+                if (picked === quiz[i].ans) hits++;
             }
-            const score = parseFloat(((hits / lesson.quiz.length) * 10).toFixed(1));
+            const score = parseFloat(((hits / quiz.length) * 10).toFixed(1));
+
+            // Mostra o gabarito e os comentários antes de registrar a nota.
+            renderQuiz(quiz, answers);
 
             // O quiz grava nota apenas na conta do próprio aluno autenticado.
             // O perfil docente usa o quiz para testar a aula, sem gravar nota de aluno.
             if (currentUser.role !== 'aluno') {
-                document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">✓ ${hits}/${lesson.quiz.length} acertos (modo docente)</span>`;
+                document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">✓ ${hits}/${quiz.length} acertos (modo docente) — confira os comentários de cada alternativa</span>`;
                 return showToast('Modo docente: o resultado não é gravado no boletim de alunos.');
             }
 
-            const targetEmail = currentUser.email;
-            const label = `${lesson.num} - ${lesson.title}`;
-            const entry = { courseId: course.id, course: course.title, lesson: label, date: new Date().toLocaleDateString('pt-BR'), score };
-            if (!db.grades[targetEmail]) db.grades[targetEmail] = [];
-            const idx = db.grades[targetEmail].findIndex(g => g.courseId === course.id && g.lesson === label);
-            if (idx >= 0) db.grades[targetEmail][idx] = entry; else db.grades[targetEmail].unshift(entry);
+            const entry = {
+                courseId: course.id,
+                course: course.title,
+                lesson: `${lesson.num} - ${lesson.title}`,
+                date: new Date().toLocaleDateString('pt-BR'),
+                score
+            };
+            if (!db.grades[currentUser.email]) db.grades[currentUser.email] = [];
+            const idx = db.grades[currentUser.email].findIndex(g => g.courseId === course.id && g.lesson === entry.lesson);
+            if (idx >= 0) db.grades[currentUser.email][idx] = entry; else db.grades[currentUser.email].unshift(entry);
 
             // Envia a nota para a aba Notas usando o token de sessão emitido no login
             let syncedToSheet = !IS_PRODUCTION_API;
@@ -3075,7 +3163,7 @@
                     const result = await callAppsScript({
                         action: 'saveGrade',
                         token: currentUser.sessionToken || '',
-                        email: targetEmail,
+                        email: currentUser.email,
                         ...entry
                     });
                     syncedToSheet = Boolean(result && result.ok);
@@ -3087,10 +3175,10 @@
                 }
             }
 
-            const resultMsg = syncedToSheet
-                ? `✓ Nota ${score.toFixed(1)} registrada no Boletim!`
-                : `✓ Nota ${score.toFixed(1)} salva neste navegador (sincronização pendente).`;
-            document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">${resultMsg}</span>`;
+            const resultMsg = `${gradeActivityLabel(entry)} • ${hits}/${quiz.length} acertos • ${syncedToSheet
+                ? `Nota ${fmtGrade(score)} registrada no Boletim!`
+                : `Nota ${fmtGrade(score)} salva neste navegador (sincronização pendente).`}`;
+            document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">✓ ${resultMsg}</span>`;
             renderHomeShowcase();
             showToast(resultMsg);
         }
@@ -3150,44 +3238,121 @@
             }).join('');
         }
 
+        // Regra de aprovação do padrão SENAI MSEP: média final maior ou igual a 6,1.
+        const PASSING_GRADE = 6.1;
+
+        function fmtGrade(value) {
+            const n = Number(value);
+            return (isNaN(n) ? 0 : n).toFixed(1).replace('.', ',');
+        }
+
+        // Cada quiz entra no boletim como "Atividade da Aula X", com X = Nr_Aula
+        // (a planilha guarda o nome da aula como "AULA 07 - Título").
+        function gradeActivityLabel(g) {
+            const m = /^(?:AULA\s*)?(\d+)/i.exec(String((g && g.lesson) || '').trim());
+            return m ? `Atividade da Aula ${m[1]}` : 'Atividade da Aula';
+        }
+
+        function gradeLessonTitle(g) {
+            const label = String((g && g.lesson) || '').trim();
+            const m = /^(?:AULA\s*)?\d+\s*[-–—]\s*(.+)$/i.exec(label);
+            if (m) return m[1];
+            return /^(?:AULA\s*)?\d+$/i.test(label) ? '' : label;
+        }
+
+        function gradeStatus(media, count) {
+            if (!count) return { text: 'Em Andamento', tone: 'bg-slate-100 text-slate-600', ok: false };
+            return media >= PASSING_GRADE
+                ? { text: 'Aprovado', tone: 'bg-emerald-100 text-emerald-800', ok: true }
+                : { text: 'Recuperação', tone: 'bg-amber-100 text-amber-800', ok: false };
+        }
+
         function renderBoletim(email) {
             const st = db.users.find(u => u.email === email) || (currentUser?.email === email ? currentUser : null);
             renderReleasedCourses(email);
             const list = db.grades[email] || [];
             document.getElementById('boletim-student-info').textContent = st ? `${st.name} • Turma ${st.turma} • ${st.email}` : '';
-            const avg = list.length ? (list.reduce((a, b) => a + b.score, 0) / list.length).toFixed(1) : '0.0';
-            document.getElementById('kpi-avg').textContent = avg;
-            document.getElementById('kpi-count').textContent = list.length;
-            document.getElementById('kpi-status').textContent = list.length === 0 ? 'Em Andamento' : (parseFloat(avg) >= 7 ? 'Aprovado' : 'Recuperação');
 
-            const linhaNota = g => `
+            const avg = list.length ? list.reduce((a, b) => a + Number(b.score || 0), 0) / list.length : 0;
+            const situacao = gradeStatus(avg, list.length);
+            document.getElementById('kpi-avg').textContent = fmtGrade(avg);
+            document.getElementById('kpi-count').textContent = list.length;
+            const kpiStatus = document.getElementById('kpi-status');
+            kpiStatus.textContent = situacao.text;
+            kpiStatus.className = `font-display text-2xl font-extrabold mt-1.5 ${list.length === 0 ? 'text-amber-700' : (situacao.ok ? 'text-emerald-700' : 'text-rose-600')}`;
+
+            // Média por curso: reúne as atividades de cada curso e aplica a regra de aprovação.
+            const porCurso = new Map();
+            list.forEach(g => {
+                const key = courseIdKey(g.courseId) || String(g.course || '');
+                if (!porCurso.has(key)) {
+                    porCurso.set(key, { course: g.course || courseTitleById(key) || String(key), scores: [] });
+                }
+                porCurso.get(key).scores.push(Number(g.score) || 0);
+            });
+
+            const mediaCursoBox = document.getElementById('boletim-course-averages');
+            if (mediaCursoBox) {
+                mediaCursoBox.innerHTML = porCurso.size
+                    ? [...porCurso.values()].map(c => {
+                        const media = c.scores.reduce((a, b) => a + b, 0) / c.scores.length;
+                        const stc = gradeStatus(media, c.scores.length);
+                        return `
+                            <div class="p-4 rounded-2xl border ${stc.ok ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/50'}">
+                                <div class="text-[10px] font-extrabold uppercase text-slate-500">Média final do curso</div>
+                                <div class="font-display text-sm font-extrabold text-senai-graphite mt-1 leading-snug">${escapeHtml(c.course)}</div>
+                                <div class="flex items-end justify-between gap-2 mt-2">
+                                    <div>
+                                        <div class="font-display text-2xl font-extrabold ${stc.ok ? 'text-emerald-700' : 'text-rose-600'}">${fmtGrade(media)}</div>
+                                        <div class="text-[11px] text-slate-500">${c.scores.length} atividade(s)</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${stc.tone}">${stc.text}</span>
+                                </div>
+                                <div class="text-[10px] text-slate-500 mt-2 pt-2 border-t border-slate-200/70">Aprovação a partir de ${fmtGrade(PASSING_GRADE)}</div>
+                            </div>`;
+                    }).join('')
+                    : '<div class="sm:col-span-2 lg:col-span-3 p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">A média do curso aparece aqui após a primeira atividade avaliativa.</div>';
+            }
+
+            const linhaNota = g => {
+                const ok = (Number(g.score) || 0) >= PASSING_GRADE;
+                const titulo = gradeLessonTitle(g);
+                return `
                 <tr class="hover:bg-slate-50">
                     <td class="py-3.5 px-4 font-bold text-senai-graphite">${escapeHtml(g.course)}</td>
-                    <td class="py-3.5 px-4 text-slate-600">${escapeHtml(g.lesson)}</td>
+                    <td class="py-3.5 px-4 text-slate-600">
+                        <div class="font-semibold text-senai-graphite">${escapeHtml(gradeActivityLabel(g))}</div>
+                        ${titulo ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(titulo)}</div>` : ''}
+                    </td>
                     <td class="py-3.5 px-4 text-slate-500">${escapeHtml(g.date)}</td>
-                    <td class="py-3.5 px-4 text-center font-display font-extrabold text-base ${g.score >= 7 ? 'text-senai-primary' : 'text-rose-600'}">${Number(g.score).toFixed(1)}</td>
-                    <td class="py-3.5 px-4 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${g.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${g.score >= 7 ? 'Aprovado' : 'Recuperação'}</span></td>
+                    <td class="py-3.5 px-4 text-center font-display font-extrabold text-base ${ok ? 'text-senai-primary' : 'text-rose-600'}">${fmtGrade(g.score)}</td>
+                    <td class="py-3.5 px-4 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${ok ? 'Na média' : 'Abaixo da média'}</span></td>
                 </tr>
             `;
+            };
 
             document.getElementById('boletim-tbody').innerHTML = list.length
                 ? list.map(linhaNota).join('')
                 : '<tr><td colspan="5" class="py-8 text-center text-slate-400">Nenhuma avaliação registrada ainda.</td></tr>';
 
             document.getElementById('boletim-cards').innerHTML = list.length
-                ? list.map(g => `
+                ? list.map(g => {
+                    const ok = (Number(g.score) || 0) >= PASSING_GRADE;
+                    const titulo = gradeLessonTitle(g);
+                    return `
                     <div class="p-4 rounded-2xl border border-slate-200 bg-white flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-senai-graphite leading-snug">${escapeHtml(g.course)}</div>
-                            <div class="text-[11px] text-slate-600 mt-1 leading-snug">${escapeHtml(g.lesson)}</div>
+                            <div class="text-xs font-bold text-senai-graphite leading-snug">${escapeHtml(gradeActivityLabel(g))}</div>
+                            ${titulo ? `<div class="text-[11px] text-slate-600 mt-1 leading-snug">${escapeHtml(titulo)}</div>` : ''}
+                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(g.course)}</div>
                             <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(g.date)}</div>
                         </div>
                         <div class="shrink-0 text-right">
-                            <div class="font-display font-extrabold text-base ${g.score >= 7 ? 'text-senai-primary' : 'text-rose-600'}">${Number(g.score).toFixed(1)}</div>
-                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${g.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${g.score >= 7 ? 'Aprovado' : 'Recuperação'}</span>
+                            <div class="font-display font-extrabold text-base ${ok ? 'text-senai-primary' : 'text-rose-600'}">${fmtGrade(g.score)}</div>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${ok ? 'Na média' : 'Abaixo da média'}</span>
                         </div>
-                    </div>
-                `).join('')
+                    </div>`;
+                }).join('')
                 : '<div class="py-8 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma avaliação registrada ainda.</div>';
         }
 
@@ -3547,6 +3712,271 @@
             box.dataset.ready = '1';
         }
 
+        // ---------------------------------------------------------------------
+        // QUIZ NATIVO A PARTIR DO HTML / APPS SCRIPT COLADO NO CMS
+        // ---------------------------------------------------------------------
+        // O código colado nunca é executado: o HTML é lido pelo DOMParser (sem
+        // scripts) e o Apps Script por um leitor de literais próprio. Assim o
+        // professor cola o material da aula sem abrir a porta para scripts.
+        const QUIZ_LETTERS = 'ABCDEFGH';
+        let quizInReview = false;
+
+        // Lê um literal de JS/Apps Script (objetos, listas, textos, números e
+        // true/false/null) sem eval: só valores, nunca execução de código.
+        function readQuizLiteral_(source) {
+            const src = String(source || '');
+            let i = 0;
+
+            function skip() {
+                for (;;) {
+                    while (i < src.length && /\s/.test(src.charAt(i))) i++;
+                    if (src.charAt(i) === '/' && src.charAt(i + 1) === '/') {
+                        while (i < src.length && src.charAt(i) !== '\n') i++;
+                        continue;
+                    }
+                    if (src.charAt(i) === '/' && src.charAt(i + 1) === '*') {
+                        i += 2;
+                        while (i < src.length && !(src.charAt(i) === '*' && src.charAt(i + 1) === '/')) i++;
+                        i = Math.min(src.length, i + 2);
+                        continue;
+                    }
+                    return;
+                }
+            }
+
+            function readText() {
+                const quote = src.charAt(i++);
+                let text = '';
+                while (i < src.length) {
+                    const ch = src.charAt(i++);
+                    if (ch === '\\') {
+                        const esc = src.charAt(i++);
+                        text += esc === 'n' ? '\n' : esc === 't' ? '\t' : esc === 'r' ? '' : esc;
+                    } else if (ch === quote) {
+                        return text;
+                    } else {
+                        text += ch;
+                    }
+                }
+                throw new Error('Faltou fechar as aspas em um texto.');
+            }
+
+            function readValue() {
+                skip();
+                const ch = src.charAt(i);
+
+                if (ch === '{') {
+                    i++;
+                    const obj = {};
+                    for (;;) {
+                        skip();
+                        if (src.charAt(i) === '}') { i++; return obj; }
+                        let key;
+                        if (/["'`]/.test(src.charAt(i))) {
+                            key = readText();
+                        } else {
+                            const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i));
+                            if (!m) throw new Error('Não entendi a chave perto de: ' + src.slice(i, i + 25));
+                            key = m[0];
+                            i += key.length;
+                        }
+                        skip();
+                        if (src.charAt(i) === ':') i++;
+                        obj[key] = readValue();
+                        skip();
+                        if (src.charAt(i) === ',') i++;
+                    }
+                }
+
+                if (ch === '[') {
+                    i++;
+                    const list = [];
+                    for (;;) {
+                        skip();
+                        if (src.charAt(i) === ']') { i++; return list; }
+                        list.push(readValue());
+                        skip();
+                        if (src.charAt(i) === ',') i++;
+                    }
+                }
+
+                if (/["'`]/.test(ch)) return readText();
+
+                const num = /^-?\d+(?:\.\d+)?/.exec(src.slice(i));
+                if (num) { i += num[0].length; return parseFloat(num[0]); }
+
+                const word = /^[A-Za-z_$][\w$]*/.exec(src.slice(i));
+                if (word) {
+                    i += word[0].length;
+                    if (word[0] === 'true') return true;
+                    if (word[0] === 'false') return false;
+                    if (word[0] === 'null' || word[0] === 'undefined') return null;
+                    throw new Error('Use valores direto no quiz (sem variáveis como "' + word[0] + '").');
+                }
+
+                throw new Error('Código inválido perto de: ' + src.slice(i, i + 25));
+            }
+
+            return readValue();
+        }
+
+        // Recorta a primeira lista [ ... ] do código, respeitando textos e comentários.
+        function quizArrayFromCode_(source) {
+            const src = String(source || '');
+            const start = src.indexOf('[');
+            if (start < 0) throw new Error('Não encontrei a lista [ ... ] com as questões.');
+            let depth = 0;
+            let quote = '';
+            for (let i = start; i < src.length; i++) {
+                const ch = src.charAt(i);
+                if (quote) {
+                    if (ch === '\\') { i++; continue; }
+                    if (ch === quote) quote = '';
+                    continue;
+                }
+                if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+                if (ch === '[') depth++;
+                if (ch === ']') {
+                    depth--;
+                    if (depth === 0) return src.slice(start, i + 1);
+                }
+            }
+            throw new Error('A lista de questões não foi fechada com ].');
+        }
+
+        // Lê as questões do HTML: cada bloco com class="questao" e data-correta.
+        function quizFromHtml_(source) {
+            const doc = new DOMParser().parseFromString(source, 'text/html');
+            const found = Array.from(doc.querySelectorAll('[data-correta], .questao, .question'));
+            const blocks = found.filter(el => !found.some(other => other !== el && other.contains(el)));
+
+            return blocks.map(block => {
+                const firstP = block.querySelector('p');
+                const enunciado = block.querySelector('.enunciado, .pergunta, .question-text');
+                const optionEls = Array.from(block.querySelectorAll('li')).filter(li => !li.querySelector('li'));
+                const altEls = optionEls.length ? optionEls : Array.from(block.querySelectorAll('[data-alt]'));
+                const commentEl = Array.from(block.querySelectorAll('.comentario, .explicacao')).find(el => !el.closest('li'));
+                const marcada = block.querySelector('[data-correta="true"], li.correta, .correta');
+                const correta = block.getAttribute('data-correta')
+                    || (marcada ? (marcada.getAttribute('data-alt') || QUIZ_LETTERS.charAt(altEls.indexOf(marcada))) : '');
+
+                return {
+                    q: (enunciado ? enunciado.textContent : firstP ? firstP.textContent : '').trim(),
+                    opts: altEls.map(el => el.textContent.trim()),
+                    ans: correta,
+                    comment: (block.getAttribute('data-comentario') || (commentEl ? commentEl.textContent : '')).trim(),
+                    optComments: altEls.map(el => {
+                        const attr = el.getAttribute('data-comentario');
+                        if (attr) return attr.trim();
+                        const inner = el.querySelector('.comentario, .explicacao');
+                        return inner ? inner.textContent.trim() : '';
+                    })
+                };
+            });
+        }
+
+        // Valida e padroniza as questões, colecionando os problemas encontrados.
+        function normalizeQuizQuestions_(raw) {
+            const problems = [];
+            const quiz = [];
+
+            (Array.isArray(raw) ? raw : []).forEach((item, idx) => {
+                const label = `Questão ${idx + 1}`;
+                if (!item || typeof item !== 'object') {
+                    problems.push(`${label}: formato inválido.`);
+                    return;
+                }
+
+                const q = String(item.q != null ? item.q : item.enunciado != null ? item.enunciado : item.pergunta != null ? item.pergunta : '').trim();
+                const rawOpts = item.opts != null ? item.opts : item.alternativas != null ? item.alternativas : item.options;
+                const opts = Array.isArray(rawOpts) ? rawOpts.map(o => String(o == null ? '' : o).trim()) : [];
+                let ans = item.ans != null ? item.ans : item.correta != null ? item.correta : item.answer;
+
+                if (typeof ans === 'string') {
+                    const letter = ans.trim().toUpperCase();
+                    const letterIdx = QUIZ_LETTERS.indexOf(letter);
+                    ans = letterIdx >= 0 && letterIdx < opts.length
+                        ? letterIdx
+                        : opts.findIndex(o => o.toLowerCase() === ans.trim().toLowerCase());
+                } else {
+                    ans = Number(ans);
+                }
+
+                if (!q) problems.push(`${label}: falta o enunciado.`);
+                if (q.length > 1200) problems.push(`${label}: enunciado acima de 1.200 caracteres.`);
+                if (opts.length < 2) problems.push(`${label}: informe pelo menos 2 alternativas.`);
+                if (opts.length > 8) problems.push(`${label}: máximo de 8 alternativas por questão.`);
+                if (!Number.isInteger(ans) || ans < 0 || ans >= opts.length) {
+                    problems.push(`${label}: o gabarito (ans / data-correta) não aponta para uma alternativa válida.`);
+                }
+
+                const commentsRaw = item.optComments != null ? item.optComments : item.comentarios;
+                quiz.push({
+                    q,
+                    opts,
+                    ans: Number.isInteger(ans) ? ans : 0,
+                    comment: String(item.comment != null ? item.comment : item.comentario != null ? item.comentario : '').trim(),
+                    optComments: opts.map((_, oi) => String(Array.isArray(commentsRaw) && commentsRaw[oi] != null ? commentsRaw[oi] : '').trim())
+                });
+            });
+
+            return { quiz, problems };
+        }
+
+        // Interpreta o que o professor colou: HTML com questões ou lista em JS.
+        function parseQuizCode(code) {
+            const src = String(code || '').trim();
+            if (!src) return { quiz: [], problems: [] };
+            if (src.length > 120000) throw new Error('O código do quiz está muito grande (máx. 120 mil caracteres).');
+
+            const raw = /<\s*(div|p|ul|ol|li|section|article)\b/i.test(src)
+                ? quizFromHtml_(src)
+                : readQuizLiteral_(quizArrayFromCode_(src));
+
+            if (!Array.isArray(raw)) throw new Error('O código precisa ser uma lista de questões.');
+            if (raw.length > 40) throw new Error('Máximo de 40 questões por aula.');
+            return normalizeQuizQuestions_(raw);
+        }
+
+        // Mostra no CMS quantas questões o código colado já gerou.
+        function updateQuizCodeHint() {
+            const box = document.getElementById('cms-lesson-quiz');
+            const hint = document.getElementById('cms-quiz-hint');
+            if (!box || !hint) return null;
+            const code = box.value.trim();
+            if (!code) {
+                hint.textContent = '0 questões';
+                hint.className = 'text-[10px] font-semibold text-slate-400';
+                return null;
+            }
+            try {
+                const parsed = parseQuizCode(code);
+                if (parsed.problems.length) {
+                    hint.textContent = `${parsed.quiz.length} questão(ões) • ${parsed.problems[0]}`;
+                    hint.className = 'text-[10px] font-semibold text-rose-600';
+                } else {
+                    hint.textContent = `✓ ${parsed.quiz.length} questão(ões) prontas para o Boletim`;
+                    hint.className = 'text-[10px] font-semibold text-emerald-700';
+                }
+                return parsed.quiz;
+            } catch (err) {
+                hint.textContent = err.message;
+                hint.className = 'text-[10px] font-semibold text-rose-600';
+                return null;
+            }
+        }
+
+        // Questões vindas da planilha: podem chegar como array ou como JSON.
+        function normalizeSheetQuiz_(value) {
+            if (Array.isArray(value)) return normalizeQuizQuestions_(value).quiz;
+            if (!value) return [];
+            try {
+                return normalizeQuizQuestions_(JSON.parse(String(value))).quiz;
+            } catch (_) {
+                return [];
+            }
+        }
+
         // Converte uma linha da aba Cursos_Aulas no formato de aula da sala virtual.
         function buildLessonFromSheetRow(row) {
             const clean = v => String(v == null ? '' : v).trim();
@@ -3558,7 +3988,7 @@
                 podTitle: `Episódio: ${title}`,
                 slides: [{ title: title, text: 'Consulte o material de slides desta aula.' }],
                 handout: `<p>Apostila da aula "${title}". Use o botão acima para abrir o PDF quando estiver disponível.</p>`,
-                quiz: [],
+                quiz: normalizeSheetQuiz_(row.quiz),
                 slidesUrl: clean(row.slides),
                 videoUrl: clean(row.video),
                 audioUrl: clean(row.audio),
@@ -3725,6 +4155,20 @@
             const invalidLink = Object.entries(links).find(([, url]) => url && !/^https?:\/\//i.test(url));
             if (invalidLink) return showToast(`O link de ${invalidLink[0]} precisa começar com http:// ou https://.`);
 
+            // Questões coladas em HTML/Apps Script: lidas aqui e enviadas já estruturadas.
+            const quizCode = document.getElementById('cms-lesson-quiz').value.trim();
+            let quizFromCode = [];
+            if (quizCode) {
+                try {
+                    const parsed = parseQuizCode(quizCode);
+                    if (parsed.problems.length) return showToast(`Quiz não publicado — ${parsed.problems[0]}`, 9000);
+                    if (!parsed.quiz.length) return showToast('Nenhuma questão encontrada no código colado.');
+                    quizFromCode = parsed.quiz;
+                } catch (err) {
+                    return showToast(`Quiz não publicado — ${err.message}`, 9000);
+                }
+            }
+
             const btn = e.target.querySelector('button[type="submit"]');
             let savedAula = null;
 
@@ -3743,7 +4187,8 @@
                         video: links.video,
                         audio: links.audio,
                         pdf: links.pdf,
-                        forms: links.forms
+                        forms: links.forms,
+                        quiz: quizFromCode
                     });
                     if (!data.ok || !data.aula) {
                         return showToast(apiErrorMessage(data, 'Não foi possível salvar a aula na planilha.'), 9000);
@@ -3763,7 +4208,7 @@
                 podTitle: `Episódio: ${title}`,
                 slides: [{ title, text: 'Conteúdo adicionado via Planilha CMS.' }],
                 handout: `<p>Apostila da aula "${title}".</p>`,
-                quiz: [],
+                quiz: quizFromCode,
                 slidesUrl: links.slides,
                 videoUrl: links.video,
                 audioUrl: links.audio,
@@ -3777,6 +4222,7 @@
             course.lessons.sort((x, y) => x.num.localeCompare(y.num, 'pt-BR'));
 
             e.target.reset();
+            updateQuizCodeHint();
             renderCmsCourseOptions();
             renderAllCms();
             renderHomeShowcase();

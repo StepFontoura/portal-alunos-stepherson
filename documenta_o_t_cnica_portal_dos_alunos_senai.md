@@ -87,6 +87,7 @@ Antes de cadastrar uma aula na planilha, prepare os objetos educacionais no **Es
 4. **Slides e Avaliações:**
    * **Google Slides:** Em *Arquivo → Compartilhar → Publicar na Web → Incorporar*, copie a URL do `iframe`.
    * **Google Forms:** Ative a opção *"Criar teste"* nas configurações do formulário e vincule a resposta à aba `Notas` da sua planilha privada.
+   * **Quiz Nativo (recomendado):** cole as questões em HTML ou Apps Script no campo **Questões do Quiz Nativo** do CMS (seção 5.3.1). O portal lê o código, monta o quiz e grava a nota direto na aba `Notas` — o Google Forms não devolve nota para o boletim.
 
 ---
 
@@ -132,9 +133,9 @@ Não é necessário cadastrar cursos aqui para que eles apareçam no portal do a
 catálogo auxiliar, sem tocar nas linhas existentes.
 
 #### Aba 1: `Cursos_Aulas`
-| Curso_ID | Nome_Curso | Area | Carga_Horaria | Nr_Aula | Titulo_Aula | Link_Slides | Link_Video | Link_Audio | Link_PDF | Link_Forms |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `logistica` | Gestão de Logística & WMS | Logística | 60h | AULA 01 | Conferência Cega | `url...` | `url...` | `url...` | `url...` | `url...` |
+| Curso_ID | Nome_Curso | Area | Carga_Horaria | Nr_Aula | Titulo_Aula | Link_Slides | Link_Video | Link_Audio | Link_PDF | Link_Forms | Quiz_JSON |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `logistica` | Gestão de Logística & WMS | Logística | 60h | AULA 01 | Conferência Cega | `url...` | `url...` | `url...` | `url...` | `url...` | *(`[{q, opts, ans, comment, optComments}]`)* |
 
 #### Aba 2: `Usuarios` (Acesso Restrito via Apps Script)
 | Email | CPF_ou_Senha | Nome_Completo | Perfil | Turma | Cursos_Liberados | Cursos_Pendentes |
@@ -165,6 +166,11 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 | Email_Aluno | CPF | Curso_ID | Nome_Curso | Aula | Data | Nota |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `lucas.mendes@aluno.senai.br` | `00000000000` | `logistica` | Gestão de Logística & WMS | AULA 01 | `28/11/2026` | `9.0` |
+
+Cada quiz finalizado grava (ou atualiza) a linha do aluno com a aula no formato `AULA 07 - Título`.
+No **Meu Boletim** essa nota aparece como **Atividade da Aula 07** (`X` = `Nr_Aula` da aula dada),
+e a lista completa alimenta a **média final do curso**: pela regra SENAI MSEP o aluno é
+**aprovado com média ≥ 6,1** e fica em **recuperação** abaixo disso.
 
 #### Aba 6: `Sessoes` (controle interno)
 
@@ -252,6 +258,53 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
    * Os listeners `play`, `pause` e `ended` do elemento `<audio>` adicionam ou removem `.is-playing` automaticamente, garantindo que o loop só rode enquanto o áudio estiver tocando.
 4. **04 — Apostila & Caderno de Anotações:** Layout dividido (*split view*) com leitura à esquerda e bloco de notas à direita salvo automaticamente no `localStorage` com chave composta: `notes_{email}_{courseId}_{lessonIdx}`.
 5. **05 — Quiz Avaliativo:** Alternador entre **Quiz Nativo** (corrige na hora, calcula nota de `0` a `10` e injeta no Boletim) e **Google Forms Embutido**.
+
+#### 5.3.1 Como publicar o Quiz Nativo (HTML ou Apps Script)
+
+Na aba **1 do CMS**, abaixo do link do Google Forms, o professor cola as questões no campo
+**Questões do Quiz Nativo** e o portal transforma o código em quiz nativo: o aluno responde,
+vê o comentário de cada alternativa e a nota cai na aba `Notas` e no **Meu Boletim**.
+O código **não é executado** — o HTML é lido com `DOMParser` (sem scripts) e o Apps Script por
+um leitor de literais próprio (`readQuizLiteral_`), então nada roda no navegador do aluno.
+
+Formato HTML (cada questão é um bloco `.questao`):
+
+```html
+<div class="questao" data-correta="B">
+  <p class="enunciado">Qual é o objetivo da conferência cega?</p>
+  <ul>
+    <li data-alt="A" data-comentario="Ela depende da nota fiscal.">Acelerar a conferência</li>
+    <li data-alt="B" data-comentario="É exatamente o objetivo.">Contar sem olhar a nota fiscal</li>
+    <li data-alt="C" data-comentario="Não é uma etapa do recebimento.">Dispensar o inventário</li>
+  </ul>
+  <p class="comentario">A contagem cega evita induzir o conferente.</p>
+</div>
+```
+
+Formato Apps Script / lista:
+
+```js
+[
+  {
+    q: 'Qual é o objetivo da conferência cega?',
+    opts: ['Acelerar a conferência', 'Contar sem olhar a nota fiscal', 'Dispensar o inventário'],
+    ans: 1,
+    comment: 'A contagem cega evita induzir o conferente.',
+    optComments: ['Ela depende da nota fiscal.', 'É exatamente o objetivo.', 'Não é uma etapa do recebimento.']
+  }
+]
+```
+
+* `ans` / `data-correta` aceita índice (`0`, `1`), letra (`"B"`) ou o texto exato da alternativa.
+* `comment` é o comentário geral da questão; `optComments` (ou `data-comentario` em cada `li`)
+  comenta alternativa por alternativa — os dois aparecem para o aluno ao finalizar.
+* Limites validados no CMS e na API: 1 a 40 questões por aula e 2 a 8 alternativas por questão.
+* As questões ficam na coluna `Quiz_JSON` da aba `Cursos_Aulas` e voltam para a sala de aula em
+  `listAulas`; se o código tiver erro (gabarito inválido, aspas abertas), o CMS avisa e **não**
+  cadastra a aula, evitando nota errada no boletim.
+* No **Meu Boletim** cada nota aparece como **Atividade da Aula X** (`X` = `Nr_Aula`) e a seção
+  **Média final do curso** mostra a média das atividades daquele curso com a situação:
+  **aprovado a partir de 6,1** (padrão SENAI MSEP) ou **recuperação** abaixo disso.
 
 ### 5.4. Galeria de Fotos das Turmas e Regra de Legenda Automática
 * Qualquer visitante visualiza as fotos, filtra por **Curso** ou **Turma** e amplia no **Lightbox** em tela cheia.

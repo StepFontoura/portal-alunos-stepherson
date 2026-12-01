@@ -170,7 +170,7 @@ function setupPortalSENAI() {
       name: 'Cursos_Aulas',
       headers: [
         'Curso_ID', 'Nome_Curso', 'Area', 'Carga_Horaria', 'Nr_Aula',
-        'Titulo_Aula', 'Link_Slides', 'Link_Video', 'Link_Audio', 'Link_PDF', 'Link_Forms'
+        'Titulo_Aula', 'Link_Slides', 'Link_Video', 'Link_Audio', 'Link_PDF', 'Link_Forms', 'Quiz_JSON'
       ],
       rows: [
         [
@@ -697,7 +697,8 @@ function handleListLessonsAction_(payload) {
       video: String(r[7] || '').trim(),
       audio: String(r[8] || '').trim(),
       pdf: String(r[9] || '').trim(),
-      forms: String(r[10] || '').trim()
+      forms: String(r[10] || '').trim(),
+      quiz: parseQuizColumn_(r[11])
     });
   }
 
@@ -748,14 +749,24 @@ function handleAddLessonAction_(payload) {
       forms: normalizeLink_(payload.forms, 'Google Forms')
     };
 
+    const quizJson = normalizeQuizForSheet_(payload.quiz);
+
     const ss = getPortalSpreadsheet_();
     let sheet = ss.getSheetByName('Cursos_Aulas');
     if (!sheet) {
       sheet = ss.insertSheet('Cursos_Aulas');
       sheet.appendRow([
         'Curso_ID', 'Nome_Curso', 'Area', 'Carga_Horaria', 'Nr_Aula',
-        'Titulo_Aula', 'Link_Slides', 'Link_Video', 'Link_Audio', 'Link_PDF', 'Link_Forms'
+        'Titulo_Aula', 'Link_Slides', 'Link_Video', 'Link_Audio', 'Link_PDF', 'Link_Forms', 'Quiz_JSON'
       ]);
+    }
+
+    // Garante a coluna Quiz_JSON também em planilhas criadas antes do quiz nativo.
+    if (sheet.getMaxColumns() < 12) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), 12 - sheet.getMaxColumns());
+    }
+    if (!String(sheet.getRange(1, 12).getValue()).trim()) {
+      sheet.getRange(1, 12).setValue('Quiz_JSON');
     }
 
     // Próximo número da aula dentro do curso (AULA 01, AULA 02, ...).
@@ -779,17 +790,92 @@ function handleAddLessonAction_(payload) {
       video: links.video,
       audio: links.audio,
       pdf: links.pdf,
-      forms: links.forms
+      forms: links.forms,
+      quiz: parseQuizColumn_(quizJson)
     };
 
     sheet.appendRow([
       aula.cursoId, aula.curso, aula.area, aula.carga, aula.nrAula,
-      aula.titulo, aula.slides, aula.video, aula.audio, aula.pdf, aula.forms
+      aula.titulo, aula.slides, aula.video, aula.audio, aula.pdf, aula.forms, quizJson
     ]);
 
     return jsonResponse({ ok: true, aula: aula });
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+/**
+ * Valida o quiz nativo recebido do CMS e devolve a versão enxuta em JSON para a
+ * coluna `Quiz_JSON` da aba Cursos_Aulas. O HTML/Apps Script é interpretado no
+ * navegador; aqui só entram questões já estruturadas.
+ */
+function normalizeQuizForSheet_(value) {
+  var raw = value;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch (err) {
+      throw new Error('Quiz inválido: não foi possível ler a lista de questões.');
+    }
+  }
+  if (!raw) return '';
+  if (!Array.isArray(raw)) throw new Error('Quiz inválido: envie uma lista de questões.');
+  if (!raw.length) return '';
+  if (raw.length > 40) throw new Error('Quiz inválido: máximo de 40 questões por aula.');
+
+  var letras = 'ABCDEFGH';
+  var quiz = raw.map(function (item, idx) {
+    var numero = idx + 1;
+    if (!item || typeof item !== 'object') throw new Error('Questão ' + numero + ': formato inválido.');
+
+    var q = String(item.q == null ? '' : item.q).trim();
+    var opts = Array.isArray(item.opts) ? item.opts.map(function (o) {
+      return String(o == null ? '' : o).trim();
+    }) : [];
+    var ans = item.ans;
+    if (typeof ans === 'string') {
+      var posicaoLetra = letras.indexOf(ans.trim().toUpperCase());
+      ans = posicaoLetra >= 0 && posicaoLetra < opts.length
+        ? posicaoLetra
+        : opts.map(function (o) { return o.toLowerCase(); }).indexOf(ans.trim().toLowerCase());
+    }
+    ans = Number(ans);
+
+    if (!q) throw new Error('Questão ' + numero + ': falta o enunciado.');
+    if (opts.length < 2 || opts.length > 8) throw new Error('Questão ' + numero + ': use de 2 a 8 alternativas.');
+    if (!isFinite(ans) || ans < 0 || ans >= opts.length) {
+      throw new Error('Questão ' + numero + ': o gabarito não corresponde a uma alternativa.');
+    }
+
+    var comentarios = Array.isArray(item.optComments) ? item.optComments : [];
+    return {
+      q: q.slice(0, 1200),
+      opts: opts.map(function (o) { return o.slice(0, 600); }),
+      ans: ans,
+      comment: String(item.comment == null ? '' : item.comment).trim().slice(0, 1200),
+      optComments: opts.map(function (_, i) {
+        return String(comentarios[i] == null ? '' : comentarios[i]).trim().slice(0, 600);
+      })
+    };
+  });
+
+  var json = JSON.stringify(quiz);
+  if (json.length > 45000) {
+    throw new Error('Quiz muito grande para a planilha: reduza os comentários ou divida em duas aulas.');
+  }
+  return json;
+}
+
+/** Lê a coluna Quiz_JSON de uma aula sem quebrar quando a célula está vazia. */
+function parseQuizColumn_(value) {
+  var texto = String(value == null ? '' : value).trim();
+  if (!texto) return [];
+  try {
+    var parsed = JSON.parse(texto);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
   }
 }
 
