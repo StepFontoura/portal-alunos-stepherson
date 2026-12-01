@@ -169,7 +169,7 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-senai-primary selection:text-white">
 
     <!-- Container de Notificações Toast (Substitui alert/confirm) -->
-    <div id="toast-container" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-5 z-50 flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"></div>
 
     <!-- =========================================================================
          1. CABEÇALHO INSTITUCIONAL (MODELO HÍBRIDO)
@@ -1097,23 +1097,23 @@
                     <form id="cms-grade-form" onsubmit="submitCmsGrade(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
                         <div id="cms-grade-form-title" class="font-display font-bold text-xs text-senai-primary">Lançar nota manual</div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-                            <div class="lg:col-span-2">
+                            <div class="sm:col-span-2 lg:col-span-6">
                                 <label for="cms-grade-email" class="block text-[11px] font-bold text-senai-primary mb-1">Aluno</label>
-                                <select id="cms-grade-email" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                                <select id="cms-grade-email" onchange="updateGradeSelectTitle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
                             </div>
-                            <div class="lg:col-span-3">
+                            <div class="sm:col-span-2 lg:col-span-6">
                                 <label for="cms-grade-course" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
-                                <select id="cms-grade-course" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                                <select id="cms-grade-course" onchange="updateGradeSelectTitle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
                             </div>
-                            <div class="sm:col-span-2 lg:col-span-3">
+                            <div class="sm:col-span-2 lg:col-span-6">
                                 <label for="cms-grade-lesson" class="block text-[11px] font-bold text-senai-primary mb-1">Atividade</label>
                                 <input type="text" id="cms-grade-lesson" required placeholder="AULA 05 - Inventário cíclico" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
                             </div>
-                            <div class="lg:col-span-2">
+                            <div class="lg:col-span-3">
                                 <label for="cms-grade-date" class="block text-[11px] font-bold text-senai-primary mb-1">Data</label>
-                                <input type="text" id="cms-grade-date" required inputmode="numeric" oninput="maskGradeDate(this)" placeholder="dd/mm/aaaa" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <input type="text" id="cms-grade-date" required inputmode="numeric" oninput="maskGradeDate(this)" onblur="normalizeGradeDateField(this)" placeholder="dd/mm/aaaa" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
                             </div>
-                            <div class="lg:col-span-2">
+                            <div class="lg:col-span-3">
                                 <label for="cms-grade-score" class="block text-[11px] font-bold text-senai-primary mb-1">Nota (0 a 10)</label>
                                 <input type="text" id="cms-grade-score" required inputmode="decimal" placeholder="0,0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono">
                             </div>
@@ -1719,10 +1719,21 @@
             const original = String(input.value || '');
             if (/[^\d\/]/.test(original)) return;
             const digitos = original.replace(/\D/g, '').slice(0, 8);
+            // "20/26" não é dia/mês válido — é o começo de um ano: o texto fica intacto
+            // para o blur aceitar aaaa-mm-dd e aaaa/mm/dd.
+            if (digitos.length >= 4 && (Number(digitos.slice(0, 2)) > 31 || Number(digitos.slice(2, 4)) > 12)) return;
             let saida = digitos;
             if (digitos.length > 4) saida = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
             else if (digitos.length > 2) saida = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
             if (saida !== original) input.value = saida;
+        }
+
+        // Ao sair do campo, aceita aaaa-mm-dd (ou 30.11.2026) e devolve dd/mm/aaaa,
+        // deixando o texto intacto quando a data não existe.
+        function normalizeGradeDateField(input) {
+            if (!input) return;
+            const normalizado = normalizeGradeDate(input.value);
+            if (normalizado) input.value = normalizado;
         }
 
         function updateConnectionIndicators() {
@@ -3804,6 +3815,13 @@
             return aluno ? `${aluno.name} (${aluno.turma})` : email;
         }
 
+        // O <select> corta o texto no navegador: o title mostra o rótulo completo no hover.
+        function updateGradeSelectTitle(sel) {
+            if (!sel) return;
+            const opt = sel.selectedOptions && sel.selectedOptions[0];
+            sel.title = opt ? opt.textContent.trim() : '';
+        }
+
         function fillGradeSelect(id, options, placeholder) {
             const sel = document.getElementById(id);
             if (!sel) return;
@@ -3811,6 +3829,7 @@
             sel.innerHTML = (placeholder ? `<option value="">${escapeHtml(placeholder)}</option>` : '')
                 + options.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
             if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
+            updateGradeSelectTitle(sel);
         }
 
         function renderCmsGrades() {
@@ -3936,6 +3955,8 @@
             emailSel.disabled = true;
             courseSel.value = g.courseId;
             courseSel.disabled = true;
+            updateGradeSelectTitle(emailSel);
+            updateGradeSelectTitle(courseSel);
             document.getElementById('cms-grade-lesson').value = g.lesson;
             document.getElementById('cms-grade-date').value = g.date;
             document.getElementById('cms-grade-score').value = fmtGrade(g.score);
@@ -3953,6 +3974,8 @@
             const courseSel = document.getElementById('cms-grade-course');
             if (emailSel) emailSel.disabled = false;
             if (courseSel) courseSel.disabled = false;
+            if (emailSel) updateGradeSelectTitle(emailSel);
+            if (courseSel) updateGradeSelectTitle(courseSel);
             const dateInput = document.getElementById('cms-grade-date');
             if (dateInput) dateInput.value = formatTodayDate();
             const title = document.getElementById('cms-grade-form-title');
@@ -5310,6 +5333,11 @@
 
         function showToast(msg, durationMs = 3200) {
             const c = document.getElementById('toast-container');
+            // No fim da página o rodapé fica embaixo do toast: sobe o suficiente para
+            // não cobrir o texto dele (o rodapé cresce em telas estreitas).
+            const rodape = document.querySelector('footer');
+            const alturaRodape = rodape ? Math.max(0, window.innerHeight - rodape.getBoundingClientRect().top) : 0;
+            c.style.bottom = `${Math.max(96, Math.round(alturaRodape) + 16)}px`;
             const t = document.createElement('div');
             t.className = 'bg-senai-graphite text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-senai-amber text-xs font-semibold max-w-full sm:max-w-sm leading-relaxed';
             t.textContent = msg;
