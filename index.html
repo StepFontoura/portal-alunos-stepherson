@@ -3170,13 +3170,30 @@
             try { localStorage.removeItem(GRADES_CACHE_KEY); } catch (_) {}
         }
 
-        // Consulta de novo as notas do aluno na planilha. Usada ao restaurar a sessão:
-        // o espelho local só entra em cena se esta chamada falhar (offline, API
-        // desatualizada ou sessão expirada).
-        async function refreshStudentGradesFromSheet() {
-            if (!IS_PRODUCTION_API || !currentUser || currentUser.role !== 'aluno' || !currentUser.sessionToken) {
-                return false;
+        // Relê as notas na planilha ao restaurar a sessão. O aluno recebe só as próprias
+        // notas (`minhasNotas`) e mantém o espelho local como fallback; o professor recebe
+        // as notas de todos os alunos (`listarNotas`) sem guardar nada no navegador.
+        async function refreshGradesFromSheet() {
+            if (!IS_PRODUCTION_API || !currentUser || !currentUser.sessionToken) return false;
+
+            if (currentUser.role === 'professor') {
+                try {
+                    const data = await callAppsScript({ action: 'listarNotas', token: currentUser.sessionToken });
+                    if (!data || !data.ok || !Array.isArray(data.grades)) return false;
+                    // A planilha é a fonte da verdade: substitui o retrato anterior.
+                    db.grades = {};
+                    data.grades.forEach(g => {
+                        if (!db.grades[g.email]) db.grades[g.email] = [];
+                        db.grades[g.email].push(g);
+                    });
+                    return true;
+                } catch (_) {
+                    return false;
+                }
             }
+
+            if (currentUser.role !== 'aluno') return false;
+
             try {
                 const data = await callAppsScript({ action: 'minhasNotas', token: currentUser.sessionToken });
                 if (!data || !data.ok || !Array.isArray(data.grades)) return false;
@@ -4816,11 +4833,18 @@
             syncLinksFromSheet();
             syncGalleryFromSheet();
             if (currentUser) {
-                refreshStudentGradesFromSheet().then(updated => {
+                refreshGradesFromSheet().then(updated => {
                     if (!updated || !currentUser) return;
                     renderHomeShowcase();
                     const boletimView = document.getElementById('view-boletim');
-                    if (boletimView && !boletimView.classList.contains('hidden')) renderBoletim(currentUser.email);
+                    if (!boletimView || boletimView.classList.contains('hidden')) return;
+                    if (currentUser.role === 'professor') {
+                        const select = document.getElementById('teacher-student-select');
+                        if (select && !select.options.length) populateTeacherStudentSelect();
+                        renderBoletim(select && select.value ? select.value : currentUser.email);
+                        return;
+                    }
+                    renderBoletim(currentUser.email);
                 });
                 syncClassroomFromSheet();
                 if (isProfessor()) syncUsersFromSheet();

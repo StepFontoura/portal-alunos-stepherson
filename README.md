@@ -146,6 +146,9 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   autenticado. O portal chama essa ação ao restaurar a sessão; o espelho mantido no
   navegador guarda só as notas do aluno logado, é limpo no logout e serve apenas como
   fallback quando a planilha não responde.
+- **Notas de todos os alunos (professor)**: `listarNotas` (exige token docente) devolve a
+  aba `Notas` completa. O portal chama essa ação ao restaurar a sessão do professor e
+  mantém essas notas apenas na memória — nada é gravado no navegador.
 - **CMS restrito ao docente**: mesmo que alguém abra o console e chame as funções de gestão
   (`deletePhoto`, `toggleCourseOpen`, `addCmsUser`, `addCmsLesson`, `addCmsLink`,
   `removeCmsLink`), todas passam por `requireProfessor()` e são recusadas para quem não

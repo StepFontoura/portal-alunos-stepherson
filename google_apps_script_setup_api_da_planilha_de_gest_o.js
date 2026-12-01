@@ -500,7 +500,8 @@ function doGet(e) {
 
 /**
  * Endpoint POST principal.
- * Ações aceitas: `login`, `minhasNotas` (exige token), `saveGrade` (exige token), `logout`, `listarCursos`,
+ * Ações aceitas: `login`, `minhasNotas` (exige token), `listarNotas` (exige token docente),
+ * `saveGrade` (exige token), `logout`, `listarCursos`,
  * `listarLinks`, `listarGaleria`, `listAulas` (exige token), `addLesson` /
  * `listUsuarios` / `addUser` / `setUserCourses` / `addLink` / `removeLink` /
  * `removerFoto` (exigem token docente), `publicarFoto` (exige token de aluno ou
@@ -525,6 +526,10 @@ function doPost(e) {
 
     if (action === 'minhasNotas') {
       return handleMyGradesAction_(payload);
+    }
+
+    if (action === 'listarNotas') {
+      return handleListGradesAction_(payload);
     }
 
     if (action === 'logout') {
@@ -1771,6 +1776,45 @@ function handleMyGradesAction_(payload) {
   }
 
   return jsonResponse({ ok: true, email: email, grades: grades });
+}
+
+/**
+ * Devolve a aba `Notas` completa (todos os alunos) para o perfil professor.
+ * Usada quando a sessão docente é restaurada na aba do navegador: as notas ficam
+ * só na memória da página, sem nenhum espelho em localStorage.
+ */
+function handleListGradesAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode consultar as notas dos alunos.'
+    });
+  }
+
+  const grades = [];
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Notas');
+
+  if (sheet) {
+    const rows = sheet.getDataRange().getDisplayValues();
+    for (let i = 1; i < rows.length; i++) {
+      const rowEmail = String(rows[i][0] || '').trim().toLowerCase();
+      if (!rowEmail) continue;
+      const rawScore = String(rows[i][6] || '0').replace(',', '.');
+      grades.push({
+        email: rowEmail,
+        courseId: String(rows[i][2] || '').trim(),
+        course: String(rows[i][3] || '').trim(),
+        lesson: String(rows[i][4] || '').trim(),
+        date: String(rows[i][5] || '').trim(),
+        score: parseFloat(rawScore) || 0
+      });
+    }
+  }
+
+  return jsonResponse({ ok: true, grades: grades, total: grades.length });
 }
 
 /**
