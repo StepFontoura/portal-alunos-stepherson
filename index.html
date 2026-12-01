@@ -754,7 +754,7 @@
                 <div id="quiz-native-box" class="p-6 sm:p-8 space-y-6">
                     <div id="quiz-questions-list" class="space-y-5"></div>
                     <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div id="quiz-result-msg" class="text-xs sm:text-sm text-slate-600 font-medium">Responda às questões e clique em finalizar para registrar sua nota no Boletim.</div>
+                        <div id="quiz-result-msg" class="text-xs sm:text-sm text-slate-600 font-medium">Responda às questões e clique em finalizar para registrar sua nota no Boletim. O envio é único: a nota não pode ser refeita.</div>
                         <button id="quiz-submit-btn" onclick="submitQuiz()" class="px-6 py-3 rounded-xl bg-senai-primary hover:bg-senai-blue text-white font-bold text-xs sm:text-sm shadow-md">
                             Finalizar e Registrar Nota
                         </button>
@@ -1764,6 +1764,7 @@
                     } else {
                         if (Array.isArray(data.grades)) {
                             db.grades[data.user.email] = data.grades;
+                            saveGradesCache();
                         }
                         applyAuthenticatedUser(data.user, data.token);
                     }
@@ -1810,6 +1811,7 @@
                                 if (!db.grades[g.email]) db.grades[g.email] = [];
                                 db.grades[g.email].push(g);
                             });
+                            saveGradesCache();
                         }
                         applyAuthenticatedUser(data.user, data.token);
                     }
@@ -3059,10 +3061,100 @@
             document.getElementById('qtab-forms').className = mode === 'forms' ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-senai-primary text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
         }
 
+        // ---------------------------------------------------------------------
+        // QUIZ NATIVO: NOTA ÚNICA E DEFINITIVA
+        // ---------------------------------------------------------------------
+        // A nota do quiz é enviada uma única vez: depois do envio o botão some,
+        // o gabarito fica travado e o próprio Apps Script recusa uma segunda
+        // gravação do aluno para a mesma atividade.
+        let quizLocked = false;
+
+        function lessonEntryLabel(lesson) {
+            return lesson ? `${lesson.num} - ${lesson.title}` : '';
+        }
+
+        // "AULA 07 - Título", "7 - Título" e "AULA 7" apontam para a mesma aula.
+        function lessonNumberKey_(value) {
+            const m = /^(?:AULA\s*)?(\d+)/i.exec(String(value || '').trim());
+            return m ? String(Number(m[1])) : '';
+        }
+
+        function sameActivity(grade, courseId, lessonLabel) {
+            if (!grade) return false;
+            if (courseIdKey(grade.courseId) !== courseIdKey(courseId)) return false;
+            const a = lessonNumberKey_(grade.lesson);
+            const b = lessonNumberKey_(lessonLabel);
+            if (a && b) return a === b;
+            return String(grade.lesson || '').trim() === String(lessonLabel || '').trim();
+        }
+
+        function findStudentGrade(email, courseId, lessonLabel) {
+            return (db.grades[email] || []).find(g => sameActivity(g, courseId, lessonLabel)) || null;
+        }
+
+        function currentLesson() {
+            const course = db.courses[activeCourseId];
+            return course && course.lessons ? (course.lessons[activeLessonIdx] || null) : null;
+        }
+
+        // Nota já registrada para a aula do aluno logado (null = ainda não enviou).
+        function submittedGradeForCurrentLesson() {
+            if (!currentUser || currentUser.role !== 'aluno') return null;
+            const lesson = currentLesson();
+            if (!lesson) return null;
+            return findStudentGrade(currentUser.email, activeCourseId, lessonEntryLabel(lesson));
+        }
+
+        function quizAnswersKey(email, courseId, lessonLabel) {
+            return `quiz_answers_${email}_${courseIdKey(courseId)}_${lessonNumberKey_(lessonLabel) || 'x'}`;
+        }
+
+        function readQuizAnswers(email, courseId, lessonLabel) {
+            try {
+                const raw = localStorage.getItem(quizAnswersKey(email, courseId, lessonLabel));
+                const arr = raw ? JSON.parse(raw) : null;
+                return Array.isArray(arr) ? arr : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function storeQuizAnswers(email, courseId, lessonLabel, answers) {
+            try { localStorage.setItem(quizAnswersKey(email, courseId, lessonLabel), JSON.stringify(answers)); } catch (_) {}
+        }
+
+        // Espelho das notas no navegador: a API só devolve as notas do aluno no
+        // login, então sem esse espelho o boletim apareceria vazio ao recarregar.
+        const GRADES_CACHE_KEY = 'senai_grades_cache';
+
+        function loadGradesCache() {
+            try {
+                const data = JSON.parse(localStorage.getItem(GRADES_CACHE_KEY) || 'null');
+                if (!data || typeof data !== 'object') return;
+                Object.keys(data).forEach(email => {
+                    if (Array.isArray(data[email])) db.grades[email] = data[email];
+                });
+            } catch (_) {}
+        }
+
+        function saveGradesCache() {
+            try { localStorage.setItem(GRADES_CACHE_KEY, JSON.stringify(db.grades)); } catch (_) {}
+        }
+
         function renderQuiz(qs, answers) {
             const list = document.getElementById('quiz-questions-list');
             const submitBtn = document.getElementById('quiz-submit-btn');
             const msg = document.getElementById('quiz-result-msg');
+            const lesson = currentLesson();
+            const submitted = submittedGradeForCurrentLesson();
+            quizLocked = Boolean(submitted);
+
+            if (quizLocked && !Array.isArray(answers)) {
+                // Já enviado: reabre o gabarito com as respostas guardadas neste
+                // navegador (ou só o gabarito, quando o envio foi em outro aparelho).
+                answers = readQuizAnswers(currentUser.email, activeCourseId, lessonEntryLabel(lesson))
+                    || (qs || []).map(() => -1);
+            }
             quizInReview = Array.isArray(answers);
 
             if (!qs || !qs.length) {
@@ -3074,10 +3166,16 @@
             }
 
             if (submitBtn) {
-                submitBtn.classList.remove('hidden');
-                submitBtn.textContent = quizInReview ? '↺ Refazer quiz' : 'Finalizar e Registrar Nota';
+                submitBtn.classList.toggle('hidden', quizLocked);
+                submitBtn.disabled = quizLocked;
+                submitBtn.textContent = 'Finalizar e Registrar Nota';
             }
-            if (!quizInReview) msg.textContent = 'Responda às questões para registrar sua nota no Boletim.';
+
+            if (quizLocked) {
+                msg.innerHTML = `<span class="text-emerald-700 font-bold">✓ ${escapeHtml(gradeActivityLabel(submitted))} já enviada em ${escapeHtml(submitted.date || '')} — nota ${fmtGrade(submitted.score)} registrada no Boletim. Envio único: não é possível refazer.</span>`;
+            } else if (!quizInReview) {
+                msg.textContent = 'Responda às questões para registrar sua nota no Boletim. O envio é único: a nota não pode ser refeita.';
+            }
 
             list.innerHTML = qs.map((item, qi) => {
                 const picked = quizInReview ? answers[qi] : -1;
@@ -3117,11 +3215,13 @@
             const course = db.courses[activeCourseId];
             const lesson = course.lessons[activeLessonIdx];
             const quiz = lesson.quiz || [];
+            const msgBox = document.getElementById('quiz-result-msg');
 
-            if (quizInReview) {
+            if (submittedGradeForCurrentLesson()) {
                 renderQuiz(quiz);
-                return;
+                return showToast('Esta atividade já foi enviada: a nota registrada é definitiva e não pode ser refeita.', 6000);
             }
+            if (quizInReview) return;
             if (!quiz.length) return showToast('Esta aula não tem quiz nativo cadastrado.');
 
             let hits = 0;
@@ -3141,23 +3241,27 @@
             // O quiz grava nota apenas na conta do próprio aluno autenticado.
             // O perfil docente usa o quiz para testar a aula, sem gravar nota de aluno.
             if (currentUser.role !== 'aluno') {
-                document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">✓ ${hits}/${quiz.length} acertos (modo docente) — confira os comentários de cada alternativa</span>`;
+                quizInReview = false;
+                msgBox.innerHTML = `<span class="text-emerald-700 font-bold">✓ ${hits}/${quiz.length} acertos (modo docente) — confira os comentários de cada alternativa</span>`;
                 return showToast('Modo docente: o resultado não é gravado no boletim de alunos.');
             }
 
+            const lessonLabel = lessonEntryLabel(lesson);
             const entry = {
                 courseId: course.id,
                 course: course.title,
-                lesson: `${lesson.num} - ${lesson.title}`,
+                lesson: lessonLabel,
                 date: new Date().toLocaleDateString('pt-BR'),
                 score
             };
-            if (!db.grades[currentUser.email]) db.grades[currentUser.email] = [];
-            const idx = db.grades[currentUser.email].findIndex(g => g.courseId === course.id && g.lesson === entry.lesson);
-            if (idx >= 0) db.grades[currentUser.email][idx] = entry; else db.grades[currentUser.email].unshift(entry);
+
+            const gradeList = db.grades[currentUser.email] || (db.grades[currentUser.email] = []);
+            const previous = gradeList.slice();
+            gradeList.unshift(entry);
 
             // Envia a nota para a aba Notas usando o token de sessão emitido no login
             let syncedToSheet = !IS_PRODUCTION_API;
+            let lockedNotice = '';
             if (IS_PRODUCTION_API) {
                 try {
                     const result = await callAppsScript({
@@ -3167,20 +3271,47 @@
                         ...entry
                     });
                     syncedToSheet = Boolean(result && result.ok);
+                    if (syncedToSheet && result.locked) {
+                        // A planilha já tinha essa nota: prevalece a registrada nela.
+                        gradeList[0] = { ...entry, date: String(result.date || entry.date), score: Number(result.score) };
+                        lockedNotice = ' A planilha já tinha esta nota e ela foi mantida.';
+                    }
                     if (!syncedToSheet && result && result.code === 'SESSION_EXPIRED') {
-                        showToast('Sessão expirada: entre novamente para gravar a nota na planilha.');
+                        showToast('Sessão expirada: entre novamente para gravar a nota na planilha.', 9000);
+                    } else if (!syncedToSheet && result && result.error) {
+                        showToast(result.error, 9000);
                     }
                 } catch (_) {
-                    // Mantém salvo localmente caso a API esteja indisponível no momento
+                    syncedToSheet = false;
                 }
             }
 
-            const resultMsg = `${gradeActivityLabel(entry)} • ${hits}/${quiz.length} acertos • ${syncedToSheet
-                ? `Nota ${fmtGrade(score)} registrada no Boletim!`
-                : `Nota ${fmtGrade(score)} salva neste navegador (sincronização pendente).`}`;
-            document.getElementById('quiz-result-msg').innerHTML = `<span class="text-emerald-700 font-bold">✓ ${resultMsg}</span>`;
+            if (!syncedToSheet) {
+                // Sem gravação na planilha a nota não é definitiva: desfaz o registro
+                // local e libera uma nova tentativa.
+                db.grades[currentUser.email] = previous;
+                quizInReview = false;
+                quizLocked = false;
+                renderQuiz(quiz);
+                msgBox.textContent = 'A nota NÃO foi gravada na planilha. Responda novamente para enviar.';
+                msgBox.className = 'text-xs sm:text-sm text-rose-600 font-bold';
+                return showToast('Não foi possível registrar a nota na planilha. Nada foi gravado: envie novamente.', 9000);
+            }
+
+            storeQuizAnswers(currentUser.email, course.id, lessonLabel, answers);
+            saveGradesCache();
+            quizLocked = true;
+            const submitBtnEl = document.getElementById('quiz-submit-btn');
+            if (submitBtnEl) { submitBtnEl.classList.add('hidden'); submitBtnEl.disabled = true; }
+
+            const finalScore = Number((gradeList[0] || entry).score);
+            const resultMsg = lockedNotice
+                ? `${gradeActivityLabel(entry)} já estava registrada na planilha: nota ${fmtGrade(finalScore)} mantida. Envio único: esta nota não pode ser refeita.`
+                : `${gradeActivityLabel(entry)} • ${hits}/${quiz.length} acertos • Nota ${fmtGrade(finalScore)} registrada no Boletim! Envio único: esta nota não pode ser refeita.`;
+            msgBox.className = 'text-xs sm:text-sm text-slate-600 font-medium';
+            msgBox.innerHTML = `<span class="text-emerald-700 font-bold">✓ ${escapeHtml(resultMsg)}</span>`;
             renderHomeShowcase();
-            showToast(resultMsg);
+            showToast(resultMsg, 6000);
         }
 
         function populateTeacherStudentSelect() {
@@ -4629,6 +4760,7 @@
             if (saved) {
                 try { currentUser = JSON.parse(saved); } catch (_) {}
             }
+            loadGradesCache();
             updateConnectionIndicators();
             renderPublicLinks();
             updateAuthUI();

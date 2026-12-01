@@ -1763,41 +1763,82 @@ function handleSaveGradeAction(payload) {
     return jsonResponse({ ok: false, error: 'Sem permissão para gravar nota de outro usuário.' });
   }
 
-  const ss = getPortalSpreadsheet_();
-  const sheetNotas = ss.getSheetByName('Notas');
-  if (!sheetNotas) {
-    return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
+  // Dois envios simultâneos do mesmo quiz não podem criar duas linhas em Notas.
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'A planilha está ocupada. Tente novamente em alguns segundos.' });
   }
 
-  // Busca o CPF do aluno na aba Usuarios (para manter a tabela Notas completa)
-  let cpfAluno = '';
-  const sheetUsers = ss.getSheetByName('Usuarios');
-  if (sheetUsers) {
-    const uRows = sheetUsers.getDataRange().getDisplayValues();
-    for (let i = 1; i < uRows.length; i++) {
-      if (String(uRows[i][0] || '').trim().toLowerCase() === email) {
-        cpfAluno = String(uRows[i][1] || '').replace(/\D/g, '');
-        break;
+  try {
+    const ss = getPortalSpreadsheet_();
+    const sheetNotas = ss.getSheetByName('Notas');
+    if (!sheetNotas) {
+      return jsonResponse({ ok: false, error: 'Aba Notas não encontrada.' });
+    }
+
+    // Busca o CPF do aluno na aba Usuarios (para manter a tabela Notas completa)
+    let cpfAluno = '';
+    const sheetUsers = ss.getSheetByName('Usuarios');
+    if (sheetUsers) {
+      const uRows = sheetUsers.getDataRange().getDisplayValues();
+      for (let i = 1; i < uRows.length; i++) {
+        if (String(uRows[i][0] || '').trim().toLowerCase() === email) {
+          cpfAluno = String(uRows[i][1] || '').replace(/\D/g, '');
+          break;
+        }
       }
     }
-  }
 
-  // Verifica se já existe nota para este aluno + curso + aula (atualiza em vez de duplicar)
-  const nRows = sheetNotas.getDataRange().getDisplayValues();
-  for (let r = 1; r < nRows.length; r++) {
-    const rEmail = String(nRows[r][0] || '').trim().toLowerCase();
-    const rCourseId = String(nRows[r][2] || '').trim();
-    const rLesson = String(nRows[r][4] || '').trim();
+    // Verifica se já existe nota para este aluno + curso + aula
+    const nRows = sheetNotas.getDataRange().getDisplayValues();
+    for (let r = 1; r < nRows.length; r++) {
+      const rEmail = String(nRows[r][0] || '').trim().toLowerCase();
+      const rCourseId = String(nRows[r][2] || '').trim();
+      const rLesson = String(nRows[r][4] || '').trim();
 
-    if (rEmail === email && rCourseId === courseId && rLesson === lesson) {
+      if (rEmail !== email || rCourseId.toLowerCase() !== courseId.toLowerCase()) continue;
+      if (!sameLessonLabel_(rLesson, lesson)) continue;
+
+      // A nota do aluno é definitiva: vale o primeiro envio do quiz.
+      // O professor continua podendo lançar ou corrigir a nota manualmente.
+      if (session.role !== 'professor') {
+        return jsonResponse({
+          ok: true,
+          locked: true,
+          date: String(nRows[r][5] || '').trim(),
+          score: parseFloat(String(nRows[r][6] || '0').replace(',', '.')) || 0
+        });
+      }
+
       sheetNotas.getRange(r + 1, 6, 1, 2).setValues([[date, score]]);
       return jsonResponse({ ok: true, updated: true });
     }
-  }
 
-  // Caso seja nova avaliação, insere nova linha
-  sheetNotas.appendRow([email, cpfAluno, courseId, course, lesson, date, score]);
-  return jsonResponse({ ok: true, created: true });
+    // Caso seja nova avaliação, insere nova linha
+    sheetNotas.appendRow([email, cpfAluno, courseId, course, lesson, date, score]);
+    return jsonResponse({ ok: true, created: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Compara o rótulo da aula pelo número: "AULA 07 - Título", "7 - Título" e
+ * "AULA 7" apontam para a mesma atividade.
+ */
+function sameLessonLabel_(a, b) {
+  const clean = v => String(v == null ? '' : v).trim();
+  if (clean(a) === clean(b)) return true;
+
+  const num = v => {
+    const m = /^(?:AULA\s*)?(\d+)/i.exec(clean(v));
+    return m ? String(Number(m[1])) : '';
+  };
+  const na = num(a);
+  const nb = num(b);
+  return Boolean(na && nb && na === nb);
 }
 
 /**

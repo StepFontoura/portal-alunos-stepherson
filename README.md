@@ -26,7 +26,8 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
 - **Sala de aula em 5 etapas**: slides, videoaula, áudio/podcast com estúdio animado,
   apostila com caderno de anotações e quiz avaliativo.
 - **Boletim** com cada quiz registrado como “Atividade da Aula X”, média final do curso e
-  situação do aluno (aprovado a partir de 6,1 — padrão SENAI MSEP).
+  situação do aluno (aprovado a partir de 6,1 — padrão SENAI MSEP). O quiz é de **envio único**:
+  a nota vai para a planilha e não pode ser refeita pelo aluno.
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 

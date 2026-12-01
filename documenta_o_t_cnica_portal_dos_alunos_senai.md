@@ -167,7 +167,10 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `lucas.mendes@aluno.senai.br` | `00000000000` | `logistica` | Gestão de Logística & WMS | AULA 01 | `28/11/2026` | `9.0` |
 
-Cada quiz finalizado grava (ou atualiza) a linha do aluno com a aula no formato `AULA 07 - Título`.
+Cada quiz finalizado grava a linha do aluno com a aula no formato `AULA 07 - Título`.
+A nota é **definitiva**: o primeiro envio do quiz é o que vale no boletim. O portal trava o quiz
+depois do envio (sem refazer) e o próprio Apps Script devolve a nota já registrada caso chegue
+uma segunda tentativa do aluno; só o professor pode lançar ou corrigir uma nota manualmente.
 No **Meu Boletim** essa nota aparece como **Atividade da Aula 07** (`X` = `Nr_Aula` da aula dada),
 e a lista completa alimenta a **média final do curso**: pela regra SENAI MSEP o aluno é
 **aprovado com média ≥ 6,1** e fica em **recuperação** abaixo disso.
@@ -196,7 +199,7 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 >
 > * **Token de sessão** por login (256 bits), com apenas o hash SHA-256 gravado na aba `Sessoes` e validade de 8 horas.
 > * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
-> * **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a própria nota.
+> * **Gravação de notas autenticada**: `saveGrade` exige token válido, o aluno só grava a própria nota e o quiz é de **envio único** (a nota registrada é devolvida em vez de sobrescrita; o professor continua podendo corrigir).
 > * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
 > * **Galeria e links na planilha**: `listarLinks`, `addLink` e `removeLink` (+ `listarGaleria`, `publicarFoto`, `removerFoto`). A foto é enviada em base64, sobe para a pasta **Portal dos Alunos — Galeria de Fotos** no Drive e a aba `Galeria_Fotos` guarda **apenas a URL pública** do arquivo. Leitura pública; escrita com token (publicar foto: aluno ou professor; o resto: professor). O aluno só publica foto de curso que está em `Cursos_Liberados` na aba `Usuarios` (`TODOS` libera todos); o professor publica em qualquer curso. Enquanto a implantação não for republicada, o `index.html` mantém os dados locais como fallback.
 >
@@ -302,6 +305,9 @@ Formato Apps Script / lista:
 * As questões ficam na coluna `Quiz_JSON` da aba `Cursos_Aulas` e voltam para a sala de aula em
   `listAulas`; se o código tiver erro (gabarito inválido, aspas abertas), o CMS avisa e **não**
   cadastra a aula, evitando nota errada no boletim.
+* O envio é **único**: ao finalizar, o quiz mostra o gabarito comentado, grava a nota na aba
+  `Notas` e trava — o botão de reenvio desaparece e a mesma aula não aceita outra nota do aluno.
+  Se a gravação na planilha falhar, nada é registrado e o quiz volta a ficar disponível.
 * No **Meu Boletim** cada nota aparece como **Atividade da Aula X** (`X` = `Nr_Aula`) e a seção
   **Média final do curso** mostra a média das atividades daquele curso com a situação:
   **aprovado a partir de 6,1** (padrão SENAI MSEP) ou **recuperação** abaixo disso.
