@@ -1764,7 +1764,6 @@
                     } else {
                         if (Array.isArray(data.grades)) {
                             db.grades[data.user.email] = data.grades;
-                            saveGradesCache();
                         }
                         applyAuthenticatedUser(data.user, data.token);
                     }
@@ -1811,7 +1810,6 @@
                                 if (!db.grades[g.email]) db.grades[g.email] = [];
                                 db.grades[g.email].push(g);
                             });
-                            saveGradesCache();
                         }
                         applyAuthenticatedUser(data.user, data.token);
                     }
@@ -1841,6 +1839,8 @@
             const courses = (Array.isArray(safeUser.courses) ? safeUser.courses : []).map(courseIdKey).filter(Boolean);
             currentUser = { ...safeUser, courses, sessionToken: sessionToken || user.sessionToken || '' };
             sessionStorage.setItem('senai_hybrid_user', JSON.stringify(currentUser));
+            // O espelho local guarda só as notas deste aluno (ou nada, no caso do professor).
+            saveGradesCache();
 
             const actionToRun = pendingAction;
             closeLoginModal();
@@ -1858,6 +1858,9 @@
 
         async function handleLogout() {
             const token = currentUser && currentUser.sessionToken ? currentUser.sessionToken : '';
+            // O espelho de notas pertence à sessão: ao sair, ele sai do navegador.
+            if (currentUser && currentUser.role === 'aluno' && currentUser.email) delete db.grades[currentUser.email];
+            clearGradesCache();
             currentUser = null;
             sessionStorage.removeItem('senai_hybrid_user');
             document.getElementById('lesson-audio').pause();
@@ -3123,22 +3126,66 @@
             try { localStorage.setItem(quizAnswersKey(email, courseId, lessonLabel), JSON.stringify(answers)); } catch (_) {}
         }
 
-        // Espelho das notas no navegador: a API só devolve as notas do aluno no
-        // login, então sem esse espelho o boletim apareceria vazio ao recarregar.
+        // Espelho de notas no navegador: guarda SÓ as notas do aluno logado e serve
+        // apenas como fallback. Ao restaurar a sessão as notas são buscadas de novo na
+        // planilha (`minhasNotas`); o espelho é limpo no logout.
         const GRADES_CACHE_KEY = 'senai_grades_cache';
 
         function loadGradesCache() {
             try {
-                const data = JSON.parse(localStorage.getItem(GRADES_CACHE_KEY) || 'null');
-                if (!data || typeof data !== 'object') return;
-                Object.keys(data).forEach(email => {
-                    if (Array.isArray(data[email])) db.grades[email] = data[email];
-                });
-            } catch (_) {}
+                const cached = JSON.parse(localStorage.getItem(GRADES_CACHE_KEY) || 'null');
+                if (!cached || typeof cached !== 'object' || !Array.isArray(cached.grades)) {
+                    clearGradesCache();
+                    return false;
+                }
+                const cachedEmail = String(cached.email || '').trim().toLowerCase();
+                // Só vale para o aluno logado neste navegador: notas de outra conta são descartadas.
+                if (!currentUser || currentUser.role !== 'aluno' || !cachedEmail
+                    || String(currentUser.email || '').toLowerCase() !== cachedEmail) {
+                    clearGradesCache();
+                    return false;
+                }
+                db.grades[currentUser.email] = cached.grades;
+                return true;
+            } catch (_) {
+                return false;
+            }
         }
 
         function saveGradesCache() {
-            try { localStorage.setItem(GRADES_CACHE_KEY, JSON.stringify(db.grades)); } catch (_) {}
+            try {
+                if (!currentUser || currentUser.role !== 'aluno' || !currentUser.email) {
+                    localStorage.removeItem(GRADES_CACHE_KEY);
+                    return;
+                }
+                const grades = db.grades[currentUser.email];
+                localStorage.setItem(GRADES_CACHE_KEY, JSON.stringify({
+                    email: currentUser.email,
+                    grades: Array.isArray(grades) ? grades : []
+                }));
+            } catch (_) {}
+        }
+
+        function clearGradesCache() {
+            try { localStorage.removeItem(GRADES_CACHE_KEY); } catch (_) {}
+        }
+
+        // Consulta de novo as notas do aluno na planilha. Usada ao restaurar a sessão:
+        // o espelho local só entra em cena se esta chamada falhar (offline, API
+        // desatualizada ou sessão expirada).
+        async function refreshStudentGradesFromSheet() {
+            if (!IS_PRODUCTION_API || !currentUser || currentUser.role !== 'aluno' || !currentUser.sessionToken) {
+                return false;
+            }
+            try {
+                const data = await callAppsScript({ action: 'minhasNotas', token: currentUser.sessionToken });
+                if (!data || !data.ok || !Array.isArray(data.grades)) return false;
+                db.grades[currentUser.email] = data.grades;
+                saveGradesCache();
+                return true;
+            } catch (_) {
+                return false;
+            }
         }
 
         function renderQuiz(qs, answers) {
@@ -4760,7 +4807,7 @@
             if (saved) {
                 try { currentUser = JSON.parse(saved); } catch (_) {}
             }
-            loadGradesCache();
+            loadGradesCache(); // fallback: as notas do aluno são buscadas de novo na planilha
             updateConnectionIndicators();
             renderPublicLinks();
             updateAuthUI();
@@ -4769,6 +4816,12 @@
             syncLinksFromSheet();
             syncGalleryFromSheet();
             if (currentUser) {
+                refreshStudentGradesFromSheet().then(updated => {
+                    if (!updated || !currentUser) return;
+                    renderHomeShowcase();
+                    const boletimView = document.getElementById('view-boletim');
+                    if (boletimView && !boletimView.classList.contains('hidden')) renderBoletim(currentUser.email);
+                });
                 syncClassroomFromSheet();
                 if (isProfessor()) syncUsersFromSheet();
             }

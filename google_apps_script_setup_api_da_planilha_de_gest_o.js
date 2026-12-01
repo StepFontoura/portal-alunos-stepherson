@@ -500,7 +500,7 @@ function doGet(e) {
 
 /**
  * Endpoint POST principal.
- * Ações aceitas: `login`, `saveGrade` (exige token), `logout`, `listarCursos`,
+ * Ações aceitas: `login`, `minhasNotas` (exige token), `saveGrade` (exige token), `logout`, `listarCursos`,
  * `listarLinks`, `listarGaleria`, `listAulas` (exige token), `addLesson` /
  * `listUsuarios` / `addUser` / `setUserCourses` / `addLink` / `removeLink` /
  * `removerFoto` (exigem token docente), `publicarFoto` (exige token de aluno ou
@@ -521,6 +521,10 @@ function doPost(e) {
 
     if (action === 'saveGrade') {
       return handleSaveGradeAction(payload);
+    }
+
+    if (action === 'minhasNotas') {
+      return handleMyGradesAction_(payload);
     }
 
     if (action === 'logout') {
@@ -1727,6 +1731,46 @@ function handleLoginAction(payload) {
     user: matchedUser,
     grades: grades
   });
+}
+
+/**
+ * Devolve as notas do próprio aluno autenticado (aba `Notas`).
+ * O portal chama esta ação ao restaurar a sessão: o espelho guardado no navegador
+ * fica apenas como fallback quando a planilha não pode ser consultada.
+ */
+function handleMyGradesAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session) {
+    return jsonResponse({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Sessão inválida ou expirada. Faça login novamente.'
+    });
+  }
+
+  const email = String(session.email || '').trim().toLowerCase();
+  const grades = [];
+
+  const ss = getPortalSpreadsheet_();
+  const sheet = ss.getSheetByName('Notas');
+  if (sheet && email) {
+    const rows = sheet.getDataRange().getDisplayValues();
+    for (let i = 1; i < rows.length; i++) {
+      const rowEmail = String(rows[i][0] || '').trim().toLowerCase();
+      if (rowEmail !== email) continue;
+      const rawScore = String(rows[i][6] || '0').replace(',', '.');
+      grades.push({
+        email: rowEmail,
+        courseId: String(rows[i][2] || '').trim(),
+        course: String(rows[i][3] || '').trim(),
+        lesson: String(rows[i][4] || '').trim(),
+        date: String(rows[i][5] || '').trim(),
+        score: parseFloat(rawScore) || 0
+      });
+    }
+  }
+
+  return jsonResponse({ ok: true, email: email, grades: grades });
 }
 
 /**

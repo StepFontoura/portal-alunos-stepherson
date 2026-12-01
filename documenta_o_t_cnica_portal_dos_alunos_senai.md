@@ -200,6 +200,7 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 > * **Token de sessão** por login (256 bits), com apenas o hash SHA-256 gravado na aba `Sessoes` e validade de 8 horas.
 > * **Limite de tentativas**: 5 falhas por e-mail bloqueiam novas tentativas por 15 minutos.
 > * **Gravação de notas autenticada**: `saveGrade` exige token válido, o aluno só grava a própria nota e o quiz é de **envio único** (a nota registrada é devolvida em vez de sobrescrita; o professor continua podendo corrigir).
+> * **Leitura das próprias notas**: `minhasNotas` (exige token) devolve as notas do aluno autenticado. Ao restaurar a sessão o portal consulta essa ação na planilha; o espelho guardado no navegador tem apenas as notas do aluno logado, é limpo no logout e só é usado quando a planilha não responde.
 > * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
 > * **Galeria e links na planilha**: `listarLinks`, `addLink` e `removeLink` (+ `listarGaleria`, `publicarFoto`, `removerFoto`). A foto é enviada em base64, sobe para a pasta **Portal dos Alunos — Galeria de Fotos** no Drive e a aba `Galeria_Fotos` guarda **apenas a URL pública** do arquivo. Leitura pública; escrita com token (publicar foto: aluno ou professor; o resto: professor). O aluno só publica foto de curso que está em `Cursos_Liberados` na aba `Usuarios` (`TODOS` libera todos); o professor publica em qualquer curso. Enquanto a implantação não for republicada, o `index.html` mantém os dados locais como fallback.
 >
@@ -308,6 +309,9 @@ Formato Apps Script / lista:
 * O envio é **único**: ao finalizar, o quiz mostra o gabarito comentado, grava a nota na aba
   `Notas` e trava — o botão de reenvio desaparece e a mesma aula não aceita outra nota do aluno.
   Se a gravação na planilha falhar, nada é registrado e o quiz volta a ficar disponível.
+* Ao reabrir a aba, a sessão é restaurada e o portal busca as notas de novo na planilha
+  (`minhasNotas`); o espelho em `localStorage` guarda só as notas do aluno logado, é apagado
+  no logout e serve apenas como fallback se a consulta falhar.
 * No **Meu Boletim** cada nota aparece como **Atividade da Aula X** (`X` = `Nr_Aula`) e a seção
   **Média final do curso** mostra a média das atividades daquele curso com a situação:
   **aprovado a partir de 6,1** (padrão SENAI MSEP) ou **recuperação** abaixo disso.

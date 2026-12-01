@@ -142,12 +142,16 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
   ficam bloqueadas por 15 minutos.
 - **Gravação de notas autenticada**: `saveGrade` exige token válido e o aluno só grava a
   própria nota; o professor pode lançar notas de qualquer aluno.
+- **Leitura das próprias notas**: `minhasNotas` (exige token) devolve as notas do aluno
+  autenticado. O portal chama essa ação ao restaurar a sessão; o espelho mantido no
+  navegador guarda só as notas do aluno logado, é limpo no logout e serve apenas como
+  fallback quando a planilha não responde.
 - **CMS restrito ao docente**: mesmo que alguém abra o console e chame as funções de gestão
   (`deletePhoto`, `toggleCourseOpen`, `addCmsUser`, `addCmsLesson`, `addCmsLink`,
   `removeCmsLink`), todas passam por `requireProfessor()` e são recusadas para quem não
   está logado como professor. Esconder o botão no menu não é a única barreira.
-- `localStorage` é usado apenas para as anotações de aula do próprio aluno; a sessão fica
-  em `sessionStorage` (some ao fechar a aba).
+- `localStorage` guarda apenas as anotações de aula e o espelho de notas do próprio aluno
+  logado (limpo no logout); a sessão fica em `sessionStorage` (some ao fechar a aba).
 - Nenhum CPF real, senha docente ou chave de API deve ser commitado neste repositório.
 
 ---
