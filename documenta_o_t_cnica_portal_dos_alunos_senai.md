@@ -158,6 +158,11 @@ catálogo auxiliar, sem tocar nas linhas existentes.
   apagadas, só voltam a ficar “sem disciplina”.
 * Em planilha que já está em uso, `setupPortalSENAI()` acrescenta a coluna M sem tocar nas
   aulas existentes; a aba `Disciplinas` é criada com dados de exemplo apenas quando está vazia.
+* A coluna **N — `Videos_Extra`** guarda os vídeos complementares da aula: até 6 links, um por
+  linha na célula, escolhidos no CMS em **Vídeos Complementares**. A videoaula principal continua
+  em `Link_Video` (coluna H) e abre no player; os complementares aparecem abaixo dela na sala do
+  aluno como `02.1 – Vídeo Complementar 01`, `02.2 – Vídeo Complementar 02`… e podem ser tocados
+  no mesmo player ou abertos em nova aba.
 
 #### Aba 2: `Usuarios` (Acesso Restrito via Apps Script)
 | Email | CPF_ou_Senha | Nome_Completo | Perfil | Turma | Cursos_Liberados | Cursos_Pendentes |
@@ -251,6 +256,7 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 > * **Notas da turma**: `listarNotas` (exige token docente) devolve a aba `Notas` completa. Ao restaurar a sessão do professor o portal chama essa ação e mantém as notas apenas na memória, sem gravar nada no navegador.
 > * **Gestão de notas**: `createGrade`, `updateGrade` e `deleteGrade` (token docente) permitem lançar, corrigir e excluir notas na aba Notas. A coluna `ID` (H) identifica cada linha; as notas antigas recebem ID automaticamente na primeira consulta de `listarNotas`.
 > * **Disciplinas**: `listarDisciplinas` (exige token — o aluno recebe só as disciplinas dos cursos liberados, o professor recebe a grade completa), `addDisciplina`, `updateDisciplina` e `deleteDisciplina` (token docente). O `addLesson` valida se a disciplina existe e pertence ao curso antes de gravar a coluna `Disciplina_ID`; excluir uma disciplina desvincula as aulas em vez de apagá-las.
+> * **Edição de aula**: `updateLesson` (token docente) altera uma aula já cadastrada — localizada por `cursoId` + `nrAula` — regravando título, links, disciplina e os vídeos complementares na mesma linha, sem recriar a aula. Quando o CMS não envia `quiz`, as questões que já estão na planilha são mantidas; a troca com os vídeos complementares entra na área **Aulas do curso selecionado** (aba 1 do CMS).
 > * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
 > * **Galeria e links na planilha**: `listarLinks`, `addLink` e `removeLink` (+ `listarGaleria`, `publicarFoto`, `removerFoto`). A foto é enviada em base64, sobe para a pasta **Portal dos Alunos — Galeria de Fotos** no Drive e a aba `Galeria_Fotos` guarda **apenas a URL pública** do arquivo. Leitura pública; escrita com token (publicar foto: aluno ou professor; o resto: professor). O aluno só publica foto de curso que está em `Cursos_Liberados` na aba `Usuarios` (`TODOS` libera todos); o professor publica em qualquer curso. Enquanto a implantação não for republicada, o `index.html` mantém os dados locais como fallback.
 >

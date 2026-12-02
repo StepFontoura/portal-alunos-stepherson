@@ -367,6 +367,7 @@ function setupPortalSENAI() {
 
     // Garante a coluna M (`Disciplina_ID`) em planilhas criadas antes das disciplinas.
     if (schema.name === 'Cursos_Aulas') ensureLessonDisciplineColumn_(sheet);
+    if (schema.name === 'Cursos_Aulas') ensureLessonExtraVideosColumn_(sheet);
 
     // Ajusta largura automática das colunas com pequena folga
     for (let c = 1; c <= Math.max(schema.headers.length, lastColumn); c++) {
@@ -621,6 +622,10 @@ function doPost(e) {
       return handleAddLessonAction_(payload);
     }
 
+    if (action === 'updateLesson') {
+      return handleUpdateLessonAction_(payload);
+    }
+
     if (action === 'listarDisciplinas') {
       return handleListDisciplinasAction_(payload);
     }
@@ -808,6 +813,7 @@ function handleListLessonsAction_(payload) {
       pdf: String(r[9] || '').trim(),
       forms: String(r[10] || '').trim(),
       disciplinaId: String(r[12] || '').trim(),
+      videosExtra: splitExtraVideos_(r[13]),
       quiz: isProfessor ? quiz : quizParaAluno_(quiz)
     });
   }
@@ -880,9 +886,14 @@ function handleAddLessonAction_(payload) {
     }
     // Coluna M = disciplina da aula (aba `Disciplinas`).
     ensureLessonDisciplineColumn_(sheet);
+    // Coluna N = vídeos complementares: a aula pode ter mais de um vídeo.
+    ensureLessonExtraVideosColumn_(sheet);
 
     // A disciplina informada precisa existir e ser do curso da aula.
     const disciplinaId = resolveLessonDisciplineId_(ss, cursoIdKey, payload.disciplinaId);
+
+    // Vídeos complementares (opcionais): vão para a célula N, um por linha.
+    const videosExtra = normalizeExtraVideos_(payload.videosExtra);
 
     // Próximo número da aula dentro do curso (AULA 01, AULA 02, ...).
     const rows = sheet.getDataRange().getDisplayValues();
@@ -907,13 +918,14 @@ function handleAddLessonAction_(payload) {
       pdf: links.pdf,
       forms: links.forms,
       disciplinaId: disciplinaId,
+      videosExtra: videosExtra,
       quiz: parseQuizColumn_(quizJson)
     };
 
     sheet.appendRow([
       aula.cursoId, aula.curso, aula.area, aula.carga, aula.nrAula,
       aula.titulo, aula.slides, aula.video, aula.audio, aula.pdf, aula.forms, quizJson,
-      aula.disciplinaId
+      aula.disciplinaId, aula.videosExtra.join('\n')
     ]);
 
     return jsonResponse({ ok: true, aula: aula });
@@ -922,6 +934,101 @@ function handleAddLessonAction_(payload) {
   }
 }
 
+/**
+ * Edita uma aula já cadastrada (somente professor) sem recriar a linha: serve
+ * para acrescentar ou trocar os vídeos complementares, ajustar os links e a
+ * disciplina de uma aula que o aluno já está vendo. O quiz só é regravado
+ * quando o CMS manda questões novas; sem isso, o que está na planilha fica.
+ */
+function handleUpdateLessonAction_(payload) {
+  const session = validateSession_(payload.token);
+  if (!session || session.role !== 'professor') {
+    return jsonResponse({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Apenas o professor autenticado pode editar aulas.'
+    });
+  }
+
+  try {
+    const cursoId = String(payload.cursoId || '').trim();
+    const cursoIdKey = cursoId.toLowerCase();
+    // A aula é identificada pelo curso + número (AULA 02), que não muda na edição.
+    const nrAula = String(payload.nrAula || '').trim();
+    if (!cursoIdKey || !nrAula) {
+      return jsonResponse({ ok: false, error: 'Informe o curso e a aula a editar.' });
+    }
+
+    const ss = getPortalSpreadsheet_();
+    const sheet = ss.getSheetByName('Cursos_Aulas');
+    if (!sheet || sheet.getLastRow() < 2) {
+      return jsonResponse({ ok: false, error: 'Nenhuma aula cadastrada na planilha.' });
+    }
+    ensureLessonDisciplineColumn_(sheet);
+    ensureLessonExtraVideosColumn_(sheet);
+
+    const rows = sheet.getDataRange().getDisplayValues();
+    let linha = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim().toLowerCase() !== cursoIdKey) continue;
+      if (String(rows[i][4] || '').trim() !== nrAula) continue;
+      linha = i + 1;
+      break;
+    }
+    if (!linha) {
+      return jsonResponse({ ok: false, error: 'Aula não encontrada na planilha. Atualize a lista de aulas.' });
+    }
+
+    const titulo = String(payload.titulo || '').trim();
+    if (!titulo) {
+      return jsonResponse({ ok: false, error: 'Informe o título da aula.' });
+    }
+
+    const links = {
+      slides: normalizeLink_(payload.slides, 'slides'),
+      video: normalizeLink_(payload.video, 'videoaula'),
+      audio: normalizeLink_(payload.audio, 'áudio/podcast'),
+      pdf: normalizeLink_(payload.pdf, 'apostila'),
+      forms: normalizeLink_(payload.forms, 'Google Forms')
+    };
+
+    const disciplinaId = resolveLessonDisciplineId_(ss, cursoIdKey, payload.disciplinaId);
+
+    // Vídeos complementares: a lista nova substitui a anterior (inclui esvaziar).
+    const videosExtra = normalizeExtraVideos_(payload.videosExtra);
+
+    const temQuizNovo = payload.quiz !== undefined && payload.quiz !== null;
+    const quizJson = temQuizNovo ? normalizeQuizForSheet_(payload.quiz) : String(rows[linha - 1][11] || '');
+
+    // F..N: título, links, quiz, disciplina e vídeos complementares.
+    sheet.getRange(linha, 6, 1, 9).setValues([[
+      titulo, links.slides, links.video, links.audio, links.pdf, links.forms,
+      quizJson, disciplinaId, videosExtra.join('\n')
+    ]]);
+
+    return jsonResponse({
+      ok: true,
+      aula: {
+        cursoId: String(rows[linha - 1][0] || '').trim() || cursoId,
+        curso: String(rows[linha - 1][1] || '').trim(),
+        area: String(rows[linha - 1][2] || '').trim(),
+        carga: String(rows[linha - 1][3] || '').trim(),
+        nrAula: nrAula,
+        titulo: titulo,
+        slides: links.slides,
+        video: links.video,
+        audio: links.audio,
+        pdf: links.pdf,
+        forms: links.forms,
+        disciplinaId: disciplinaId,
+        videosExtra: videosExtra,
+        quiz: parseQuizColumn_(quizJson)
+      }
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
 /**
  * ============================================================================
  * DISCIPLINAS (aba `Disciplinas`)
@@ -987,6 +1094,57 @@ function ensureLessonDisciplineColumn_(sheet) {
   }
 }
 
+/**
+ * Coluna N da aba `Cursos_Aulas` (`Videos_Extra`): uma aula pode ter mais de um
+ * vídeo, então os complementares ficam ao lado da videoaula principal — um link
+ * por linha dentro da célula — e a sala do aluno os mostra como 02.1, 02.2...
+ */
+function ensureLessonExtraVideosColumn_(sheet) {
+  const coluna = 14;
+  if (sheet.getMaxColumns() < coluna) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), coluna - sheet.getMaxColumns());
+  }
+  const cell = sheet.getRange(1, coluna);
+  if (String(cell.getValue()).trim() !== 'Videos_Extra') {
+    cell.setValue('Videos_Extra');
+    cell.setFontWeight('bold');
+  }
+}
+
+const MAX_EXTRA_VIDEOS = 6;
+
+/**
+ * Lê os vídeos complementares enviados pelo CMS (lista ou texto com um link por
+ * linha) e devolve só links válidos, sem repetição e no máximo 6 por aula.
+ */
+function normalizeExtraVideos_(value) {
+  let lista = [];
+  if (Array.isArray(value)) {
+    lista = value;
+  } else if (value != null && String(value).trim()) {
+    lista = String(value).split(/[\r\n,;]+/);
+  }
+
+  const vistos = {};
+  const links = [];
+  for (let i = 0; i < lista.length; i++) {
+    if (links.length >= MAX_EXTRA_VIDEOS) break;
+    const link = normalizeLink_(lista[i], 'vídeo complementar');
+    const chave = link.toLowerCase();
+    if (!link || vistos[chave]) continue;
+    vistos[chave] = true;
+    links.push(link);
+  }
+  return links;
+}
+
+/** Célula `Videos_Extra` → lista de links (ignora linhas em branco e lixo). */
+function splitExtraVideos_(value) {
+  return String(value || '')
+    .split(/[\r\n,;]+/)
+    .map(function (link) { return String(link || '').trim(); })
+    .filter(function (link) { return /^https?:\/\//i.test(link); });
+}
 /**
  * Valida a disciplina escolhida para uma aula: precisa existir na aba
  * `Disciplinas` e pertencer ao curso da aula. Vazio é aceito (aula sem

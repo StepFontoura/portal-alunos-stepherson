@@ -217,6 +217,16 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
 Vídeos, slides, áudios e PDFs **não ficam neste repositório** (são pesados e mudam com
 frequência). Eles permanecem no **Google Drive** e são referenciados pelas colunas
 `Link_Slides`, `Link_Video`, `Link_Audio` e `Link_PDF` da aba `Cursos_Aulas`.
+
+Uma aula pode ter **mais de um vídeo**: além de `Link_Video` (a videoaula principal, que abre no
+player), a coluna `Videos_Extra` (coluna N) guarda até 6 links complementares, um por linha no
+campo **Vídeos Complementares** do CMS. Na sala do aluno eles aparecem abaixo do player como
+`02.1 – Vídeo Complementar 01`, `02.2 – Vídeo Complementar 02`, e assim por diante.
+
+A aba **1. Cursos & Aulas** lista as aulas do curso escolhido em **Aulas do curso selecionado**:
+**Editar** carrega a aula no formulário (título, links, disciplina e os vídeos complementares) e o
+mesmo botão passa a **Salvar alterações**, sem recriar a aula nem perder o quiz já lançado — o
+quiz só é regravado se o professor colar questões novas.
 A pasta local `01 - CURSOS/` está no `.gitignore`.
 
 ---
@@ -228,6 +238,12 @@ A pasta local `01 - CURSOS/` está no `.gitignore`.
 3. O site fica disponível em `https://<usuario>.github.io/<repositorio>/`.
 
 O arquivo principal precisa se chamar `index.html` na raiz — é exatamente o nome usado aqui.
+
+O Pages serve o HTML com `Cache-Control: max-age=600`, então depois de publicar o navegador pode
+repetir a versão antiga por até 10 minutos. Para evitar isso, o `index.html` carrega a meta
+`app-build`: ao abrir a página (e ao voltar para a aba) o portal pede o HTML com cache-buster e,
+se a marca do servidor for diferente da que está rodando, recarrega uma única vez com uma URL
+nova. Ao publicar uma versão, atualize o conteúdo de `app-build` junto com as mudanças.
 
 ---
 
