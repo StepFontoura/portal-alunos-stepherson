@@ -427,6 +427,8 @@ Para refazer a configuração (domínio novo ou migração):
    que é outro repositório e não é afetado por este domínio. O Apps Script responde
    `Access-Control-Allow-Origin: *`, então a API da planilha funciona igual na origem nova,
    sem precisar republicar nem mexer nas permissões da implantação.
+6. **Enforce HTTPS:** com o certificado emitido, marque a caixa em *Settings → Pages* e
+   confirme que `http://professorstepfontoura.com.br/` responde **301** para `https://`.
 
 #### Pendências e efeitos colaterais da troca de endereço
 
