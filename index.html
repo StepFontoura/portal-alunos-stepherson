@@ -1434,7 +1434,7 @@
 
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[11px] font-bold text-slate-600">Cursos liberados</span>
-                <span class="text-[10px] text-slate-400">A lista marcada substitui os vínculos atuais.</span>
+                <span class="text-[10px] text-slate-400">A lista marcada substitui os vínculos atuais. Sem nenhum marcado o aluno fica sem curso liberado.</span>
             </div>
             <div id="student-courses-checkboxes" class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
             <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
@@ -6301,7 +6301,20 @@
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailNovo)) return showToast('Informe um e-mail válido para o aluno.');
             if (cpf.length !== 11) return showToast('O CPF precisa ter 11 dígitos.');
             if (!turma) return showToast('Informe a turma do aluno.');
-            if (!cursos.length) return showToast('Selecione pelo menos 1 curso para o aluno.');
+            // Zero curso é permitido: é o caminho para corrigir só a turma de um aluno
+            // que ainda não teve nenhum curso liberado. Como a lista marcada substitui
+            // os vínculos atuais, esvaziar a lista de quem tinha cursos tira o acesso
+            // dele — nesse caso o professor confirma antes de gravar.
+            if (!cursos.length) {
+                const alunoAtual = db.users.find(u => u.role === 'aluno' && u.email === email);
+                const cursosAntes = (alunoAtual && (alunoAtual.courses || []).length) || 0;
+                if (cursosAntes > 0) {
+                    const confirmar = window.confirm(`Este aluno tem ${cursosAntes} curso(s) liberado(s) e nenhum está marcado.\n\n` +
+                        'Salvar assim remove os cursos: ele continua cadastrado, mas sem acesso a notas e presenças.\n\n' +
+                        'Confirmar?');
+                    if (!confirmar) return;
+                }
+            }
             if (db.users.some(u => u.role === 'aluno' && u.email === emailNovo && u.email !== email)) {
                 return showToast('Já existe outro aluno cadastrado com este e-mail.');
             }

@@ -1259,6 +1259,10 @@ function handleUpdateUserAction_(payload) {
   const turma = String(payload.turma || '').trim();
   const lista = Array.isArray(payload.cursos) ? payload.cursos : parseCourseIds_(payload.cursos);
   const cursos = mergeCourseIds_([], lista);
+  // Zero curso é aceito: é assim que o professor corrige só a turma de um aluno
+  // que ainda não teve nenhum curso liberado. Se a chave `cursos` não vier no
+  // envio, os vínculos atuais são mantidos em vez de apagados.
+  const cursosInformados = payload.cursos !== undefined && payload.cursos !== null;
 
   if (!emailAtual) return jsonResponse({ ok: false, error: 'Informe o aluno.' });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailNovo)) {
@@ -1267,7 +1271,6 @@ function handleUpdateUserAction_(payload) {
   if (!nome) return jsonResponse({ ok: false, error: 'Informe o nome completo do aluno.' });
   if (cpf.length !== 11) return jsonResponse({ ok: false, error: 'O CPF precisa ter 11 dígitos.' });
   if (!turma) return jsonResponse({ ok: false, error: 'Informe a turma do aluno.' });
-  if (!cursos.length) return jsonResponse({ ok: false, error: 'Selecione pelo menos um curso para o aluno.' });
 
   const ss = getPortalSpreadsheet_();
   const sheet = ss.getSheetByName('Usuarios');
@@ -1297,9 +1300,10 @@ function handleUpdateUserAction_(payload) {
 
   // A gravação mantém o CPF como texto (zero à esquerda) e limpa o pedido
   // pendente: cadastro salvo pelo professor já nasce liberado.
+  const cursosFinais = cursosInformados ? cursos : parseCourseIds_(rows[linha][5]);
   const range = sheet.getRange(linha + 1, 1, 1, PENDING_COURSES_COLUMN);
   range.setNumberFormat('@');
-  range.setValues([[emailNovo, cpf, nome, 'aluno', turma, cursos.join(','), '']]);
+  range.setValues([[emailNovo, cpf, nome, 'aluno', turma, cursosFinais.join(','), '']]);
 
   if (emailNovo !== emailAtual) {
     renameEmailInSheet_(ss, NOTAS_SHEET, 1, emailAtual, emailNovo);
@@ -1308,7 +1312,7 @@ function handleUpdateUserAction_(payload) {
 
   return jsonResponse({
     ok: true,
-    user: { role: 'aluno', name: nome, email: emailNovo, cpf: cpf, turma: turma, courses: cursos, pending: [] }
+    user: { role: 'aluno', name: nome, email: emailNovo, cpf: cpf, turma: turma, courses: cursosFinais, pending: [] }
   });
 }
 

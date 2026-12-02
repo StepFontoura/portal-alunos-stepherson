@@ -36,6 +36,9 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
 - **CMS docente com edição e exclusão de aluno**: na guia **Usuários & Matrículas** o professor
   abre **Editar** para corrigir nome, e-mail, CPF, turma e cursos liberados (matrícula lançada
   por engano) e **Excluir** para remover o cadastro, sem o aluno precisar fazer outro pedido.
+  Salvar **sem nenhum curso marcado** é permitido: serve para ajustar só a turma de quem
+  ainda não teve curso liberado. Se o aluno já tinha cursos, o portal pede confirmação antes
+  de esvaziar a lista.
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 
