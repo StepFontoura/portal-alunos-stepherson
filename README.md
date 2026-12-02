@@ -39,6 +39,12 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
   Salvar **sem nenhum curso marcado** é permitido: serve para ajustar só a turma de quem
   ainda não teve curso liberado. Se o aluno já tinha cursos, o portal pede confirmação antes
   de esvaziar a lista.
+- **Disciplinas por curso** na guia **2. Disciplinas**: inserir, editar, excluir e buscar a
+  grade curricular de cada curso. A disciplina pertence ao **curso**, não à turma: toda turma do
+  curso usa a mesma grade e as turmas que abrirem depois — quando o curso se repete no ano
+  letivo com outro código — já herdam as disciplinas cadastradas. Cada aula é vinculada a uma
+  disciplina em **1. Cursos & Aulas**, e a sala de aula do aluno mostra a **disciplina em
+  curso** ao lado do título da aula.
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 
@@ -68,7 +74,7 @@ fictícios — inclusive os botões de preenchimento rápido no modal de login.
 2. Abra **Extensões → Apps Script**.
 3. Cole todo o conteúdo de `google_apps_script_setup_api_da_planilha_de_gest_o.js` e salve.
 4. Execute a função `setupPortalSENAI` (menu **Portal SENAI → 1. Criar / Atualizar Abas**).
-   Ela cria e formata as abas `Cursos`, `Cursos_Aulas`, `Usuarios`, `Links_Uteis`,
+   Ela cria e formata as abas `Cursos`, `Cursos_Aulas`, `Disciplinas`, `Usuarios`, `Links_Uteis`,
    `Galeria_Fotos`, `Presencas`, `Notas` e a aba interna `Sessoes`. É **não destrutiva**: em planilha que
    já tem dados, as abas existentes são preservadas (só o cabeçalho é conferido) e os dados
    de exemplo entram apenas em abas novas ou vazias.
@@ -105,6 +111,26 @@ On Line"), identificada em `APP_CONFIG.PORTAL_CURSOS_SHEET_ID` (`index.html`).
 > A planilha do Portal de Cursos precisa continuar compartilhada para leitura por link
 > (qualquer pessoa com o link, somente leitura). A `Usuarios`, `Notas` e `Sessoes` desta
 > planilha continuam privadas e são lidas apenas pelo Apps Script.
+
+### Disciplinas (aba `Disciplinas`)
+
+As disciplinas ficam na aba `Disciplinas` da planilha privada, com as colunas
+`ID | Curso_ID | Nome_Curso | Disciplina | Carga_Horaria | Ordem`.
+
+* A disciplina pertence ao **curso**, nunca a uma turma. Turma é uma instância do curso, então
+  toda turma usa a mesma grade e as turmas que abrirem depois — inclusive quando o curso se
+  repete no ano letivo com outro código de turma — já herdam as disciplinas cadastradas.
+* Planilha no layout antigo (que tinha a coluna `Turma`, D) é migrada sozinha: a coluna é
+  removida na primeira leitura da aba, para nenhum vínculo antigo continuar prendendo a
+  disciplina a uma turma.
+* Cada aula aponta para uma disciplina pela coluna `Disciplina_ID` (coluna M) da aba
+  `Cursos_Aulas`. Aula sem disciplina continua válida — o selo simplesmente não aparece.
+* A ordem das disciplinas segue a coluna `Ordem` (numeração automática no cadastro) e a
+  exclusão de uma disciplina **desvincula** as aulas, sem apagá-las.
+* A aba é criada automaticamente por `setupPortalSENAI()`; em planilha que já está em uso,
+  a coluna `Disciplina_ID` é acrescentada sem tocar nas aulas existentes.
+
+---
 
 ### Alternativa: o próprio script cria a planilha
 

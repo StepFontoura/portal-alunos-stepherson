@@ -138,6 +138,27 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `logistica` | Gestão de Logística & WMS | Logística | 60h | AULA 01 | Conferência Cega | `url...` | `url...` | `url...` | `url...` | `url...` | *(`[{q, opts, ans, comment, optComments}]`)* |
 
+#### Aba 1.b: `Disciplinas`
+| ID | Curso_ID | Nome_Curso | Disciplina | Carga_Horaria | Ordem |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `d_log_1` | `logistica` | Gestão de Logística & WMS | Fundamentos da Logística e Cadeia de Suprimentos | `20h` | `1` |
+| `d_log_2` | `logistica` | Gestão de Logística & WMS | Recebimento, Armazenagem e WMS | `20h` | `2` |
+
+**Modelo pedagógico:** curso → disciplinas → aulas.
+
+* A disciplina pertence ao **curso**, nunca a uma turma: turma é uma instância do curso, então
+  toda turma usa a mesma grade e as turmas que abrirem depois — mesmo quando o curso se repete
+  no ano letivo com outro código — já herdam as disciplinas cadastradas.
+* Aba no layout antigo (com a coluna `Turma`, D) é migrada automaticamente: a coluna é removida
+  na primeira leitura da aba, para nenhum vínculo antigo prender a disciplina a uma turma.
+* Cada aula aponta para uma disciplina pela coluna **M — `Disciplina_ID`** da aba
+  `Cursos_Aulas`; a aula sem vínculo continua válida e apenas não exibe o selo na sala.
+* `Ordem` numera as disciplinas do curso (preenchida automaticamente no cadastro).
+* Excluir uma disciplina **desvincula** as aulas que apontavam para ela — as aulas não são
+  apagadas, só voltam a ficar “sem disciplina”.
+* Em planilha que já está em uso, `setupPortalSENAI()` acrescenta a coluna M sem tocar nas
+  aulas existentes; a aba `Disciplinas` é criada com dados de exemplo apenas quando está vazia.
+
 #### Aba 2: `Usuarios` (Acesso Restrito via Apps Script)
 | Email | CPF_ou_Senha | Nome_Completo | Perfil | Turma | Cursos_Liberados | Cursos_Pendentes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -153,7 +174,7 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 > `Cursos_Pendentes` na mesma operação. A coluna é criada automaticamente na primeira vez que
 > o portal precisa dela — em planilha nova, `setupPortalSENAI()` já a cria como cabeçalho vazio.
 
-> **Editar e excluir aluno (guia 2 do CMS):** o botão **Editar** abre a janela do aluno com
+> **Editar e excluir aluno (guia 3 do CMS):** o botão **Editar** abre a janela do aluno com
 > **nome, e-mail, CPF, turma e cursos liberados**, e a ação `updateUser` regrava a linha inteira — é
 > assim que o professor corrige uma turma ou um curso escolhido por engano sem pedir um novo
 > cadastro ao aluno (o pedido pendente é limpo no mesmo save). Se o e-mail mudar, o Apps Script reescreve também
@@ -229,6 +250,7 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
 > * **Leitura das próprias notas**: `minhasNotas` (exige token) devolve as notas do aluno autenticado. Ao restaurar a sessão o portal consulta essa ação na planilha; o espelho guardado no navegador tem apenas as notas do aluno logado, é limpo no logout e só é usado quando a planilha não responde.
 > * **Notas da turma**: `listarNotas` (exige token docente) devolve a aba `Notas` completa. Ao restaurar a sessão do professor o portal chama essa ação e mantém as notas apenas na memória, sem gravar nada no navegador.
 > * **Gestão de notas**: `createGrade`, `updateGrade` e `deleteGrade` (token docente) permitem lançar, corrigir e excluir notas na aba Notas. A coluna `ID` (H) identifica cada linha; as notas antigas recebem ID automaticamente na primeira consulta de `listarNotas`.
+> * **Disciplinas**: `listarDisciplinas` (exige token — o aluno recebe só as disciplinas dos cursos liberados, o professor recebe a grade completa), `addDisciplina`, `updateDisciplina` e `deleteDisciplina` (token docente). O `addLesson` valida se a disciplina existe e pertence ao curso antes de gravar a coluna `Disciplina_ID`; excluir uma disciplina desvincula as aulas em vez de apagá-las.
 > * **Logout revoga o token**: a ação `logout`, chamada pelo botão **Sair**, apaga o hash do token da aba `Sessoes`.
 > * **Galeria e links na planilha**: `listarLinks`, `addLink` e `removeLink` (+ `listarGaleria`, `publicarFoto`, `removerFoto`). A foto é enviada em base64, sobe para a pasta **Portal dos Alunos — Galeria de Fotos** no Drive e a aba `Galeria_Fotos` guarda **apenas a URL pública** do arquivo. Leitura pública; escrita com token (publicar foto: aluno ou professor; o resto: professor). O aluno só publica foto de curso que está em `Cursos_Liberados` na aba `Usuarios` (`TODOS` libera todos); o professor publica em qualquer curso. Enquanto a implantação não for republicada, o `index.html` mantém os dados locais como fallback.
 >
@@ -250,6 +272,8 @@ documentação, para que ninguém copie uma versão desatualizada do código. El
    e preserva todos os registros de uma planilha que já esteja em uso. Os dados de exemplo entram
    somente em abas novas ou vazias. Em planilha nova, a aba `Usuarios` já nasce com a coluna
    `Cursos_Pendentes` (G); em planilha antiga, a coluna é acrescentada sem mexer nas linhas.
+   A aba `Disciplinas` é criada com as disciplinas de exemplo (Logística, Lógica, IA e SST) e
+   é a fonte do vínculo “aula → disciplina” usado na sala de aula.
    A aba `Cursos` já vem com o catálogo de 34 cursos.
    Em planilha que já existia, use **Portal SENAI → 2. Inserir Catálogo de Cursos** para
    complementar a aba `Cursos` sem duplicar nem apagar linhas.
@@ -290,6 +314,10 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
    * Os listeners `play`, `pause` e `ended` do elemento `<audio>` adicionam ou removem `.is-playing` automaticamente, garantindo que o loop só rode enquanto o áudio estiver tocando.
 4. **04 — Apostila & Caderno de Anotações:** Layout dividido (*split view*) com leitura à esquerda e bloco de notas à direita salvo automaticamente no `localStorage` com chave composta: `notes_{email}_{courseId}_{lessonIdx}`.
 5. **05 — Quiz Avaliativo:** Alternador entre **Quiz Nativo** (corrige na hora, calcula nota de `0` a `10` e injeta no Boletim) e **Google Forms Embutido**.
+
+A sala exibe a **disciplina em curso** no cabeçalho da aula (selo ao lado do título), resolvida
+pelo vínculo `Disciplina_ID` da aula com a aba `Disciplinas`. O vínculo é escolhido no CMS, no
+formulário **+ Adicionar Aula**; aulas antigas, sem vínculo, seguem funcionando normalmente.
 
 #### 5.3.1 Como publicar o Quiz Nativo (HTML ou Apps Script)
 
@@ -354,7 +382,7 @@ Formato Apps Script / lista:
   ```text
   [Nome do Usuário Logado] • [DD/MM/AAAA HH:mm] • Turma [Turma] • [Nome do Curso]
   ```
-* O perfil **Professor** possui permissão extra para moderar e remover fotos tanto diretamente nos cards quanto na **Aba 4 do CMS**.
+* O perfil **Professor** possui permissão extra para moderar e remover fotos tanto diretamente nos cards quanto na **Aba 5 do CMS**.
 
 ---
 

@@ -667,6 +667,8 @@
                     <div>
                         <span id="sala-lesson-num" class="text-[11px] font-bold uppercase tracking-wider text-senai-primary">AULA 01</span>
                         <h3 id="sala-lesson-title" class="font-display text-lg font-bold text-senai-graphite">Título da Aula</h3>
+                        <!-- Disciplina em curso: vem do vínculo da aula com a aba Disciplinas -->
+                        <span id="sala-lesson-discipline" class="hidden mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-bold text-senai-primary"></span>
                     </div>
 
                     <div class="flex flex-wrap gap-1.5 bg-senai-bg p-1.5 rounded-xl border border-slate-200">
@@ -1012,10 +1014,11 @@
                 <!-- 5 Abas do CMS -->
                 <div class="bg-slate-100 px-4 sm:px-6 pt-3 border-b border-slate-200 flex items-center gap-2 overflow-x-auto">
                     <button onclick="switchCmsTab('cursos')" id="cmstab-cursos" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-bold bg-white text-senai-primary border-t border-x border-slate-200">1. Cursos & Aulas</button>
-                    <button onclick="switchCmsTab('usuarios')" id="cmstab-usuarios" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">2. Usuários & Matrículas</button>
-                    <button onclick="switchCmsTab('links')" id="cmstab-links" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">3. Links Úteis</button>
-                    <button onclick="switchCmsTab('galeria')" id="cmstab-galeria" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">4. Moderação da Galeria</button>
-                    <button onclick="switchCmsTab('notas')" id="cmstab-notas" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">5. Notas & Avaliações</button>
+                    <button onclick="switchCmsTab('disciplinas')" id="cmstab-disciplinas" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">2. Disciplinas</button>
+                    <button onclick="switchCmsTab('usuarios')" id="cmstab-usuarios" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">3. Usuários & Matrículas</button>
+                    <button onclick="switchCmsTab('links')" id="cmstab-links" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">4. Links Úteis</button>
+                    <button onclick="switchCmsTab('galeria')" id="cmstab-galeria" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">5. Moderação da Galeria</button>
+                    <button onclick="switchCmsTab('notas')" id="cmstab-notas" class="cms-tab whitespace-nowrap px-4 py-2.5 rounded-t-xl text-xs font-semibold text-slate-600 hover:text-senai-primary">6. Notas & Avaliações</button>
                 </div>
 
                 <!-- ABA 1: CURSOS & AULAS -->
@@ -1026,12 +1029,16 @@
                     </div>
 
                     <form onsubmit="addCmsLesson(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                            <div class="lg:col-span-3">
                                 <label for="cms-course-id" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
-                                <select id="cms-course-id" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                                <select id="cms-course-id" onchange="renderLessonDisciplineOptions()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
                             </div>
-                            <div class="sm:col-span-2">
+                            <div class="lg:col-span-4">
+                                <label for="cms-lesson-discipline" class="block text-[11px] font-bold text-senai-primary mb-1">Disciplina da Aula</label>
+                                <select id="cms-lesson-discipline" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-5">
                                 <label for="cms-lesson-title" class="block text-[11px] font-bold text-senai-primary mb-1">Título da Nova Aula</label>
                                 <input type="text" id="cms-lesson-title" required placeholder="Ex: Recebimento, Conferência Cega e WMS" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
                             </div>
@@ -1103,7 +1110,48 @@
                     </form>
                 </div>
 
-                <!-- ABA 2: USUÁRIOS & MATRÍCULAS -->
+                <!-- ABA 2: DISCIPLINAS -->
+                <div id="cms-panel-disciplinas" class="cms-panel hidden p-4 sm:p-6 space-y-5">
+                    <div>
+                        <h3 class="font-display font-bold text-sm text-senai-graphite">Disciplinas do curso (grade curricular)</h3>
+                        <p class="text-[11px] text-slate-500 mt-1 leading-relaxed max-w-3xl">A disciplina pertence ao <strong>curso</strong>, não à turma: toda turma do curso usa esta grade e as turmas que abrirem depois — mesmo com outro código, quando o curso se repete no ano letivo — já herdam as disciplinas cadastradas aqui. Depois vincule cada aula à disciplina em <strong>1. Cursos & Aulas</strong>: a sala de aula do aluno mostra a disciplina em curso.</p>
+                    </div>
+
+                    <form onsubmit="submitCmsDiscipline(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                        <div id="cms-discipline-form-title" class="font-display font-bold text-xs text-senai-primary">Cadastrar disciplina</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                            <div class="lg:col-span-4">
+                                <label for="cms-discipline-course" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
+                                <select id="cms-discipline-course" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                            </div>
+                            <div class="lg:col-span-5">
+                                <label for="cms-discipline-name" class="block text-[11px] font-bold text-senai-primary mb-1">Disciplina</label>
+                                <input type="text" id="cms-discipline-name" required maxlength="120" placeholder="Ex: Gestão de Estoques e Indicadores" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                            <div class="lg:col-span-3">
+                                <label for="cms-discipline-hours" class="block text-[11px] font-bold text-senai-primary mb-1">Carga horária</label>
+                                <input type="text" id="cms-discipline-hours" maxlength="20" placeholder="20h" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <p class="text-[11px] text-slate-500 leading-relaxed">A ordem das disciplinas segue a sequência de cadastro e vale para todas as turmas do curso.</p>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="cms-discipline-cancel" onclick="cancelCmsDisciplineEdit()" class="hidden shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold">Cancelar edição</button>
+                                <button type="submit" id="cms-discipline-submit" class="px-5 py-2 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-xs font-bold whitespace-nowrap">+ Adicionar disciplina</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select id="cms-discipline-filter-course" onchange="renderCmsDisciplines()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
+                        <input type="search" id="cms-discipline-filter-text" oninput="renderCmsDisciplines()" placeholder="Buscar disciplina ou curso" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+
+                    <div id="cms-disciplines-list" class="space-y-2"></div>
+                    <p id="cms-disciplines-hint" class="text-[11px] text-slate-500"></p>
+                </div>
+
+                <!-- ABA 3: USUÁRIOS & MATRÍCULAS -->
                 <div id="cms-panel-usuarios" class="cms-panel hidden p-6 space-y-6">
                     <form onsubmit="addCmsUser(event)" class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
                         <div class="font-display font-bold text-xs text-amber-900">Cadastrar Novo Aluno com Múltiplas Matrículas</div>
@@ -1142,7 +1190,7 @@
                     </div>
                 </div>
 
-                <!-- ABA 3: LINKS ÚTEIS -->
+                <!-- ABA 4: LINKS ÚTEIS -->
                 <div id="cms-panel-links" class="cms-panel hidden p-6 space-y-6">
                     <form onsubmit="addCmsLink(event)" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                         <input type="text" id="cms-link-title" required placeholder="Título do Recurso" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
@@ -1153,7 +1201,7 @@
                     <div id="cms-links-list" class="space-y-2"></div>
                 </div>
 
-                <!-- ABA 4: MODERAÇÃO DA GALERIA -->
+                <!-- ABA 5: MODERAÇÃO DA GALERIA -->
                 <div id="cms-panel-galeria" class="cms-panel hidden p-6 space-y-4">
                     <!-- Celular: cada foto vira um cartão (a tabela volta a partir de md) -->
                     <div id="cms-gallery-cards" class="md:hidden space-y-2"></div>
@@ -1174,7 +1222,7 @@
                     </div>
                 </div>
 
-                <!-- ABA 5: NOTAS & AVALIAÇÕES -->
+                <!-- ABA 6: NOTAS & AVALIAÇÕES -->
                 <div id="cms-panel-notas" class="cms-panel hidden p-4 sm:p-6 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div>
@@ -1518,7 +1566,8 @@
         // Envio de foto fica de fora: repetir criaria imagem duplicada no Drive.
         const RETRYABLE_ACTIONS = ['login', 'minhasNotas', 'listarNotas', 'listarCursos',
             'registrarPresenca', 'minhasPresencas', 'listarPresencas',
-            'listAulas', 'listUsuarios', 'listarLinks', 'listarGaleria', 'saveGrade', 'logout'];
+            'listAulas', 'listarDisciplinas', 'listUsuarios', 'listarLinks', 'listarGaleria',
+            'saveGrade', 'logout'];
 
         // Helper para chamadas POST ao Google Apps Script (evita bloqueio CORS usando text/plain).
         // Falha de rede e resposta 429/5xx são repetidas com espera crescente: o Apps Script
@@ -1600,7 +1649,7 @@
                     syllabus: ['Recebimento e Conferência Cega (DANFE x Físico)', 'Endereçamento e Operação de Sistemas WMS', 'Classificação Curva ABC e Inventário Cíclico', 'Indicadores de Acuracidade e Expedição'],
                     lessons: [
                         {
-                            num: 'AULA 01', title: 'Recebimento, Conferência Cega e WMS',
+                            num: 'AULA 01', title: 'Recebimento, Conferência Cega e WMS', disciplinaId: 'd_log_2',
                             video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
                             podTitle: 'Episódio 01: Acuracidade na Doca de Recebimento',
                             slides: [
@@ -1614,7 +1663,7 @@
                             ]
                         },
                         {
-                            num: 'AULA 02', title: 'Curva ABC e Inventário Cíclico',
+                            num: 'AULA 02', title: 'Curva ABC e Inventário Cíclico', disciplinaId: 'd_log_3',
                             video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
                             podTitle: 'Episódio 02: Princípio de Pareto nos Estoques',
                             slides: [{ title: 'Classificação ABC', text: 'Classe A: ~20% dos itens representam ~80% do valor.' }],
@@ -1635,7 +1684,7 @@
                     syllabus: ['Pensamento Computacional e Fluxogramas', 'Variáveis, Tipos de Dados e Operadores', 'Estruturas Condicionais (SE / ESCOLHA)', 'Laços de Repetição (PARA / ENQUANTO)'],
                     lessons: [
                         {
-                            num: 'AULA 01', title: 'Pensamento Computacional e Variáveis',
+                            num: 'AULA 01', title: 'Pensamento Computacional e Variáveis', disciplinaId: 'd_logica_1',
                             video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
                             podTitle: 'Episódio 01: Como os Computadores Pensam',
                             slides: [
@@ -1662,7 +1711,7 @@
                     syllabus: ['Fundamentos da IA Generativa', 'Engenharia de Prompts Profissionais', 'Estúdio NotebookLM (Áudio, Vídeo e Mapas)', 'Ética e Segurança de Dados (LGPD)'],
                     lessons: [
                         {
-                            num: 'AULA 01', title: 'Engenharia de Prompts e Fontes Fechadas',
+                            num: 'AULA 01', title: 'Engenharia de Prompts e Fontes Fechadas', disciplinaId: 'd_ia_1',
                             video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
                             podTitle: 'Episódio 01: Produtividade com RAG e NotebookLM',
                             slides: [{ title: 'Estrutura de Prompt', text: 'Persona + Contexto + Tarefa + Formato de Saída.' }],
@@ -1683,7 +1732,7 @@
                     syllabus: ['Hierarquia de Controle de Riscos', 'NR-06: Equipamentos de Proteção Individual', 'Análise Preliminar de Riscos (APR)', 'Cultura de Prevenção na Indústria'],
                     lessons: [
                         {
-                            num: 'AULA 01', title: 'Hierarquia de Riscos e NR-06',
+                            num: 'AULA 01', title: 'Hierarquia de Riscos e NR-06', disciplinaId: 'd_sst_1',
                             video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
                             podTitle: 'Episódio 01: Proteção Coletiva antes da Individual',
                             slides: [{ title: 'NR-06 e Certificado de Aprovação (CA)', text: 'Todo EPI exige CA válido expedido pelo órgão competente.' }],
@@ -1776,6 +1825,19 @@
                     { courseId: 'ia', course: 'IA Aplicada ao Trabalho & NotebookLM', lesson: 'AULA 01 - Engenharia de Prompts e Fontes Fechadas', date: '29/11/2026', score: 8.5 }
                 ]
             },
+            // Disciplinas do curso (aba `Disciplinas`). A grade vale para todas as
+            // turmas do curso; cada aula aponta para uma disciplina pelo `disciplinaId`.
+            disciplines: [
+                { id: 'd_log_1', cursoId: 'logistica', curso: 'Gestão de Logística & WMS', nome: 'Fundamentos da Logística e Cadeia de Suprimentos', carga: '20h', ordem: 1 },
+                { id: 'd_log_2', cursoId: 'logistica', curso: 'Gestão de Logística & WMS', nome: 'Recebimento, Armazenagem e WMS', carga: '20h', ordem: 2 },
+                { id: 'd_log_3', cursoId: 'logistica', curso: 'Gestão de Logística & WMS', nome: 'Gestão de Estoques e Indicadores', carga: '20h', ordem: 3 },
+                { id: 'd_logica_1', cursoId: 'logica', curso: 'Lógica de Programação e Algoritmos', nome: 'Pensamento Computacional e Algoritmos', carga: '30h', ordem: 1 },
+                { id: 'd_logica_2', cursoId: 'logica', curso: 'Lógica de Programação e Algoritmos', nome: 'Estruturas de Controle e Repetição', carga: '30h', ordem: 2 },
+                { id: 'd_ia_1', cursoId: 'ia', curso: 'IA Aplicada ao Trabalho & NotebookLM', nome: 'Fundamentos da IA Generativa', carga: '20h', ordem: 1 },
+                { id: 'd_ia_2', cursoId: 'ia', curso: 'IA Aplicada ao Trabalho & NotebookLM', nome: 'NotebookLM Aplicado ao Trabalho', carga: '20h', ordem: 2 },
+                { id: 'd_sst_1', cursoId: 'sst', curso: 'Segurança do Trabalho - SST e NRs', nome: 'Normas Regulamentadoras e Riscos', carga: '15h', ordem: 1 },
+                { id: 'd_sst_2', cursoId: 'sst', curso: 'Segurança do Trabalho - SST e NRs', nome: 'EPI, EPC e Cultura de Prevenção', carga: '15h', ordem: 2 }
+            ],
             // Registro de presença (espelho local, usado apenas no Modo Demonstração).
             attendance: {
                 'lucas.mendes@aluno.senai.br': [
@@ -1956,6 +2018,7 @@
             if (view === 'cms') {
                 renderAllCms();
                 syncClassroomFromSheet();
+                syncDisciplinesFromSheet();
                 syncUsersFromSheet();
                 syncCoursesFromSheet();
                 syncLinksFromSheet();
@@ -2088,7 +2151,7 @@
                         errBox.classList.remove('hidden');
                     } else {
                         // A planilha é a fonte da verdade: o espelho local (que já vem
-                        // com notas de exemplo) não pode se somar a ela, senão a aba 5
+                        // com notas de exemplo) não pode se somar a ela, senão a aba 6
                         // mostra a mesma nota duas vezes — uma delas sem ID.
                         db.grades = {};
                         if (Array.isArray(data.grades)) {
@@ -2137,6 +2200,7 @@
             showToast(`Bem-vindo(a), ${user.name}!`);
 
             syncClassroomFromSheet();
+            syncDisciplinesFromSheet();
             // O catálogo da aba Cursos é público e também é o que resolve as
             // matrículas antigas (ex.: "logistica") para o curso real.
             syncCoursesFromSheet();
@@ -3119,6 +3183,14 @@
             document.getElementById('sala-course-area').textContent = course.area;
             document.getElementById('sala-lesson-num').textContent = lesson.num;
             document.getElementById('sala-lesson-title').textContent = lesson.title;
+
+            // Disciplina em curso nesta aula (aba `Disciplinas`). Sem vínculo o selo some.
+            const disciplinaEmCurso = disciplinaNameForLesson(activeCourseId, lesson);
+            const disciplinaBadge = document.getElementById('sala-lesson-discipline');
+            if (disciplinaBadge) {
+                disciplinaBadge.textContent = disciplinaEmCurso ? `Disciplina: ${disciplinaEmCurso}` : '';
+                disciplinaBadge.classList.toggle('hidden', !disciplinaEmCurso);
+            }
 
             document.getElementById('lesson-tabs-bar').innerHTML = course.lessons.map((l, idx) => `
                 <button onclick="activeLessonIdx=${idx}; activeSlideIdx=0; loadClassroom()" class="px-4 py-2.5 rounded-t-xl text-xs font-bold whitespace-nowrap ${
@@ -4760,6 +4832,7 @@
 
         function renderAllCms() {
             renderCmsCourseOptions();
+            renderCmsDisciplines();
 
             document.getElementById('cms-courses-toggle-list').innerHTML = Object.values(db.courses).filter(c => !isDemoSeedCourse(c.id)).map(c => `
                 <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
@@ -5459,6 +5532,313 @@
             return [...byKey.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
         }
 
+        // ---------------------------------------------------------------------
+        // DISCIPLINAS (aba `Disciplinas`): curso → disciplinas → aulas.
+        // A disciplina pertence ao CURSO, não à turma: turma é uma instância do
+        // curso, então toda turma usa a mesma grade e as turmas que abrirem depois
+        // (outro código, curso repetido no ano letivo) já herdam as disciplinas.
+        // Cada aula aponta para uma disciplina (disciplinaId) e a sala de aula
+        // mostra a disciplina em curso.
+        // ---------------------------------------------------------------------
+        function normalizeDiscText(value) {
+            return String(value == null ? '' : value)
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        function disciplinaById(id) {
+            const key = courseIdKey(id);
+            if (!key) return null;
+            return (db.disciplines || []).find(d => courseIdKey(d.id) === key) || null;
+        }
+
+        // Disciplinas de um curso (grade curricular). A turma não entra no filtro:
+        // toda turma do curso — inclusive as que abrirem depois, com outro código —
+        // usa a mesma grade já cadastrada.
+        function disciplinasForCourse(courseId) {
+            const key = courseIdKey(courseId);
+            if (!key) return [];
+            return (db.disciplines || [])
+                .filter(d => courseIdKey(d.cursoId) === key)
+                .sort((a, b) => ((Number(a.ordem) || 0) - (Number(b.ordem) || 0))
+                    || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+        }
+
+        // Nome da disciplina da aula em exibição ('' quando a aula não tem vínculo).
+        function disciplinaNameForLesson(courseId, lesson) {
+            if (!lesson) return '';
+            const disciplina = disciplinaById(lesson.disciplinaId);
+            return disciplina ? disciplina.nome : '';
+        }
+
+        // Aulas vinculadas a uma disciplina (contagem exibida no CMS).
+        function lessonCountForDiscipline(disciplinaId) {
+            const key = courseIdKey(disciplinaId);
+            if (!key) return 0;
+            return Object.values(db.courses).reduce((total, curso) => total
+                + (curso.lessons || []).filter(l => courseIdKey(l.disciplinaId) === key).length, 0);
+        }
+
+        // Lê a aba `Disciplinas` pelo Web App (exige sessão: aluno vê só os próprios
+        // cursos; professor vê a grade completa).
+        async function syncDisciplinesFromSheet(showFeedback = false) {
+            if (!IS_PRODUCTION_API || !currentUser || !currentUser.sessionToken) return false;
+            try {
+                const data = await callAppsScript({ action: 'listarDisciplinas', token: currentUser.sessionToken });
+                if (!data || !data.ok || !Array.isArray(data.disciplinas)) {
+                    if (showFeedback) showToast(apiErrorMessage(data, 'Não foi possível ler as disciplinas da planilha.'), 9000);
+                    return false;
+                }
+                db.disciplines = data.disciplinas.map(d => ({
+                    id: String(d.id || '').trim(),
+                    cursoId: String(d.cursoId || '').trim(),
+                    curso: String(d.curso || '').trim(),
+                    nome: String(d.nome || '').trim(),
+                    carga: String(d.carga || '').trim(),
+                    ordem: Number(d.ordem) || 0
+                })).filter(d => d.id && d.cursoId && d.nome);
+
+                if (isProfessor()) renderAllCms();
+                // A sala de aula aberta precisa refletir a disciplina recém-lida.
+                const sala = document.getElementById('view-sala');
+                if (sala && !sala.classList.contains('hidden')) loadClassroom();
+                if (showFeedback) showToast(`${db.disciplines.length} disciplina(s) carregadas da planilha.`);
+                return true;
+            } catch (_) {
+                if (showFeedback) showToast('Falha de conexão ao ler as disciplinas da planilha.');
+                return false;
+            }
+        }
+
+        // Guarda a disciplina recém-salva (API ou modo demonstração) na lista local.
+        function aplicarDisciplinaLocal(disciplina) {
+            const norm = {
+                id: String(disciplina.id || '').trim(),
+                cursoId: String(disciplina.cursoId || '').trim(),
+                curso: String(disciplina.curso || courseTitleById(disciplina.cursoId) || '').trim(),
+                nome: String(disciplina.nome || '').trim(),
+                carga: String(disciplina.carga || '').trim(),
+                ordem: Number(disciplina.ordem) || 0
+            };
+            if (!norm.id) return;
+            db.disciplines = db.disciplines || [];
+            const idx = db.disciplines.findIndex(d => courseIdKey(d.id) === courseIdKey(norm.id));
+            if (idx >= 0) db.disciplines[idx] = norm; else db.disciplines.push(norm);
+        }
+
+        // Disciplina em edição no CMS (null = formulário criando uma nova).
+        let cmsDisciplineEditingId = null;
+
+        function renderDisciplineCourseSelects() {
+            const courses = cmsCourseList();
+
+            const formSel = document.getElementById('cms-discipline-course');
+            if (formSel) {
+                const atual = formSel.value;
+                formSel.innerHTML = courses.length
+                    ? courses.map(c => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.title)}</option>`).join('')
+                    : '<option value="">Nenhum curso no catálogo</option>';
+                if (atual && courses.some(c => c.value === atual)) formSel.value = atual;
+            }
+
+            const filterSel = document.getElementById('cms-discipline-filter-course');
+            if (filterSel) {
+                const atual = filterSel.value || 'ALL';
+                if (filterSel.dataset.ready !== '1' || filterSel.options.length !== courses.length + 1) {
+                    filterSel.innerHTML = '<option value="ALL">Todos os cursos</option>'
+                        + courses.map(c => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.title)}</option>`).join('');
+                    filterSel.dataset.ready = '1';
+                }
+                filterSel.value = (atual === 'ALL' || courses.some(c => c.value === atual)) ? atual : 'ALL';
+            }
+        }
+
+        // Seletor de disciplina do formulário de aula (aba 1), relido ao trocar o curso.
+        function renderLessonDisciplineOptions() {
+            const sel = document.getElementById('cms-lesson-discipline');
+            if (!sel) return;
+            const cursoId = (document.getElementById('cms-course-id') || {}).value || '';
+            const atual = sel.value;
+            const lista = disciplinasForCourse(cursoId);
+            sel.innerHTML = '<option value="">Sem disciplina (opcional)</option>'
+                + lista.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.nome)}${d.carga ? ' • ' + escapeHtml(d.carga) : ''}</option>`).join('');
+            if (atual && lista.some(d => d.id === atual)) sel.value = atual;
+        }
+
+        function renderCmsDisciplines() {
+            const list = document.getElementById('cms-disciplines-list');
+            if (!list) return;
+            renderDisciplineCourseSelects();
+
+            const cursoFiltro = (document.getElementById('cms-discipline-filter-course') || {}).value || 'ALL';
+            const busca = normalizeDiscText((document.getElementById('cms-discipline-filter-text') || {}).value || '');
+            const todas = db.disciplines || [];
+
+            const filtradas = todas
+                .filter(d => cursoFiltro === 'ALL' || courseIdKey(d.cursoId) === courseIdKey(cursoFiltro))
+                .filter(d => !busca || normalizeDiscText(`${d.nome} ${d.curso}`).includes(busca))
+                .sort((a, b) => courseTitleById(a.cursoId).localeCompare(courseTitleById(b.cursoId), 'pt-BR')
+                    || ((Number(a.ordem) || 0) - (Number(b.ordem) || 0))
+                    || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+
+            list.innerHTML = filtradas.length ? filtradas.map(d => {
+                const aulas = lessonCountForDiscipline(d.id);
+                return `
+                <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-senai-graphite">${escapeHtml(d.nome)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">${escapeHtml(courseTitleById(d.cursoId))} • todas as turmas${d.carga ? ' • ' + escapeHtml(d.carga) : ''} • ${aulas} aula(s)</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="editCmsDiscipline('${safeId(d.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold hover:bg-amber-200 whitespace-nowrap">Editar</button>
+                        <button onclick="deleteCmsDiscipline('${safeId(d.id)}')" class="px-2.5 py-1 rounded-lg text-rose-600 text-[11px] font-bold hover:bg-rose-50 whitespace-nowrap">Excluir</button>
+                    </div>
+                </div>`;
+            }).join('') : '<div class="py-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma disciplina cadastrada. Use o formulário acima para cadastrar a primeira.</div>';
+
+            const hint = document.getElementById('cms-disciplines-hint');
+            if (hint) {
+                hint.textContent = `${filtradas.length} de ${todas.length} disciplina(s). Cada aula pode ser vinculada a uma disciplina no formulário de nova aula (aba 1).`;
+            }
+        }
+
+        function resetCmsDisciplineForm() {
+            cmsDisciplineEditingId = null;
+            const nome = document.getElementById('cms-discipline-name');
+            const carga = document.getElementById('cms-discipline-hours');
+            if (nome) nome.value = '';
+            if (carga) carga.value = '';
+            const titulo = document.getElementById('cms-discipline-form-title');
+            if (titulo) titulo.textContent = 'Cadastrar disciplina';
+            const btn = document.getElementById('cms-discipline-submit');
+            if (btn) btn.textContent = '+ Adicionar disciplina';
+            const cancelar = document.getElementById('cms-discipline-cancel');
+            if (cancelar) cancelar.classList.add('hidden');
+        }
+
+        function cancelCmsDisciplineEdit() {
+            resetCmsDisciplineForm();
+            renderCmsDisciplines();
+        }
+
+        function editCmsDiscipline(id) {
+            if (!requireProfessor('editar disciplinas')) return;
+            const disciplina = disciplinaById(id);
+            if (!disciplina) return showToast('Disciplina não encontrada. Sincronize a lista da planilha.');
+
+            cmsDisciplineEditingId = disciplina.id;
+            const cursoSel = document.getElementById('cms-discipline-course');
+            if (cursoSel) cursoSel.value = disciplina.cursoId;
+            document.getElementById('cms-discipline-name').value = disciplina.nome || '';
+            document.getElementById('cms-discipline-hours').value = disciplina.carga || '';
+            document.getElementById('cms-discipline-form-title').textContent = `Editar disciplina: ${disciplina.nome}`;
+            document.getElementById('cms-discipline-submit').textContent = 'Salvar alterações';
+            document.getElementById('cms-discipline-cancel').classList.remove('hidden');
+            switchCmsTab('disciplinas');
+            document.getElementById('cms-discipline-name').focus();
+        }
+
+        async function submitCmsDiscipline(e) {
+            e.preventDefault();
+            if (!requireProfessor('cadastrar disciplinas')) return;
+
+            const cursoId = document.getElementById('cms-discipline-course').value;
+            const nome = document.getElementById('cms-discipline-name').value.trim().replace(/\s+/g, ' ');
+            const carga = document.getElementById('cms-discipline-hours').value.trim();
+            const editando = cmsDisciplineEditingId;
+
+            if (!cursoId) return showToast('Selecione o curso da disciplina.');
+            if (!nome) return showToast('Informe o nome da disciplina.');
+
+            const duplicada = (db.disciplines || []).some(d => courseIdKey(d.id) !== courseIdKey(editando)
+                && courseIdKey(d.cursoId) === courseIdKey(cursoId)
+                && normalizeDiscText(d.nome) === normalizeDiscText(nome));
+            if (duplicada) return showToast('Esta disciplina já está cadastrada neste curso.');
+
+            const btn = document.getElementById('cms-discipline-submit');
+            if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+            try {
+                let salva = null;
+                if (IS_PRODUCTION_API) {
+                    const data = await callAppsScript({
+                        action: editando ? 'updateDisciplina' : 'addDisciplina',
+                        token: currentUser.sessionToken || '',
+                        id: editando || '',
+                        cursoId: cursoId,
+                        curso: courseTitleById(cursoId),
+                        nome: nome,
+                        carga: carga
+                    });
+                    if (!data || !data.ok || !data.disciplina) {
+                        return showToast(apiErrorMessage(data, 'Não foi possível salvar a disciplina na planilha.'), 9000);
+                    }
+                    salva = data.disciplina;
+                } else {
+                    const ordemAtual = (db.disciplines || [])
+                        .filter(d => courseIdKey(d.cursoId) === courseIdKey(cursoId))
+                        .reduce((maior, d) => Math.max(maior, Number(d.ordem) || 0), 0);
+                    const anterior = editando ? disciplinaById(editando) : null;
+                    salva = {
+                        id: editando || ('d_' + Date.now().toString(36)),
+                        cursoId: cursoId,
+                        curso: courseTitleById(cursoId),
+                        nome: nome,
+                        carga: carga,
+                        ordem: (anterior && anterior.ordem) || ordemAtual + 1
+                    };
+                }
+
+                aplicarDisciplinaLocal(salva);
+                resetCmsDisciplineForm();
+                renderAllCms();
+                showToast(editando
+                    ? `Disciplina "${nome}" atualizada.`
+                    : `Disciplina "${nome}" cadastrada${IS_PRODUCTION_API ? ' na planilha' : ' (modo demonstração)'}!`);
+            } catch (err) {
+                showToast('Falha de conexão: a disciplina NÃO foi gravada na planilha.', 9000);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = cmsDisciplineEditingId ? 'Salvar alterações' : '+ Adicionar disciplina';
+                }
+            }
+        }
+
+        async function deleteCmsDiscipline(id) {
+            if (!requireProfessor('excluir disciplinas')) return;
+            const disciplina = disciplinaById(id);
+            if (!disciplina) return showToast('Disciplina não encontrada. Sincronize a lista da planilha.');
+
+            const aulas = lessonCountForDiscipline(disciplina.id);
+            const aviso = `Excluir a disciplina "${disciplina.nome}"?`
+                + (aulas ? `\n\n${aulas} aula(s) vinculada(s) continuam cadastradas, mas ficam sem disciplina.` : '');
+            if (!window.confirm(aviso)) return;
+
+            try {
+                if (IS_PRODUCTION_API) {
+                    const data = await callAppsScript({
+                        action: 'deleteDisciplina',
+                        token: currentUser.sessionToken || '',
+                        id: disciplina.id
+                    });
+                    if (!data || !data.ok) {
+                        return showToast(apiErrorMessage(data, 'Não foi possível excluir a disciplina na planilha.'), 9000);
+                    }
+                }
+                // Some também das aulas locais: o vínculo não pode apontar para um ID que não existe.
+                const key = courseIdKey(disciplina.id);
+                Object.values(db.courses).forEach(curso => (curso.lessons || []).forEach(l => {
+                    if (courseIdKey(l.disciplinaId) === key) l.disciplinaId = '';
+                }));
+                db.disciplines = (db.disciplines || []).filter(d => courseIdKey(d.id) !== key);
+                if (courseIdKey(cmsDisciplineEditingId) === key) resetCmsDisciplineForm();
+                renderAllCms();
+                showToast(`Disciplina "${disciplina.nome}" excluída.`);
+            } catch (err) {
+                showToast('Falha de conexão: a disciplina NÃO foi excluída da planilha.', 9000);
+            }
+        }
+
         // Lê a aba `Cursos` pelo Web App (público, sem token) e preenche os seletores.
         async function syncCoursesFromSheet(showFeedback = false) {
             if (!IS_PRODUCTION_API) { renderCmsCourseOptions(); return; }
@@ -5499,6 +5879,7 @@
             }
 
             renderRegisterCourseOptions();
+            renderLessonDisciplineOptions();
 
             const box = document.getElementById('cms-user-courses-box');
             if (!box) return;
@@ -5784,6 +6165,7 @@
             return {
                 num: clean(row.nrAula) || 'AULA',
                 title: title,
+                disciplinaId: clean(row.disciplinaId),
                 video: clean(row.video),
                 podTitle: `Episódio: ${title}`,
                 slides: [{ title: title, text: 'Consulte o material de slides desta aula.' }],
@@ -5945,6 +6327,9 @@
             const title = document.getElementById('cms-lesson-title').value.trim();
             if (!title) return showToast('Informe o título da aula.');
 
+            // Disciplina em curso nesta aula (opcional): é o que a sala do aluno exibe.
+            const disciplinaId = (document.getElementById('cms-lesson-discipline') || {}).value || '';
+
             const links = {
                 slides: document.getElementById('cms-lesson-slides').value.trim(),
                 video: document.getElementById('cms-lesson-video').value.trim(),
@@ -5988,6 +6373,7 @@
                         audio: links.audio,
                         pdf: links.pdf,
                         forms: links.forms,
+                        disciplinaId: disciplinaId,
                         quiz: quizFromCode
                     });
                     if (!data.ok || !data.aula) {
@@ -6008,6 +6394,7 @@
                 podTitle: `Episódio: ${title}`,
                 slides: [{ title, text: 'Conteúdo adicionado via Planilha CMS.' }],
                 handout: `<p>Apostila da aula "${title}".</p>`,
+                disciplinaId: disciplinaId,
                 quiz: quizFromCode,
                 slidesUrl: links.slides,
                 videoUrl: links.video,
