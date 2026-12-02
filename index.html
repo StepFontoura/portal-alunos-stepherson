@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-02-continuar-estudando">
+    <meta name="app-build" content="2026-12-02-aula-sem-quiz">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -2812,13 +2812,39 @@
             return Boolean(findStudentGrade(email, courseId, lessonEntryLabel(lesson)));
         }
 
+        // Só a aula com quiz gera nota. Sem quiz não há o que enviar, então a
+        // aula "vence" quando o aluno a abre — do contrário ela nunca sairia da
+        // lista de pendentes e o botão voltaria sempre para a mesma aula.
+        function lessonHasQuiz_(lesson) {
+            return Boolean(lesson && Array.isArray(lesson.quiz) && lesson.quiz.length);
+        }
+
+        function lessonSeenKey_(email, courseId, lesson) {
+            return `lesson_seen_${String(email || '').trim().toLowerCase()}_${courseIdKey(courseId)}_${String((lesson && lesson.num) || '')}`;
+        }
+
+        function markLessonSeen(email, courseId, lesson) {
+            if (!email || !courseId || !lesson) return;
+            try { localStorage.setItem(lessonSeenKey_(email, courseId, lesson), String(Date.now())); } catch (_) {}
+        }
+
+        function lessonWasSeen_(email, courseId, lesson) {
+            try { return Boolean(localStorage.getItem(lessonSeenKey_(email, courseId, lesson))); } catch (_) { return false; }
+        }
+
+        // Ainda falta fazer algo nesta aula?
+        function lessonStillPending_(email, courseId, lesson) {
+            return lessonHasQuiz_(lesson)
+                ? !lessonCompletedBy_(email, courseId, lesson)
+                : !lessonWasSeen_(email, courseId, lesson);
+        }
+
         // Primeira aula pendente do curso (índice) e quantas já foram concluídas.
         function pendingLessonIndex_(email, courseId, lessons) {
             let concluidas = 0;
             for (let i = 0; i < lessons.length; i++) {
-                if (lessonCompletedBy_(email, courseId, lessons[i])) {
-                    concluidas++;
-                } else {
+                if (lessonCompletedBy_(email, courseId, lessons[i])) concluidas++;
+                if (lessonStillPending_(email, courseId, lessons[i])) {
                     return { index: i, concluidas: concluidas, total: lessons.length, concluded: false };
                 }
             }
@@ -2844,8 +2870,8 @@
             }));
 
             const ultima = info
-                .filter(x => x.pos && !x.pend.concluded && x.pos.idx >= 0 && x.pos.idx < x.course.lessons.length)
-                .filter(x => !lessonCompletedBy_(email, x.course.id, x.course.lessons[x.pos.idx]))
+                .filter(x => x.pos && x.pos.idx >= 0 && x.pos.idx < x.course.lessons.length)
+                .filter(x => lessonStillPending_(email, x.course.id, x.course.lessons[x.pos.idx]))
                 .sort((a, b) => (b.pos.at || 0) - (a.pos.at || 0))[0];
             if (ultima) {
                 const idx = ultima.pos.idx;
@@ -2860,12 +2886,23 @@
                 return { course: emAndamento.course, lesson: emAndamento.course.lessons[idx], index: idx, concluded: false };
             }
 
-            // Tudo concluído: o botão leva à última aula do primeiro curso liberado
-            // para revisão, sem prometer aula nova.
-            const concluido = info[0];
-            if (!concluido) return null;
-            const ultimoIdx = concluido.course.lessons.length - 1;
-            return { course: concluido.course, lesson: concluido.course.lessons[ultimoIdx], index: ultimoIdx, concluded: true };
+            // Nada pendente. Com quiz respondido o curso terminou: o botão leva à
+            // última aula para revisão, sem prometer aula nova. Já um curso só
+            // com aulas sem quiz não tem conclusão a anunciar — o botão reabre
+            // onde o aluno parou (ou a primeira aula).
+            const concluido = info
+                .filter(x => x.pend.concluded && x.pend.concluidas > 0)
+                .sort((a, b) => b.pend.concluidas - a.pend.concluidas)[0];
+            if (concluido) {
+                const ultimoIdx = concluido.course.lessons.length - 1;
+                return { course: concluido.course, lesson: concluido.course.lessons[ultimoIdx], index: ultimoIdx, concluded: true };
+            }
+
+            const semQuiz = info[0];
+            if (!semQuiz) return null;
+            const idxParado = semQuiz.pos && semQuiz.pos.idx >= 0 && semQuiz.pos.idx < semQuiz.course.lessons.length
+                ? semQuiz.pos.idx : 0;
+            return { course: semQuiz.course, lesson: semQuiz.course.lessons[idxParado], index: idxParado, concluded: false };
         }
 
         // Texto do cartão do aluno no Início: onde ele vai retomar.
@@ -3330,7 +3367,11 @@
 
             const lesson = course.lessons[activeLessonIdx] || course.lessons[0];
             activeLessonIdx = Math.max(0, course.lessons.indexOf(lesson));
-            if (currentUser && currentUser.role === 'aluno') rememberLessonPosition(currentUser.email, activeCourseId, activeLessonIdx);
+            if (currentUser && currentUser.role === 'aluno') {
+                rememberLessonPosition(currentUser.email, activeCourseId, activeLessonIdx);
+                // Aula sem quiz não gera nota: abrir já a tira das pendentes.
+                if (!lessonHasQuiz_(lesson)) markLessonSeen(currentUser.email, activeCourseId, lesson);
+            }
 
             document.getElementById('sala-course-title').textContent = course.title;
             document.getElementById('sala-course-area').textContent = course.area;
