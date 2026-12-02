@@ -523,7 +523,7 @@ function doGet(e) {
  * (exige token docente),
  * `logout`, `listarCursos`,
  * `listarLinks`, `listarGaleria`, `listAulas` (exige token), `addLesson` /
- * `listUsuarios` / `addUser` / `setUserCourses` / `updateUser` / `deleteUser` /
+ * `listUsuarios` / `addUser` / `updateUser` / `deleteUser` /
  * `addLink` / `removeLink` /
  * `removerFoto` (exigem token docente), `publicarFoto` (exige token de aluno ou
  * professor) e `register` (auto-cadastro público do aluno).
@@ -603,10 +603,6 @@ function doPost(e) {
 
     if (action === 'register') {
       return handleRegisterAction_(payload);
-    }
-
-    if (action === 'setUserCourses') {
-      return handleSetUserCoursesAction_(payload);
     }
 
     if (action === 'updateUser') {
@@ -1116,7 +1112,7 @@ function mergeCourseIds_(current, extra) {
  * O aluno informa nome, CPF, e-mail e curso; se o e-mail já existir com o mesmo
  * CPF, o pedido é somado ao cadastro em vez de criar um cadastro duplicado.
  * O pedido NÃO libera o curso: ele fica na coluna `Cursos_Pendentes` até o
- * professor aprovar no CMS (ação `setUserCourses`).
+ * professor aprovar no CMS (ação `updateUser`).
  * Nunca aceita e-mail de professor nem curso que não exista na aba `Cursos`.
  */
 function handleRegisterAction_(payload) {
@@ -1244,63 +1240,6 @@ function handleRegisterAction_(payload) {
 }
 
 /**
- * Substitui a lista de cursos liberados de um aluno (ação `setUserCourses`).
- * É o controle que o professor usa no CMS para liberar/retirar cursos de quem
- * já está cadastrado, sem precisar de um e-mail novo por matrícula.
- */
-function handleSetUserCoursesAction_(payload) {
-  const session = validateSession_(payload.token);
-  if (!session || session.role !== 'professor') {
-    return jsonResponse({ ok: false, code: 'FORBIDDEN', error: 'Apenas o professor pode liberar cursos aos alunos.' });
-  }
-
-  const email = String(payload.email || '').trim().toLowerCase();
-  const lista = Array.isArray(payload.cursos)
-    ? payload.cursos
-    : parseCourseIds_(payload.cursos);
-  const cursos = mergeCourseIds_([], lista);
-
-  if (!email) return jsonResponse({ ok: false, error: 'Informe o aluno.' });
-  if (!cursos.length) return jsonResponse({ ok: false, error: 'Selecione pelo menos um curso para o aluno.' });
-
-  const ss = getPortalSpreadsheet_();
-  const sheet = ss.getSheetByName('Usuarios');
-  if (!sheet) {
-    return jsonResponse({ ok: false, error: 'Aba Usuarios não encontrada. Execute setupPortalSENAI().' });
-  }
-
-  ensurePendingColumn_(sheet);
-
-  const rows = sheet.getDataRange().getDisplayValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0] || '').trim().toLowerCase() !== email) continue;
-    if (String(rows[i][3] || '').trim().toLowerCase() !== 'aluno') {
-      return jsonResponse({ ok: false, error: 'Este e-mail não pertence a um aluno.' });
-    }
-
-    // Grava os cursos liberados e limpa o pedido pendente: a aprovação é o save.
-    const range = sheet.getRange(i + 1, 6, 1, 2);
-    range.setNumberFormat('@');
-    range.setValues([[cursos.join(','), '']]);
-
-    return jsonResponse({
-      ok: true,
-      user: {
-        role: 'aluno',
-        name: String(rows[i][2] || '').trim(),
-        email: email,
-        cpf: String(rows[i][1] || '').replace(/\D/g, ''),
-        turma: String(rows[i][4] || '').trim(),
-        courses: cursos,
-        pending: []
-      }
-    });
-  }
-
-  return jsonResponse({ ok: false, error: 'Aluno não encontrado na planilha. Atualize a lista e tente novamente.' });
-}
-
-/**
  * Edita o cadastro de um aluno já matriculado (ação `updateUser`).
  * É o corretivo do CMS: turma errada, curso escolhido por engano, nome/CPF/e-mail
  * digitados errado. O professor salva tudo de uma vez, sem exigir um novo pedido
@@ -1314,7 +1253,7 @@ function handleUpdateUserAction_(payload) {
   }
 
   const emailAtual = String(payload.email || '').trim().toLowerCase();
-  const emailNovo = String(payload.novoEmail || payload.email || '').trim().toLowerCase();
+  const emailNovo = String(payload.novoEmail || '').trim().toLowerCase();
   const nome = String(payload.nome || '').trim().replace(/\s+/g, ' ');
   const cpf = String(payload.cpf || '').replace(/\D/g, '');
   const turma = String(payload.turma || '').trim();
@@ -1347,9 +1286,7 @@ function handleUpdateUserAction_(payload) {
         return jsonResponse({ ok: false, error: 'Este e-mail não pertence a um aluno.' });
       }
       linha = i;
-      continue;
-    }
-    if (emailLinha && emailLinha === emailNovo) {
+    } else if (emailLinha === emailNovo) {
       return jsonResponse({ ok: false, error: 'Já existe outro cadastro com este e-mail.' });
     }
   }
@@ -1371,7 +1308,6 @@ function handleUpdateUserAction_(payload) {
 
   return jsonResponse({
     ok: true,
-    emailAnterior: emailAtual,
     user: { role: 'aluno', name: nome, email: emailNovo, cpf: cpf, turma: turma, courses: cursos, pending: [] }
   });
 }
@@ -1382,17 +1318,12 @@ function handleUpdateUserAction_(payload) {
  */
 function renameEmailInSheet_(ss, sheetName, coluna, de, para) {
   const sheet = ss.getSheetByName(sheetName);
-  if (!sheet) return 0;
-  const rows = sheet.getDataRange().getDisplayValues();
-  let alteradas = 0;
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][coluna - 1] || '').trim().toLowerCase() !== de) continue;
-    const cell = sheet.getRange(i + 1, coluna);
-    cell.setNumberFormat('@');
-    cell.setValue(para);
-    alteradas++;
-  }
-  return alteradas;
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const range = sheet.getRange(2, coluna, sheet.getLastRow() - 1, 1);
+  range.setNumberFormat('@');
+  range.getDisplayValues().forEach(function (linha, i) {
+    if (String(linha[0] || '').trim().toLowerCase() === de) range.getCell(i + 1, 1).setValue(para);
+  });
 }
 
 /**
@@ -1422,9 +1353,8 @@ function handleDeleteUserAction_(payload) {
     if (String(rows[i][3] || '').trim().toLowerCase() !== 'aluno') {
       return jsonResponse({ ok: false, error: 'Este e-mail não pertence a um aluno.' });
     }
-    const nome = String(rows[i][2] || '').trim();
     sheet.deleteRow(i + 1);
-    return jsonResponse({ ok: true, removed: true, email: email, nome: nome });
+    return jsonResponse({ ok: true });
   }
 
   return jsonResponse({ ok: false, error: 'Aluno não encontrado na planilha. Atualize a lista e tente novamente.' });

@@ -153,10 +153,10 @@ catálogo auxiliar, sem tocar nas linhas existentes.
 > `Cursos_Pendentes` na mesma operação. A coluna é criada automaticamente na primeira vez que
 > o portal precisa dela — em planilha nova, `setupPortalSENAI()` já a cria como cabeçalho vazio.
 
-> **Editar e excluir aluno (guia 2 do CMS):** o botão **Editar** abre a mesma janela dos cursos
-> já com **nome, e-mail, CPF e turma**, e a ação `updateUser` regrava a linha inteira — é assim que
-> o professor corrige uma turma ou um curso escolhido por engano sem pedir um novo cadastro ao
-> aluno (o pedido pendente é limpo no mesmo save). Se o e-mail mudar, o Apps Script reescreve também
+> **Editar e excluir aluno (guia 2 do CMS):** o botão **Editar** abre a janela do aluno com
+> **nome, e-mail, CPF, turma e cursos liberados**, e a ação `updateUser` regrava a linha inteira — é
+> assim que o professor corrige uma turma ou um curso escolhido por engano sem pedir um novo
+> cadastro ao aluno (o pedido pendente é limpo no mesmo save). Se o e-mail mudar, o Apps Script reescreve também
 > a coluna de e-mail das abas `Notas` e `Presencas`, para o aluno não perder o próprio histórico.
 > O botão **Excluir** (ação `deleteUser`) apaga a linha da aba `Usuarios`: o aluno deixa de entrar
 > no portal, mas as notas e presenças já lançadas continuam na planilha. Nenhuma das duas ações
@@ -375,6 +375,39 @@ Siga este roteiro prático para colocar o portal no ar:
    * Em *Branch*, escolha `main` e pasta `/ (root)`, depois clique em **Save**.
 4. Aguarde cerca de 1 a 2 minutos. O endereço público ficará disponível em:
    `https://SEU_USUARIO.github.io/portal-alunos-stepherson/`
+
+### 6.1. Domínio próprio `professorstepfontoura.com.br`
+
+O domínio está registrado no **Registro.br** e usa os nameservers `a.auto.dns.br` e
+`b.auto.dns.br`; a zona DNS ainda não tem registros. Para levar o portal para ele:
+
+1. **DNS no Registro.br** (*Meus Domínios → professorstepfontoura.com.br → DNS*), criando:
+
+   | Nome | Tipo | Dados |
+   | :--- | :--- | :--- |
+   | `@` (ou em branco) | A | `185.199.108.153` |
+   | `@` | A | `185.199.109.153` |
+   | `@` | A | `185.199.110.153` |
+   | `@` | A | `185.199.111.153` |
+   | `www` | CNAME | `stepfontoura.github.io` |
+
+   O ápice (`professorstepfontoura.com.br` sem `www`) não aceita CNAME, por isso os quatro
+   registros A do GitHub Pages. Opcionalmente, quatro registros `AAAA` no `@`
+   (`2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153` e
+   `2606:50c0:8003::153`) habilitam IPv6.
+2. **GitHub Pages:** *Settings → Pages → Custom domain* = `professorstepfontoura.com.br`
+   e **Save** — é esse passo que recria o arquivo `CNAME` na raiz do repositório (ele foi removido no commit `22d3498`, que devolveu o portal a `stepfontoura.github.io/portal-alunos-stepherson/`). Espere a
+   checagem de DNS ficar verde e marque **Enforce HTTPS**.
+3. **Ordem importa:** enquanto o DNS não aponta para o GitHub, não configure o domínio em
+   *Settings → Pages* — a URL `stepfontoura.github.io/portal-alunos-stepherson/` passa a
+   redirecionar (301) para o domínio novo e o portal fica fora do ar para os alunos.
+4. **Proteção contra tomada do domínio:** em *Settings → Pages* da conta, cadastre o domínio
+   em **Verified domains** e crie o TXT `_github-pages-challenge-StepFontoura` com o valor
+   indicado pelo GitHub.
+5. O `index.html` não usa caminho absoluto (`/algo`), então sai do subcaminho
+   `/portal-alunos-stepherson/` para a raiz do domínio sem ajustes. O botão **Fazer
+   inscrição** continua apontando para `https://stepfontoura.github.io/Portal-de-Cursos/`,
+   que não é afetado pelo domínio deste repositório.
 
 ---
 
