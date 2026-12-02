@@ -375,13 +375,26 @@ Siga este roteiro prático para colocar o portal no ar:
    * Em *Branch*, escolha `main` e pasta `/ (root)`, depois clique em **Save**.
 4. Aguarde cerca de 1 a 2 minutos. O endereço público ficará disponível em:
    `https://SEU_USUARIO.github.io/portal-alunos-stepherson/`
+   Com o domínio próprio configurado (§6.1), esse endereço passa a responder **301**
+   para `https://professorstepfontoura.com.br/` — os links antigos continuam válidos.
 
 ### 6.1. Domínio próprio `professorstepfontoura.com.br`
 
-O domínio está registrado no **Registro.br** e usa os nameservers `a.auto.dns.br` e
-`b.auto.dns.br`; a zona DNS ainda não tem registros. Para levar o portal para ele:
+**No ar desde 02/12/2026.** O portal é servido em `https://professorstepfontoura.com.br/`
+e o endereço antigo `https://stepfontoura.github.io/portal-alunos-stepherson/` responde
+**301** para ele, então links já divulgados continuam funcionando.
 
-1. **DNS no Registro.br** (*Meus Domínios → professorstepfontoura.com.br → DNS*), criando:
+| Item | Situação verificada |
+| :--- | :--- |
+| Nameservers | `a.auto.dns.br` e `b.auto.dns.br` (Registro.br), zona publicada (serial `2026336024`) |
+| Ápice `@` | quatro registros **A** do GitHub Pages (`185.199.108.153` a `185.199.111.153`) |
+| `www` | **CNAME** → `stepfontoura.github.io`, com 301 para o ápice |
+| Certificado | Let's Encrypt `CN=professorstepfontoura.com.br`, emitido em 02/12/2026, válido até 02/03/2027 (o GitHub renova sozinho) |
+| `CNAME` no repositório | `professorstepfontoura.com.br`, commit `cb0e70f` — **não apague**: é esse arquivo que mantém o domínio configurado |
+
+Para refazer a configuração (domínio novo ou migração):
+
+1. **DNS no Registro.br** (*Meus Domínios → professorstepfontoura.com.br → DNS*):
 
    | Nome | Tipo | Dados |
    | :--- | :--- | :--- |
@@ -391,23 +404,41 @@ O domínio está registrado no **Registro.br** e usa os nameservers `a.auto.dns.
    | `@` | A | `185.199.111.153` |
    | `www` | CNAME | `stepfontoura.github.io` |
 
-   O ápice (`professorstepfontoura.com.br` sem `www`) não aceita CNAME, por isso os quatro
-   registros A do GitHub Pages. Opcionalmente, quatro registros `AAAA` no `@`
-   (`2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153` e
-   `2606:50c0:8003::153`) habilitam IPv6.
-2. **GitHub Pages:** *Settings → Pages → Custom domain* = `professorstepfontoura.com.br`
-   e **Save** — é esse passo que recria o arquivo `CNAME` na raiz do repositório (ele foi removido no commit `22d3498`, que devolveu o portal a `stepfontoura.github.io/portal-alunos-stepherson/`). Espere a
-   checagem de DNS ficar verde e marque **Enforce HTTPS**.
-3. **Ordem importa:** enquanto o DNS não aponta para o GitHub, não configure o domínio em
-   *Settings → Pages* — a URL `stepfontoura.github.io/portal-alunos-stepherson/` passa a
-   redirecionar (301) para o domínio novo e o portal fica fora do ar para os alunos.
+   O ápice (sem `www`) não aceita CNAME, por isso os quatro registros A do GitHub Pages.
+   Opcionalmente, quatro `AAAA` no `@` (`2606:50c0:8000::153`, `2606:50c0:8001::153`,
+   `2606:50c0:8002::153` e `2606:50c0:8003::153`) habilitam IPv6 — hoje a zona não tem nenhum.
+   Use `@` (ou deixe o campo vazio) no nome: repetir o domínio completo em cada linha, como
+   `www.professorstepfontoura.com.br`, cria registros em nomes que não existem.
+2. **GitHub Pages:** *Settings → Pages → Custom domain* = `professorstepfontoura.com.br` e
+   **Save** — é esse passo que grava o arquivo `CNAME` na raiz do repositório. Espere a
+   checagem de DNS ficar verde e **marque Enforce HTTPS** (veja as pendências abaixo).
+3. **Ordem importa:** configure o domínio em *Settings → Pages* **só depois** que o DNS
+   apontar para o GitHub. Na ordem inversa, `stepfontoura.github.io/portal-alunos-stepherson/`
+   passa a redirecionar (301) para um domínio que ainda não resolve e o portal fica fora do ar
+   para os alunos. Foi o que aconteceu em 02/12: o `CNAME` foi removido no commit `22d3498`
+   para o link antigo voltar a responder e recriado quando a zona publicou (`cb0e70f`).
 4. **Proteção contra tomada do domínio:** em *Settings → Pages* da conta, cadastre o domínio
    em **Verified domains** e crie o TXT `_github-pages-challenge-StepFontoura` com o valor
    indicado pelo GitHub.
-5. O `index.html` não usa caminho absoluto (`/algo`), então sai do subcaminho
+5. O `index.html` não usa caminho absoluto (`/algo`), então saiu do subcaminho
    `/portal-alunos-stepherson/` para a raiz do domínio sem ajustes. O botão **Fazer
    inscrição** continua apontando para `https://stepfontoura.github.io/Portal-de-Cursos/`,
-   que não é afetado pelo domínio deste repositório.
+   que é outro repositório e não é afetado por este domínio. O Apps Script responde
+   `Access-Control-Allow-Origin: *`, então a API da planilha funciona igual na origem nova,
+   sem precisar republicar nem mexer nas permissões da implantação.
+
+#### Pendências e efeitos colaterais da troca de endereço
+
+* **Enforce HTTPS ainda não está marcado:** `http://professorstepfontoura.com.br/` responde
+  **200** em vez de redirecionar para `https://`. Como o 301 do link antigo aponta para
+  `http://`, quem usa o endereço velho cai na versão sem TLS. Marcar a caixa em
+  *Settings → Pages* resolve os dois de uma vez.
+* **Todo mundo precisa entrar de novo:** `sessionStorage` e `localStorage` são por origem,
+  então a sessão aberta em `stepfontoura.github.io` não vale no domínio novo. Respostas de
+  quiz pendentes, anotações de aula e o espelho de notas guardados no navegador **não**
+  migram para a origem nova.
+* **Nenhum AAAA no ápice:** o IPv6 chega apenas por `www`, que é CNAME para
+  `stepfontoura.github.io`.
 
 ---
 
