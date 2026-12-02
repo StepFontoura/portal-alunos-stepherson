@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-02-videos-complementares">
+    <meta name="app-build" content="2026-12-02-continuar-estudando">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -1040,7 +1040,7 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
                             <div class="lg:col-span-3">
-                                <label for="cms-course-id" class="block text-[11px] font-bold text-senai-primary mb-1">Curso</label>
+                                <label for="cms-course-id" class="block text-[11px] font-bold text-senai-primary mb-1">Curso <span id="cms-course-lock-hint" class="hidden font-normal text-amber-700">(travado durante a edição)</span></label>
                                 <select id="cms-course-id" onchange="renderLessonDisciplineOptions(); renderCmsLessons()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"></select>
                             </div>
                             <div class="lg:col-span-4">
@@ -2305,10 +2305,10 @@
                 document.getElementById('hero-card-title').textContent = `Olá, ${currentUser.name}`;
                 document.getElementById('hero-card-desc').textContent = isProf
                     ? 'Você tem acesso total a todos os cursos, boletins da turma, moderação da galeria e Planilha CMS.'
-                    : `Você tem ${studentCourseIds().length} curso(s) liberado(s). Clique abaixo para acompanhar suas notas e aulas.`;
+                    : studentResumeHeroText_();
                 const hBtn = document.getElementById('hero-card-btn');
-                hBtn.textContent = isProf ? 'Abrir Gestão (CMS) →' : 'Acessar Meu Boletim →';
-                hBtn.onclick = () => navigateTo(isProf ? 'cms' : 'boletim');
+                hBtn.textContent = isProf ? 'Abrir Gestão (CMS) →' : 'Continuar estudando →';
+                hBtn.onclick = () => (isProf ? navigateTo('cms') : resumeStudentStudies());
 
                 // Sempre passa por aqui: a função mostra o seletor para o professor e
                 // esconde/limpa para os demais perfis.
@@ -2757,6 +2757,10 @@
 
             const homePager = document.getElementById('home-gallery-pager');
             if (homePager) homePager.innerHTML = buildPagerHtml(homePageData, 'goToHomePhotosPage');
+
+            // A cada re-render (nota nova, aulas sincronizadas) o cartão do aluno
+            // reencontra a aula em que ele parou.
+            refreshHeroResumeCard_();
         }
 
         function tryEnterCourse(courseId) {
@@ -2774,6 +2778,127 @@
             // Abrir outro curso na sala também move o cartão de presença para ele.
             attendanceCourseChoice = '';
             activeLessonIdx = 0;
+            navigateTo('sala');
+        }
+
+        // ---------------------------------------------------------------------
+        // RETOMADA DE ESTUDOS: o aluno volta para a aula em que parou
+        // ---------------------------------------------------------------------
+        // A última aula aberta fica guardada no próprio navegador (por aluno e
+        // curso). Na falta dela, vale a primeira aula sem nota registrada — ou
+        // seja, a aula que ele ainda não concluiu — sempre dentro de um curso
+        // liberado para a matrícula (turma + curso), nunca de outro aluno.
+        function lessonPositionKey_(email, courseId) {
+            return `lesson_pos_${String(email || '').trim().toLowerCase()}_${courseIdKey(courseId)}`;
+        }
+
+        function rememberLessonPosition(email, courseId, idx) {
+            if (!email || !courseId) return;
+            try {
+                localStorage.setItem(lessonPositionKey_(email, courseId), JSON.stringify({ idx: Number(idx) || 0, at: Date.now() }));
+            } catch (_) {}
+        }
+
+        function lastLessonPosition_(email, courseId) {
+            try {
+                const pos = JSON.parse(localStorage.getItem(lessonPositionKey_(email, courseId)) || 'null');
+                return pos && typeof pos.idx === 'number' ? pos : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function lessonCompletedBy_(email, courseId, lesson) {
+            return Boolean(findStudentGrade(email, courseId, lessonEntryLabel(lesson)));
+        }
+
+        // Primeira aula pendente do curso (índice) e quantas já foram concluídas.
+        function pendingLessonIndex_(email, courseId, lessons) {
+            let concluidas = 0;
+            for (let i = 0; i < lessons.length; i++) {
+                if (lessonCompletedBy_(email, courseId, lessons[i])) {
+                    concluidas++;
+                } else {
+                    return { index: i, concluidas: concluidas, total: lessons.length, concluded: false };
+                }
+            }
+            return { index: -1, concluidas: concluidas, total: lessons.length, concluded: true };
+        }
+
+        // Curso + aula para o botão "Continuar estudando". Só entram os cursos
+        // liberados para o aluno, na ordem: 1) última aula aberta e ainda
+        // pendente; 2) curso com mais aulas concluídas que ainda tem pendência;
+        // 3) primeiro curso liberado com aula pendente.
+        function studentResumeTarget_() {
+            if (!currentUser || currentUser.role !== 'aluno') return null;
+            const email = currentUser.email;
+            const cursos = studentCourseIds()
+                .map(id => getCourseById(id))
+                .filter(c => c && Array.isArray(c.lessons) && c.lessons.length);
+            if (!cursos.length) return null;
+
+            const info = cursos.map(c => ({
+                course: c,
+                pend: pendingLessonIndex_(email, c.id, c.lessons),
+                pos: lastLessonPosition_(email, c.id)
+            }));
+
+            const ultima = info
+                .filter(x => x.pos && !x.pend.concluded && x.pos.idx >= 0 && x.pos.idx < x.course.lessons.length)
+                .filter(x => !lessonCompletedBy_(email, x.course.id, x.course.lessons[x.pos.idx]))
+                .sort((a, b) => (b.pos.at || 0) - (a.pos.at || 0))[0];
+            if (ultima) {
+                const idx = ultima.pos.idx;
+                return { course: ultima.course, lesson: ultima.course.lessons[idx], index: idx, concluded: false };
+            }
+
+            const emAndamento = info
+                .filter(x => !x.pend.concluded)
+                .sort((a, b) => b.pend.concluidas - a.pend.concluidas)[0];
+            if (emAndamento) {
+                const idx = emAndamento.pend.index;
+                return { course: emAndamento.course, lesson: emAndamento.course.lessons[idx], index: idx, concluded: false };
+            }
+
+            // Tudo concluído: o botão leva à última aula do primeiro curso liberado
+            // para revisão, sem prometer aula nova.
+            const concluido = info[0];
+            if (!concluido) return null;
+            const ultimoIdx = concluido.course.lessons.length - 1;
+            return { course: concluido.course, lesson: concluido.course.lessons[ultimoIdx], index: ultimoIdx, concluded: true };
+        }
+
+        // Texto do cartão do aluno no Início: onde ele vai retomar.
+        function studentResumeHeroText_() {
+            const alvo = studentResumeTarget_();
+            const cursos = studentCourseIds().length;
+            if (!alvo) {
+                return cursos
+                    ? `Você tem ${cursos} curso(s) liberado(s), mas o professor ainda não cadastrou aulas.`
+                    : 'Nenhum curso liberado para a sua turma ainda. Fale com o professor para liberar o acesso.';
+            }
+            const titulo = `${alvo.lesson.num}${alvo.lesson.title ? ' - ' + alvo.lesson.title : ''}`;
+            return `${alvo.course.title} • ${titulo}${alvo.concluded ? ' • curso concluído, revise a última aula' : ''}`;
+        }
+
+        // Depois de sincronizar as aulas, o cartão do aluno reencontra a aula em
+        // que ele parou (antes do sync o curso podia aparecer sem aulas).
+        function refreshHeroResumeCard_() {
+            if (!currentUser || currentUser.role !== 'aluno') return;
+            const desc = document.getElementById('hero-card-desc');
+            if (desc) desc.textContent = studentResumeHeroText_();
+        }
+
+        function resumeStudentStudies() {
+            if (!currentUser) return openLoginModal('Entre com seu perfil para continuar estudando.');
+            if (currentUser.role !== 'aluno') return navigateTo('cms');
+            const alvo = studentResumeTarget_();
+            if (!alvo) {
+                return showToast('Nenhum curso com aulas liberadas para a sua turma ainda. Fale com o professor.', 8000);
+            }
+            activeCourseId = courseIdKey(alvo.course.id);
+            activeLessonIdx = alvo.index;
+            attendanceCourseChoice = '';
             navigateTo('sala');
         }
 
@@ -3205,6 +3330,7 @@
 
             const lesson = course.lessons[activeLessonIdx] || course.lessons[0];
             activeLessonIdx = Math.max(0, course.lessons.indexOf(lesson));
+            if (currentUser && currentUser.role === 'aluno') rememberLessonPosition(currentUser.email, activeCourseId, activeLessonIdx);
 
             document.getElementById('sala-course-title').textContent = course.title;
             document.getElementById('sala-course-area').textContent = course.area;
@@ -5761,12 +5887,29 @@
 
         function resetCmsLessonForm() {
             cmsLessonEditing = null;
+            setCmsCourseSelectLocked(false);
             const titulo = document.getElementById('cms-lesson-form-title');
             if (titulo) titulo.textContent = 'Cadastrar aula';
             const btn = document.getElementById('cms-lesson-submit');
             if (btn) btn.textContent = '+ Adicionar Aula';
             const cancelar = document.getElementById('cms-lesson-cancel');
             if (cancelar) cancelar.classList.add('hidden');
+        }
+
+        // Durante a edição o seletor de curso fica desabilitado: trocar de curso
+        // descartaria o formulário já preenchido (a aula pertence ao curso onde foi
+        // cadastrada). Volta ao normal ao salvar ou ao cancelar a edição.
+        function setCmsCourseSelectLocked(locked) {
+            const sel = document.getElementById('cms-course-id');
+            if (sel) {
+                sel.disabled = !!locked;
+                sel.classList.toggle('bg-slate-100', !!locked);
+                sel.classList.toggle('text-slate-500', !!locked);
+                sel.classList.toggle('cursor-not-allowed', !!locked);
+                sel.title = locked ? 'Curso travado durante a edição da aula. Salve ou cancele para trocar de curso.' : '';
+            }
+            const hint = document.getElementById('cms-course-lock-hint');
+            if (hint) hint.classList.toggle('hidden', !locked);
         }
 
         function cancelCmsLessonEdit() {
@@ -5814,6 +5957,7 @@
 
             const cursoSel = document.getElementById('cms-course-id');
             if (cursoSel) cursoSel.value = course.id;
+            setCmsCourseSelectLocked(true);
             renderLessonDisciplineOptions();
             const discSel = document.getElementById('cms-lesson-discipline');
             if (discSel) discSel.value = lesson.disciplinaId || '';
@@ -6504,6 +6648,86 @@
             }
         }
 
+        // ---- Validação dos links do formulário de aula ----
+        // Evita publicar aula com link de pasta do Drive, endereço do YouTube que
+        // não é um vídeo ou Form que não abre embutido: erros que só apareceriam
+        // na sala do aluno, depois de a aula já estar gravada na planilha.
+        function driveFolderLink_(url) {
+            return /drive\.google\.com\/(?:drive\/)?(?:u\/\d+\/)?folders\//i.test(String(url || ''));
+        }
+
+        function youtubeVideoId_(url) {
+            const raw = String(url || '');
+            const m = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/))([\w-]{6,})/i)
+                || raw.match(/[?&]v=([\w-]{6,})/i);
+            return m ? m[1] : '';
+        }
+
+        function isYoutubeUrl_(url) {
+            return /^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(String(url || ''));
+        }
+
+        function isDocsUrl_(url) {
+            return /^https?:\/\/docs\.google\.com\/(?:presentation|document|spreadsheets)\//i.test(String(url || ''));
+        }
+
+        function isFormsUrl_(url) {
+            return /^https?:\/\/(?:docs\.google\.com\/forms|forms\.gle)\//i.test(String(url || ''));
+        }
+
+        function isDriveFileUrl_(url) {
+            const raw = String(url || '');
+            if (!/^https?:\/\/drive\.google\.com\//i.test(raw)) return false;
+            return /\/(?:file\/d\/|open\?id=|uc\?id=)/i.test(raw) || /[?&]id=[\w-]{10,}/.test(raw);
+        }
+
+        // Devolve a explicação do problema ('' = link aceito).
+        function lessonLinkIssue_(kind, url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '';
+            if (!/^https?:\/\//i.test(raw)) return 'precisa começar com http:// ou https://.';
+            if (driveFolderLink_(raw)) {
+                return 'é o link de uma PASTA do Drive. Abra o arquivo e copie o link dele (drive.google.com/file/d/... ou /presentation/d/...).';
+            }
+            if (isYoutubeUrl_(raw) && !youtubeVideoId_(raw)) {
+                return 'não é o link de um vídeo do YouTube. Abra o vídeo e copie o endereço youtube.com/watch?v=... (ou youtu.be/...).';
+            }
+            if (kind === 'video' || kind === 'extra') {
+                if (isYoutubeUrl_(raw) || isDriveFileUrl_(raw) || isDirectMedia(raw, 'mp4|webm|ogg|m3u8')) return '';
+                return 'deve ser um vídeo do YouTube, um arquivo do Drive ou um link direto .mp4/.webm.';
+            }
+            if (kind === 'audio') {
+                if (isDriveFileUrl_(raw) || isDirectMedia(raw, 'mp3|wav|m4a|ogg|aac')) return '';
+                return 'deve ser um áudio do Drive ou um link direto .mp3/.wav/.m4a/.ogg/.aac.';
+            }
+            if (kind === 'forms') {
+                if (isFormsUrl_(raw)) return '';
+                return 'deve ser o link de um Google Forms (docs.google.com/forms/... ou forms.gle/...).';
+            }
+            if (kind === 'slides' || kind === 'pdf') {
+                if (isDriveFileUrl_(raw) || isDocsUrl_(raw) || (kind === 'pdf' && isDirectMedia(raw, 'pdf'))) return '';
+                return kind === 'pdf'
+                    ? 'deve ser um PDF do Drive (drive.google.com/file/d/...) ou um link direto .pdf.'
+                    : 'deve ser um arquivo do Drive (drive.google.com/file/d/... ou /presentation/d/...).';
+            }
+            return '';
+        }
+
+        function firstLessonLinkProblem_(links) {
+            const rotulos = {
+                slides: 'Link dos Slides',
+                video: 'Link da Videoaula',
+                audio: 'Link do Áudio / Podcast',
+                pdf: 'Link da Apostila (PDF)',
+                forms: 'Link do Google Forms (Quiz)'
+            };
+            for (const campo of Object.keys(rotulos)) {
+                const problema = lessonLinkIssue_(campo, links[campo]);
+                if (problema) return `${rotulos[campo]}: ${problema}`;
+            }
+            return '';
+        }
+
         async function addCmsLesson(e) {
             e.preventDefault();
             if (!requireProfessor('adicionar aulas')) return;
@@ -6531,8 +6755,8 @@
                 pdf: document.getElementById('cms-lesson-pdf').value.trim(),
                 forms: document.getElementById('cms-lesson-forms').value.trim()
             };
-            const invalidLink = Object.entries(links).find(([, url]) => url && !/^https?:\/\//i.test(url));
-            if (invalidLink) return showToast(`O link de ${invalidLink[0]} precisa começar com http:// ou https://.`);
+            const problemaLink = firstLessonLinkProblem_(links);
+            if (problemaLink) return showToast(`Aula não salva — ${problemaLink}`, 10000);
 
             // Vídeos complementares: um link por linha, até 6 por aula. Entram na
             // sala do aluno abaixo da videoaula, como 02.1, 02.2, 02.3...
@@ -6544,6 +6768,8 @@
             if (videosExtra.length > 6) return showToast('Cadastre no máximo 6 vídeos complementares por aula.');
             const extraInvalido = videosExtra.find(url => !/^https?:\/\//i.test(url));
             if (extraInvalido) return showToast(`O vídeo complementar "${extraInvalido}" precisa começar com http:// ou https://.`);
+            const extraProblema = videosExtra.map(url => lessonLinkIssue_('extra', url)).find(Boolean);
+            if (extraProblema) return showToast(`Vídeo complementar: ${extraProblema}`, 10000);
 
             // Questões coladas em HTML/Apps Script: lidas aqui e enviadas já estruturadas.
             const quizCode = document.getElementById('cms-lesson-quiz').value.trim();
