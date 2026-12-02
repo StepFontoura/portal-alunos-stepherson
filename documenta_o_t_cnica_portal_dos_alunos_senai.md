@@ -391,6 +391,7 @@ e o endereço antigo `https://stepfontoura.github.io/portal-alunos-stepherson/` 
 | `www` | **CNAME** → `stepfontoura.github.io`, com 301 para o ápice |
 | Certificado | Let's Encrypt `CN=professorstepfontoura.com.br`, emitido em 02/12/2026, válido até 02/03/2027 (o GitHub renova sozinho) |
 | `CNAME` no repositório | `professorstepfontoura.com.br`, commit `cb0e70f` — **não apague**: é esse arquivo que mantém o domínio configurado |
+| HTTPS obrigatório | **Enforce HTTPS** marcado em 02/12/2026: `http://` responde **301** para `https://` |
 
 Para refazer a configuração (domínio novo ou migração):
 
@@ -411,7 +412,7 @@ Para refazer a configuração (domínio novo ou migração):
    `www.professorstepfontoura.com.br`, cria registros em nomes que não existem.
 2. **GitHub Pages:** *Settings → Pages → Custom domain* = `professorstepfontoura.com.br` e
    **Save** — é esse passo que grava o arquivo `CNAME` na raiz do repositório. Espere a
-   checagem de DNS ficar verde e **marque Enforce HTTPS** (veja as pendências abaixo).
+   checagem de DNS ficar verde e **marque Enforce HTTPS** (passo 6).
 3. **Ordem importa:** configure o domínio em *Settings → Pages* **só depois** que o DNS
    apontar para o GitHub. Na ordem inversa, `stepfontoura.github.io/portal-alunos-stepherson/`
    passa a redirecionar (301) para um domínio que ainda não resolve e o portal fica fora do ar
@@ -429,10 +430,10 @@ Para refazer a configuração (domínio novo ou migração):
 
 #### Pendências e efeitos colaterais da troca de endereço
 
-* **Enforce HTTPS ainda não está marcado:** `http://professorstepfontoura.com.br/` responde
-  **200** em vez de redirecionar para `https://`. Como o 301 do link antigo aponta para
-  `http://`, quem usa o endereço velho cai na versão sem TLS. Marcar a caixa em
-  *Settings → Pages* resolve os dois de uma vez.
+* **HTTPS obrigatório ativo:** com **Enforce HTTPS** marcado, `http://professorstepfontoura.com.br/`
+  responde **301** para `https://` e o link antigo passou a terminar em endereço seguro.
+  O GitHub propaga a mudança nos edges em alguns minutos: se um teste logo depois de marcar
+  a caixa ainda devolver 200 em `http://`, repita com `Cache-Control: no-cache`.
 * **Todo mundo precisa entrar de novo:** `sessionStorage` e `localStorage` são por origem,
   então a sessão aberta em `stepfontoura.github.io` não vale no domínio novo. Respostas de
   quiz pendentes, anotações de aula e o espelho de notas guardados no navegador **não**
