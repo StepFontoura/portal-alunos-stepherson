@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-02-aula-sem-quiz">
+    <meta name="app-build" content="2026-12-03-detalhes-vermelhos">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -34,6 +34,8 @@
                             bg: '#F1F5F9',
                             amber: '#F59E0B',
                             amberHover: '#D97706',
+                            red: '#E30613',
+                            redHover: '#B9040F',
                             emerald: '#10B981'
                         }
                     }
@@ -86,6 +88,47 @@
         .is-playing .speaker-1 { animation: speakerFloat 1.5s ease-in-out infinite; }
         .is-playing .speaker-2 { animation: speakerFloat 1.5s ease-in-out 0.75s infinite; }
 
+        /* Painel do podcast: animação leve enquanto o áudio está tocando. */
+        @keyframes podWave {
+            0%, 100% { transform: scaleY(0.25); }
+            50% { transform: scaleY(1); }
+        }
+        @keyframes podSpin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes podBreathe {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(227, 6, 19, 0.55); }
+            70% { box-shadow: 0 0 0 7px rgba(227, 6, 19, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(227, 6, 19, 0); }
+        }
+        @keyframes podShimmer {
+            0% { background-position: -140% 0; }
+            100% { background-position: 240% 0; }
+        }
+
+        .pod-wave span {
+            transform-origin: bottom;
+            transform: scaleY(0.25);
+            transition: transform 0.25s ease;
+        }
+        .is-playing .pod-wave span { animation: podWave 0.95s ease-in-out infinite; }
+        .is-playing .pod-wave span:nth-child(2n) { animation-duration: 0.7s; animation-delay: 0.08s; }
+        .is-playing .pod-wave span:nth-child(3n) { animation-duration: 1.15s; animation-delay: 0.22s; }
+        .is-playing .pod-wave span:nth-child(4n) { animation-duration: 0.8s; animation-delay: 0.14s; }
+        .is-playing .pod-wave span:nth-child(5n) { animation-duration: 1.05s; animation-delay: 0.3s; }
+
+        .pod-disc-ring { opacity: 0.35; transition: opacity 0.4s ease; }
+        .is-playing .pod-disc-ring {
+            opacity: 1;
+            animation: podSpin 12s linear infinite;
+        }
+        .is-playing .pod-state-dot { animation: podBreathe 1.6s ease-out infinite; }
+        .is-playing .pod-topline {
+            background-image: linear-gradient(90deg, #E30613, #ff8fa3 45%, #E30613);
+            background-size: 200% 100%;
+            animation: podShimmer 2.8s linear infinite;
+        }
+
         /* Range Slider Customizado */
         input[type="range"].senai-slider {
             -webkit-appearance: none;
@@ -96,19 +139,30 @@
         input[type="range"].senai-slider::-webkit-slider-runnable-track {
             height: 6px;
             border-radius: 999px;
+            background: linear-gradient(90deg, #E30613 0%, #E30613 var(--p, 0%), rgba(255, 255, 255, 0.22) var(--p, 0%), rgba(255, 255, 255, 0.22) 100%);
+        }
+        input[type="range"].senai-slider::-moz-range-track {
+            height: 6px;
+            border-radius: 999px;
             background: rgba(255, 255, 255, 0.22);
+        }
+        input[type="range"].senai-slider::-moz-range-progress {
+            height: 6px;
+            border-radius: 999px;
+            background: #E30613;
         }
         input[type="range"].senai-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             height: 16px;
             width: 16px;
             border-radius: 50%;
-            background: #F59E0B;
-            margin-top: -5px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            background: #E30613;
+            border: 2px solid #ffffff;
+            margin-top: -6px;
+            box-shadow: 0 2px 8px rgba(227, 6, 19, 0.55);
         }
 
-        /* Título Destaque de Seção (barra institucional âmbar → azul SENAI) */
+        /* Título Destaque de Seção (barra institucional azul SENAI → vermelho) */
         .section-heading {
             position: relative;
             padding-left: 1.15rem;
@@ -121,7 +175,26 @@
             bottom: 0.35rem;
             width: 4px;
             border-radius: 999px;
-            background: linear-gradient(180deg, #F59E0B 0%, #004587 100%);
+            background: linear-gradient(180deg, #004587 0%, #004587 45%, #E30613 100%);
+        }
+
+        /* Filete institucional sob o cabeçalho e no rodapé (detalhe vermelho da marca) */
+        .brand-rule {
+            height: 3px;
+            background: linear-gradient(90deg, #B9040F 0%, #E30613 45%, #E30613 100%);
+        }
+
+        /* Borda superior vermelha dos painéis de destaque (vitrine de cursos e etapas da aula) */
+        .red-edge { position: relative; }
+        .red-edge::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #E30613 0%, #E30613 55%, #004587 100%);
+            z-index: 2;
         }
 
         /* Carrossel paginado das vitrines */
@@ -331,6 +404,7 @@
             <button onclick="navigateTo('cms'); closeMobileMenu()" id="mobile-cms-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-white/10">Gestão (CMS)</button>
             <button onclick="handleLogout()" id="mobile-logout-btn" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-white/10 border-t border-white/10 mt-1 pt-2">Sair da conta</button>
         </div>
+        <div class="brand-rule"></div>
     </header>
 
     <!-- =========================================================================
@@ -392,7 +466,7 @@
             </div>
 
             <!-- SEÇÃO EM DESTAQUE: OPORTUNIDADES DE QUALIFICAÇÃO (PORTAL DE CURSOS SENAI) -->
-            <div id="sec-cursos-abertos" class="scroll-mt-24 rounded-3xl overflow-hidden shadow-xl border border-slate-200/90">
+            <div id="sec-cursos-abertos" class="red-edge scroll-mt-24 rounded-3xl overflow-hidden shadow-xl border border-slate-200/90">
                 
                 <!-- Cabeçalho Azul SENAI Escuro com Selos, Filtros e KPIs -->
                 <div class="bg-gradient-to-b from-[#004587] to-[#003366] text-white p-6 sm:p-8 space-y-6">
@@ -525,8 +599,8 @@
                 <div class="section-heading border-t border-slate-200 pt-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div class="space-y-1.5">
                         <div class="flex flex-wrap items-center gap-2.5">
-                            <span class="px-2 py-0.5 rounded-md bg-senai-amber text-senai-graphite font-display text-[11px] font-extrabold tracking-widest">03</span>
-                            <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-amberHover">Vivência prática SENAI</span>
+                            <span class="px-2 py-0.5 rounded-md bg-senai-red text-white font-display text-[11px] font-extrabold tracking-widest">03</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-red">Vivência prática SENAI</span>
                         </div>
                         <h2 class="font-display text-xl sm:text-3xl font-extrabold text-senai-graphite tracking-tight">Momentos em Sala de Aula</h2>
                         <p class="text-xs sm:text-sm text-slate-500 max-w-3xl">Registros recentes compartilhados pelo Prof. Stepherson e pelos alunos das turmas.</p>
@@ -654,7 +728,7 @@
              ===================================================================== -->
         <section id="view-sala" class="spa-view hidden space-y-6 animate-enter">
             <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-5 sm:p-6 bg-senai-graphite text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="red-edge p-5 sm:p-6 bg-senai-graphite text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <button onclick="navigateTo('inicio')" class="text-xs font-semibold text-senai-amber hover:underline mb-1 inline-block">← Voltar para Início & Cursos</button>
                         <h2 id="sala-course-title" class="font-display text-xl sm:text-2xl font-extrabold">Curso</h2>
@@ -672,6 +746,8 @@
                         <h3 id="sala-lesson-title" class="font-display text-lg font-bold text-senai-graphite">Título da Aula</h3>
                         <!-- Disciplina em curso: vem do vínculo da aula com a aba Disciplinas -->
                         <span id="sala-lesson-discipline" class="hidden mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-bold text-senai-primary"></span>
+                        <!-- Aula sem quiz não tem nota: a conclusão vem daqui ou do fim da videoaula. -->
+                        <button id="lesson-done-btn" onclick="completeCurrentLesson()" class="hidden mt-2 px-3 py-1.5 rounded-lg bg-senai-emerald hover:bg-emerald-600 text-white text-[11px] font-bold">Concluir aula ✓</button>
                     </div>
 
                     <div class="flex flex-wrap gap-1.5 bg-senai-bg p-1.5 rounded-xl border border-slate-200">
@@ -685,7 +761,7 @@
             </div>
 
             <!-- 01. SLIDES -->
-            <div id="stage-1" class="stage-content bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="stage-1" class="stage-content red-edge bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">01</span>
@@ -693,6 +769,7 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <span id="slide-indicator" class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-senai-primary">1 / 3</span>
+                        <a id="slide-external-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-senai-graphite text-xs font-semibold">Abrir material ↗</a>
                         <button onclick="goFullscreen('slides-box')" class="px-3.5 py-1.5 rounded-lg bg-senai-graphite hover:bg-slate-700 text-white text-xs font-semibold">Tela Cheia</button>
                     </div>
                 </div>
@@ -713,10 +790,14 @@
                         <iframe id="slide-embed-frame" title="Slides da aula" class="w-full h-full" allowfullscreen></iframe>
                     </div>
                 </div>
+                <div id="slide-embed-help" class="hidden px-5 sm:px-6 py-3 bg-amber-50 border-t border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+                    O material não apareceu? O arquivo precisa estar no Drive compartilhado como <strong>“Qualquer pessoa com o link”</strong> e ser uma <strong>Google Apresentações</strong> ou um <strong>.pptx/.pdf</strong> salvo no Drive.
+                    <a id="slide-embed-help-link" href="#" target="_blank" rel="noopener noreferrer" class="font-bold underline">Abrir o material em nova aba ↗</a>
+                </div>
             </div>
 
             <!-- 02. VIDEOAULA -->
-            <div id="stage-2" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="stage-2" class="stage-content red-edge hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">02</span>
@@ -744,7 +825,7 @@
             </div>
 
             <!-- 03. PODCAST COM ESTÚDIO ANIMADO EM LOOP -->
-            <div id="stage-3" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="stage-3" class="stage-content red-edge hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
                     <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">03</span>
                     <h4 class="font-display font-bold text-sm text-senai-graphite">Áudio / Podcast (Estúdio Dinâmico em Loop)</h4>
@@ -752,49 +833,78 @@
                 <div id="podcast-panel" class="p-6 sm:p-10 bg-gradient-to-br from-senai-dark via-senai-primary to-senai-graphite text-white">
                     <audio id="lesson-audio" preload="metadata"></audio>
                     <div id="pod-embed-box" class="hidden max-w-4xl mx-auto">
-                        <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-48 rounded-2xl bg-white" allowfullscreen></iframe>
-                    </div>
-                    <div id="pod-demo-box" class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                        <div class="lg:col-span-5 bg-white/10 border border-white/15 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
-                            <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-4 flex items-center gap-2">
-                                <span id="pod-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                                <span id="pod-status-text">Estúdio em Espera</span>
+                        <div class="rounded-2xl bg-white border border-white/25 overflow-hidden shadow-2xl">
+                            <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-3">
+                                <span class="text-[11px] font-bold text-senai-graphite">Player do episódio</span>
+                                <a id="pod-embed-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-senai-primary hover:underline">Abrir em nova aba ↗</a>
                             </div>
-                            <div class="relative w-full h-36 flex items-center justify-center">
-                                <div class="pulse-ring absolute w-32 h-32 rounded-full border-2 border-senai-amber/60"></div>
-                                <div class="pulse-ring absolute w-44 h-44 rounded-full border border-blue-300/30" style="animation-delay:0.6s;"></div>
-                                <div class="relative z-10 flex items-center gap-5">
-                                    <div class="speaker-1 w-14 h-14 rounded-2xl bg-senai-amber text-senai-graphite flex items-center justify-center shadow-lg font-bold text-xs">HOST A</div>
-                                    <div class="flex items-end gap-1 h-12">
-                                        <span class="eq-bar w-1.5 h-full bg-senai-amber rounded-full"></span>
-                                        <span class="eq-bar w-1.5 h-full bg-white rounded-full"></span>
-                                        <span class="eq-bar w-1.5 h-full bg-amber-300 rounded-full"></span>
-                                        <span class="eq-bar w-1.5 h-full bg-blue-300 rounded-full"></span>
-                                        <span class="eq-bar w-1.5 h-full bg-senai-amber rounded-full"></span>
-                                    </div>
-                                    <div class="speaker-2 w-14 h-14 rounded-2xl bg-white text-senai-primary flex items-center justify-center shadow-lg font-bold text-xs">HOST B</div>
-                                </div>
-                            </div>
+                            <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-44 sm:h-48 bg-white" allowfullscreen></iframe>
                         </div>
+                    </div>
+                    <div id="pod-demo-box" class="max-w-5xl mx-auto">
+                        <div class="rounded-3xl bg-black/25 border border-white/15 shadow-2xl backdrop-blur overflow-hidden">
+                            <!-- Detalhe institucional: faixa vermelha SENAI (anima enquanto toca). -->
+                            <div class="pod-topline h-1 w-full bg-gradient-to-r from-senai-red via-rose-400 to-senai-red"></div>
+                            <div class="p-5 sm:p-6">
+                            <div class="flex flex-col sm:flex-row gap-6 sm:items-center">
 
-                        <div class="lg:col-span-7 space-y-5">
-                            <div>
-                                <span class="px-2.5 py-0.5 rounded bg-senai-amber text-senai-graphite text-[10px] font-bold uppercase">Audio Overview</span>
-                                <h3 id="pod-title" class="font-display text-xl font-extrabold mt-2">Resumo em Áudio da Aula</h3>
-                            </div>
-                            <div>
-                                <input type="range" id="pod-slider" min="0" max="100" value="0" step="0.1" class="senai-slider w-full">
-                                <div class="flex justify-between text-xs font-mono text-blue-200 mt-1">
-                                    <span id="pod-curr">00:00</span>
-                                    <span id="pod-dur">00:00</span>
+                                <!-- Disco do episódio: gira e ondula só enquanto o áudio toca. -->
+                                <div class="relative shrink-0 mx-auto sm:mx-0">
+                                    <div class="pod-disc-ring absolute -inset-2 rounded-full border border-dashed border-white/25"></div>
+                                    <div class="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full p-[3px] bg-gradient-to-br from-senai-blue via-white/40 to-senai-red shadow-xl">
+                                        <div class="w-full h-full rounded-full bg-gradient-to-br from-senai-dark via-senai-primary to-slate-900 flex flex-col items-center justify-center gap-2.5">
+                                            <div class="pod-wave flex items-end gap-[3px] h-11" aria-hidden="true">
+                                                <span class="w-[3px] h-11 rounded-full bg-white/90"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/60"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/90"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-senai-red"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/60"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/90"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/50"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/90"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-senai-red"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/60"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/90"></span>
+                                                <span class="w-[3px] h-11 rounded-full bg-white/50"></span>
+                                            </div>
+                                            <span id="pod-state-badge" class="text-[8px] font-bold uppercase tracking-[0.2em] text-blue-200/70">Parado</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-blue-200">
+                                        <span id="pod-dot" class="pod-state-dot w-2 h-2 rounded-full bg-slate-400"></span>
+                                        <span id="pod-status-text">Estúdio em Espera</span>
+                                        <span class="ml-auto px-2 py-0.5 rounded-md bg-senai-red text-white text-[9px] font-extrabold tracking-[0.16em]">SENAI</span>
+                                    </div>
+                                    <h3 id="pod-title" class="font-display text-lg sm:text-xl font-extrabold mt-2 leading-snug">Resumo em Áudio da Aula</h3>
+                                    <p class="text-[11px] text-blue-200/80 mt-1 leading-relaxed">Ouça o resumo do professor enquanto revisa a apostila.</p>
+
+                                    <div class="mt-4">
+                                        <input type="range" id="pod-slider" min="0" max="100" value="0" step="0.1" style="--p:0%" class="senai-slider w-full" aria-label="Progresso do áudio">
+                                        <div class="flex justify-between text-[11px] font-mono text-blue-200 mt-1.5">
+                                            <span id="pod-curr">00:00</span>
+                                            <span id="pod-dur">00:00</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-4">
-                                <button onclick="skipAudio(-15)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">-15s</button>
-                                <button onclick="toggleAudio()" class="w-14 h-14 rounded-full bg-senai-amber hover:bg-senai-amberHover text-senai-graphite flex items-center justify-center shadow-xl">
-                                    <svg id="pod-play-icon" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+
+                            <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 sm:gap-2.5">
+                                <button onclick="toggleAudio()" aria-label="Reproduzir ou pausar" class="order-1 w-12 h-12 shrink-0 rounded-full bg-senai-red hover:bg-senai-redHover text-white flex items-center justify-center shadow-xl ring-4 ring-white/10 transition-transform hover:scale-105">
+                                    <svg id="pod-play-icon" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                                 </button>
-                                <button onclick="skipAudio(15)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">+15s</button>
+                                <button onclick="skipAudio(-15)" aria-label="Voltar 15 segundos" class="order-2 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold whitespace-nowrap">− 15s</button>
+                                <button onclick="skipAudio(15)" aria-label="Avançar 15 segundos" class="order-2 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold whitespace-nowrap">+ 15s</button>
+                                <div class="order-4 flex w-full items-center gap-1 rounded-xl bg-black/25 p-1 sm:order-3 sm:ml-auto sm:w-auto" role="group" aria-label="Velocidade do áudio">
+                                    <button type="button" onclick="setAudioSpeed(1)" data-rate="1" class="pod-rate flex-1 sm:flex-none text-center px-2.5 py-1 rounded-lg bg-senai-red text-white text-[11px] font-bold">1x</button>
+                                    <button type="button" onclick="setAudioSpeed(1.25)" data-rate="1.25" class="pod-rate flex-1 sm:flex-none text-center px-2.5 py-1 rounded-lg text-blue-100 hover:bg-white/15 text-[11px] font-semibold">1.25x</button>
+                                    <button type="button" onclick="setAudioSpeed(1.5)" data-rate="1.5" class="pod-rate flex-1 sm:flex-none text-center px-2.5 py-1 rounded-lg text-blue-100 hover:bg-white/15 text-[11px] font-semibold">1.5x</button>
+                                    <button type="button" onclick="setAudioSpeed(2)" data-rate="2" class="pod-rate flex-1 sm:flex-none text-center px-2.5 py-1 rounded-lg text-blue-100 hover:bg-white/15 text-[11px] font-semibold">2x</button>
+                                </div>
+                                <a id="pod-open-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden order-3 ml-auto whitespace-nowrap rounded-xl bg-white/10 px-2 py-2 text-[11px] font-bold hover:bg-white/20 sm:order-4 sm:ml-0 sm:px-3">Abrir áudio ↗</a>
+                            </div>
                             </div>
                         </div>
                     </div>
@@ -802,7 +912,7 @@
             </div>
 
             <!-- 04. APOSTILA & ANOTAÇÕES -->
-            <div id="stage-4" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="stage-4" class="stage-content red-edge hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-lg bg-senai-primary text-white font-bold text-xs flex items-center justify-center">04</span>
@@ -825,7 +935,7 @@
             </div>
 
             <!-- 05. QUIZ AVALIATIVO -->
-            <div id="stage-5" class="stage-content hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="stage-5" class="stage-content red-edge hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-7 h-7 rounded-lg bg-senai-amber text-senai-graphite font-bold text-xs flex items-center justify-center">05</span>
@@ -1319,7 +1429,7 @@
     </main>
 
     <!-- Rodapé -->
-    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+    <footer class="bg-white border-t-2 border-senai-red py-6 mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <span><strong>Portal dos Alunos — Prof. Stepherson Fontoura</strong> • Padrão Institucional SENAI</span>
             <span id="footer-mode-label">Vitrine Aberta + Área Restrita Sob Demanda + Galeria de Turmas</span>
@@ -2812,31 +2922,32 @@
             return Boolean(findStudentGrade(email, courseId, lessonEntryLabel(lesson)));
         }
 
-        // Só a aula com quiz gera nota. Sem quiz não há o que enviar, então a
-        // aula "vence" quando o aluno a abre — do contrário ela nunca sairia da
-        // lista de pendentes e o botão voltaria sempre para a mesma aula.
+        // Só a aula com quiz gera nota. Sem quiz a conclusão é explícita (botão
+        // "Concluir aula" ou o fim da videoaula); abrir a aula não basta, senão
+        // ela nunca sairia da lista de pendentes e o botão voltaria sempre para
+        // a mesma aula.
         function lessonHasQuiz_(lesson) {
             return Boolean(lesson && Array.isArray(lesson.quiz) && lesson.quiz.length);
         }
 
-        function lessonSeenKey_(email, courseId, lesson) {
-            return `lesson_seen_${String(email || '').trim().toLowerCase()}_${courseIdKey(courseId)}_${String((lesson && lesson.num) || '')}`;
+        function lessonDoneKey_(email, courseId, lesson) {
+            return `lesson_done_${String(email || '').trim().toLowerCase()}_${courseIdKey(courseId)}_${String((lesson && lesson.num) || '')}`;
         }
 
-        function markLessonSeen(email, courseId, lesson) {
+        function markLessonDone(email, courseId, lesson) {
             if (!email || !courseId || !lesson) return;
-            try { localStorage.setItem(lessonSeenKey_(email, courseId, lesson), String(Date.now())); } catch (_) {}
+            try { localStorage.setItem(lessonDoneKey_(email, courseId, lesson), String(Date.now())); } catch (_) {}
         }
 
-        function lessonWasSeen_(email, courseId, lesson) {
-            try { return Boolean(localStorage.getItem(lessonSeenKey_(email, courseId, lesson))); } catch (_) { return false; }
+        function lessonMarkedDone_(email, courseId, lesson) {
+            try { return Boolean(localStorage.getItem(lessonDoneKey_(email, courseId, lesson))); } catch (_) { return false; }
         }
 
         // Ainda falta fazer algo nesta aula?
         function lessonStillPending_(email, courseId, lesson) {
             return lessonHasQuiz_(lesson)
                 ? !lessonCompletedBy_(email, courseId, lesson)
-                : !lessonWasSeen_(email, courseId, lesson);
+                : !lessonMarkedDone_(email, courseId, lesson);
         }
 
         // Primeira aula pendente do curso (índice) e quantas já foram concluídas.
@@ -2924,6 +3035,46 @@
             if (!currentUser || currentUser.role !== 'aluno') return;
             const desc = document.getElementById('hero-card-desc');
             if (desc) desc.textContent = studentResumeHeroText_();
+        }
+
+        // Botão "Concluir aula" da sala: só aparece na aula sem quiz, que não
+        // termina sozinha (sem nota para registrar).
+        function renderLessonDoneButton_() {
+            const btn = document.getElementById('lesson-done-btn');
+            if (!btn) return;
+            const course = db.courses[activeCourseId];
+            const lesson = course && course.lessons ? course.lessons[activeLessonIdx] : null;
+            if (!lesson || !currentUser || currentUser.role !== 'aluno' || lessonHasQuiz_(lesson)) {
+                btn.classList.add('hidden');
+                return;
+            }
+            const concluida = lessonMarkedDone_(currentUser.email, activeCourseId, lesson);
+            btn.classList.remove('hidden');
+            btn.disabled = concluida;
+            btn.textContent = concluida ? 'Aula concluída ✓' : 'Concluir aula ✓';
+            btn.className = concluida
+                ? 'mt-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-700 text-[11px] font-bold cursor-default'
+                : 'mt-2 px-3 py-1.5 rounded-lg bg-senai-emerald hover:bg-emerald-600 text-white text-[11px] font-bold';
+        }
+
+        function completeCurrentLesson() {
+            if (!currentUser) return openLoginModal('Entre com seu perfil para concluir a aula.');
+            if (currentUser.role !== 'aluno') return showToast('No modo docente a conclusão de aula não é registrada.');
+            const course = db.courses[activeCourseId];
+            const lesson = course && course.lessons ? course.lessons[activeLessonIdx] : null;
+            if (!lesson) return;
+            if (lessonHasQuiz_(lesson)) {
+                renderLessonDoneButton_();
+                return showToast('Esta aula é concluída pelo quiz: envie suas respostas em 05. Quiz Avaliativo.');
+            }
+            if (lessonMarkedDone_(currentUser.email, activeCourseId, lesson)) {
+                renderLessonDoneButton_();
+                return showToast('Esta aula já estava concluída.');
+            }
+            markLessonDone(currentUser.email, activeCourseId, lesson);
+            renderLessonDoneButton_();
+            refreshHeroResumeCard_();
+            showToast('Aula concluída! "Continuar estudando" já aponta para a próxima.');
         }
 
         function resumeStudentStudies() {
@@ -3367,11 +3518,8 @@
 
             const lesson = course.lessons[activeLessonIdx] || course.lessons[0];
             activeLessonIdx = Math.max(0, course.lessons.indexOf(lesson));
-            if (currentUser && currentUser.role === 'aluno') {
-                rememberLessonPosition(currentUser.email, activeCourseId, activeLessonIdx);
-                // Aula sem quiz não gera nota: abrir já a tira das pendentes.
-                if (!lessonHasQuiz_(lesson)) markLessonSeen(currentUser.email, activeCourseId, lesson);
-            }
+            if (currentUser && currentUser.role === 'aluno') rememberLessonPosition(currentUser.email, activeCourseId, activeLessonIdx);
+            renderLessonDoneButton_();
 
             document.getElementById('sala-course-title').textContent = course.title;
             document.getElementById('sala-course-area').textContent = course.area;
@@ -3408,10 +3556,24 @@
             const podDemo = document.getElementById('pod-demo-box');
             const podEmbed = document.getElementById('pod-embed-box');
             const podFrame = document.getElementById('pod-embed-frame');
-            if (lesson.audioUrl && !isDirectMedia(lesson.audioUrl, 'mp3|wav|m4a|ogg|aac')) {
+            const podOpen = document.getElementById('pod-open-link');
+            const podEmbedLink = document.getElementById('pod-embed-link');
+            if (podOpen) {
+                podOpen.href = lesson.audioUrl || '#';
+                podOpen.classList.toggle('hidden', !lesson.audioUrl);
+            }
+            if (podEmbedLink) podEmbedLink.href = lesson.audioUrl || '#';
+
+            // Áudio direto ou arquivo do Drive tocam no player da sala (bonito e com
+            // velocidade). Só o que não é mídia (Spotify, página do Drive) vai para o iframe.
+            const audioDireto = lesson.audioUrl
+                ? (isDirectMedia(lesson.audioUrl, 'mp3|wav|m4a|ogg|aac') ? lesson.audioUrl : driveDirectMediaUrl_(lesson.audioUrl))
+                : '';
+            if (lesson.audioUrl && !audioDireto) {
                 audioEl.pause();
                 audioEl.removeAttribute('src');
                 audioEl.load();
+                podAudioFallback = '';
                 podDemo.classList.add('hidden');
                 podEmbed.classList.remove('hidden');
                 podFrame.src = toEmbedUrl(lesson.audioUrl);
@@ -3419,7 +3581,8 @@
                 podEmbed.classList.add('hidden');
                 podFrame.src = '';
                 podDemo.classList.remove('hidden');
-                audioEl.src = lesson.audioUrl || DEMO_AUDIO_SRC;
+                podAudioFallback = audioDireto && audioDireto !== lesson.audioUrl ? lesson.audioUrl : '';
+                audioEl.src = audioDireto || DEMO_AUDIO_SRC;
                 audioEl.load();
             }
 
@@ -3478,11 +3641,13 @@
                 embedBox.classList.remove('hidden');
                 frame.src = toEmbedUrl(lesson.slidesUrl);
                 document.getElementById('slide-indicator').textContent = 'Material externo';
+                setSlideExternalLinks_(lesson.slidesUrl);
                 return;
             }
 
             embedBox.classList.add('hidden');
             frame.src = '';
+            setSlideExternalLinks_('');
             demoBox.classList.remove('hidden');
 
             const slides = lesson.slides || [];
@@ -3500,6 +3665,19 @@
                 <p class="text-sm sm:text-lg text-slate-200 leading-relaxed">${s.text}</p>
             `;
             document.getElementById('slide-dots').innerHTML = slides.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full ${i === activeSlideIdx ? 'bg-senai-amber' : 'bg-white/30'}"></span>`).join('');
+        }
+
+        // Link "abrir material em nova aba" (cabeçalho + aviso de compartilhamento).
+        function setSlideExternalLinks_(url) {
+            const header = document.getElementById('slide-external-link');
+            const help = document.getElementById('slide-embed-help');
+            const helpLink = document.getElementById('slide-embed-help-link');
+            if (header) {
+                header.href = url || '#';
+                header.classList.toggle('hidden', !url);
+            }
+            if (help) help.classList.toggle('hidden', !url);
+            if (helpLink) helpLink.href = url || '#';
         }
 
         function stepSlide(d) {
@@ -3524,7 +3702,17 @@
                 return `${base}${base.includes('?') ? '&' : '?'}embedded=true`;
             }
 
-            if (/docs\.google\.com\/(presentation|document|spreadsheets)\//.test(raw)) {
+            // Google Apresentações: o /preview do Docs não abre um .pptx enviado ao
+            // Drive (mostra "o Google Docs encontrou um erro"). O /preview do Drive
+            // abre tanto o .pptx quanto a apresentação nativa.
+            const apresentacao = raw.match(/docs\.google\.com\/presentation\/d\/([\w-]{10,})/);
+            if (apresentacao) return `https://drive.google.com/file/d/${apresentacao[1]}/preview`;
+            // Apresentação publicada (link /pub): incorpora na versão de apresentação.
+            if (/docs\.google\.com\/presentation\/d\/e\/[\w-]+\/pub/.test(raw)) {
+                return raw.replace(/\/pub.*$/i, '/pubembed?start=false&loop=false');
+            }
+
+            if (/docs\.google\.com\/(document|spreadsheets)\//.test(raw)) {
                 return raw.replace(/\/(edit|view|pub)(\?[^#]*)?/i, '/preview');
             }
 
@@ -3576,6 +3764,16 @@
                     return true;
                 })
                 .slice(0, 6);
+        }
+
+        // Áudio do Drive tocando no player da própria sala (e não no player cinza do
+        // Drive dentro do iframe). Se o Drive recusar o download direto, a sala cai
+        // sozinha no player incorporado — ver o listener de `error` do áudio.
+        function driveDirectMediaUrl_(url) {
+            const raw = String(url || '');
+            const m = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|uc\?export=download&id=|download\?id=)([\w-]{10,})/);
+            if (!m) return '';
+            return `https://drive.google.com/uc?export=download&id=${m[1]}`;
         }
 
         // Toca no player da sala o link escolhido (videoaula principal ou complementar).
@@ -3664,10 +3862,55 @@
             return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
         }
 
+        // Fim da videoaula principal conclui a aula sem quiz. O player nativo
+        // avisa o término; YouTube e Drive rodam em iframe de outro domínio e não
+        // expõem isso, então nessas aulas a conclusão vem do botão "Concluir aula".
+        (function watchLessonVideoEnd() {
+            const vid = document.getElementById('lesson-video');
+            if (!vid) return;
+            vid.addEventListener('ended', () => {
+                if (lessonVideoActive !== 0 || !lessonVideoMain) return;
+                completeCurrentLesson();
+            });
+        })();
+
         const audioEl = document.getElementById('lesson-audio');
         const DEMO_AUDIO_SRC = createDemoWav();
         audioEl.src = DEMO_AUDIO_SRC;
         const podSlider = document.getElementById('pod-slider');
+        // Link original do episódio quando o áudio toca direto do Drive.
+        var podAudioFallback = '';
+        var podPlaybackRate = 1;
+
+        function setAudioSpeed(rate) {
+            podPlaybackRate = Number(rate) || 1;
+            audioEl.playbackRate = podPlaybackRate;
+            audioEl.defaultPlaybackRate = podPlaybackRate;
+            document.querySelectorAll('.pod-rate').forEach(b => {
+                const ativo = Number(b.dataset.rate) === podPlaybackRate;
+                b.className = ativo
+                    ? 'pod-rate flex-1 sm:flex-none text-center px-2.5 py-1 rounded-lg bg-senai-red text-white text-[11px] font-bold'
+                    : 'pod-rate flex-1 sm:flex-none text-center px-2.5 py-1 rounded-lg text-blue-100 hover:bg-white/15 text-[11px] font-semibold';
+            });
+        }
+
+        // Drive pode recusar o download direto (arquivo grande ou não público):
+        // nesse caso o player incorporado assume, sem deixar a aba sem áudio.
+        function usePodcastEmbedFallback_() {
+            const url = podAudioFallback;
+            if (!url) return;
+            podAudioFallback = '';
+            audioEl.pause();
+            audioEl.removeAttribute('src');
+            audioEl.load();
+            stopAudioUI();
+            document.getElementById('pod-demo-box').classList.add('hidden');
+            document.getElementById('pod-embed-box').classList.remove('hidden');
+            document.getElementById('pod-embed-frame').src = toEmbedUrl(url);
+            const link = document.getElementById('pod-embed-link');
+            if (link) link.href = url;
+        }
+        audioEl.addEventListener('error', usePodcastEmbedFallback_);
 
         function toggleAudio() {
             if (audioEl.paused) { document.getElementById('lesson-video').pause(); audioEl.play(); }
@@ -3677,21 +3920,39 @@
         function stopAudioUI() {
             audioEl.pause();
             document.getElementById('podcast-panel').classList.remove('is-playing');
-            document.getElementById('pod-dot').className = 'w-2 h-2 rounded-full bg-slate-400';
+            document.getElementById('pod-dot').className = 'pod-state-dot w-2 h-2 rounded-full bg-slate-400';
             document.getElementById('pod-status-text').textContent = 'Estúdio em Espera';
+            document.getElementById('pod-state-badge').textContent = 'Parado';
             document.getElementById('pod-play-icon').innerHTML = '<path d="M8 5v14l11-7z"/>';
         }
         audioEl.addEventListener('play', () => {
             document.getElementById('podcast-panel').classList.add('is-playing');
-            document.getElementById('pod-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-            document.getElementById('pod-status-text').textContent = 'APRESENTAÇÃO EM LOOP ATIVA';
+            document.getElementById('pod-dot').className = 'pod-state-dot w-2 h-2 rounded-full bg-senai-red';
+            document.getElementById('pod-status-text').textContent = 'TOCANDO AGORA';
+            document.getElementById('pod-state-badge').textContent = 'No ar';
             document.getElementById('pod-play-icon').innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
         });
         audioEl.addEventListener('pause', stopAudioUI);
         audioEl.addEventListener('ended', stopAudioUI);
-        audioEl.addEventListener('loadedmetadata', () => { podSlider.max = audioEl.duration || 100; document.getElementById('pod-dur').textContent = fmtTime(audioEl.duration); });
-        audioEl.addEventListener('timeupdate', () => { podSlider.value = audioEl.currentTime; document.getElementById('pod-curr').textContent = fmtTime(audioEl.currentTime); });
-        podSlider.addEventListener('input', () => { audioEl.currentTime = podSlider.value; });
+        // O preenchimento vermelho do slider acompanha o progresso da escuta.
+        function setPodProgressUI_(current, total) {
+            podSlider.max = total || 100;
+            podSlider.style.setProperty('--p', total ? `${Math.min(100, (current / total) * 100).toFixed(2)}%` : '0%');
+        }
+        audioEl.addEventListener('loadedmetadata', () => {
+            setPodProgressUI_(0, audioEl.duration);
+            document.getElementById('pod-dur').textContent = fmtTime(audioEl.duration);
+            audioEl.playbackRate = podPlaybackRate;
+        });
+        audioEl.addEventListener('timeupdate', () => {
+            podSlider.value = audioEl.currentTime;
+            setPodProgressUI_(audioEl.currentTime, audioEl.duration);
+            document.getElementById('pod-curr').textContent = fmtTime(audioEl.currentTime);
+        });
+        podSlider.addEventListener('input', () => {
+            audioEl.currentTime = podSlider.value;
+            setPodProgressUI_(podSlider.value, audioEl.duration);
+        });
         function fmtTime(s) { return isNaN(s) ? '00:00' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
         function saveUserNotes() {
@@ -6010,9 +6271,11 @@
             document.getElementById('cms-lesson-forms').value = lesson.formsUrl || '';
             const extras = document.getElementById('cms-lesson-extras');
             if (extras) extras.value = normalizeLessonExtraVideos_(lesson.extraVideos || lesson.videosExtra).join('\n');
-            // O quiz atual fica na planilha; só é regravado se colarem questões novas.
+            // O quiz atual vem da planilha já estruturado e é devolvido no campo para
+            // o professor corrigir um texto sem reescrever o código inteiro. Na
+            // gravação ele volta como estava (ou com a correção), sem apagar questões.
             const quiz = document.getElementById('cms-lesson-quiz');
-            if (quiz) quiz.value = '';
+            if (quiz) quiz.value = (lesson.quiz || []).length ? quizCodeFromQuestions_(lesson.quiz) : '';
             updateQuizCodeHint();
 
             document.getElementById('cms-lesson-form-title').textContent = `Editar ${lesson.num}: ${lesson.title}`;
@@ -6491,6 +6754,28 @@
             return normalizeQuizQuestions_(raw);
         }
 
+        // Devolve as questões já cadastradas no formato de código do CMS, para o
+        // campo de edição abrir preenchido (corrigir uma letra sem reescrever tudo).
+        function quizCodeFromQuestions_(quiz) {
+            const lit = v => "'" + String(v == null ? '' : v)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\r?\n/g, '\\n') + "'";
+            return '[\n' + (quiz || []).map(item => {
+                const opts = (item.opts || []).map(lit).join(', ');
+                const comentarios = (item.optComments || []).map(lit).join(', ');
+                return `  {\n    q: ${lit(item.q)},\n    opts: [${opts}],\n    ans: ${Number(item.ans) || 0},\n    comment: ${lit(item.comment || '')},\n    optComments: [${comentarios}]\n  }`;
+            }).join(',\n') + '\n]';
+        }
+
+        // Questões que a aula já tem hoje (base do que não pode ser perdido na edição).
+        function quizQuestionsForEditing_() {
+            if (!cmsLessonEditing) return [];
+            const course = getCourseById(cmsLessonEditing.cursoId);
+            const lesson = course && course.lessons.find(l => l.num === cmsLessonEditing.nrAula);
+            return lesson && Array.isArray(lesson.quiz) ? lesson.quiz : [];
+        }
+
         // Mostra no CMS quantas questões o código colado já gerou.
         function updateQuizCodeHint() {
             const box = document.getElementById('cms-lesson-quiz');
@@ -6814,6 +7099,7 @@
 
             // Questões coladas em HTML/Apps Script: lidas aqui e enviadas já estruturadas.
             const quizCode = document.getElementById('cms-lesson-quiz').value.trim();
+            const quizAtual = editando ? quizQuestionsForEditing_() : [];
             let quizFromCode = [];
             if (quizCode) {
                 try {
@@ -6851,7 +7137,15 @@
                     // Edição: a aula é localizada pelo curso + número (AULA 02). Sem
                     // questões novas, o quiz que já está na planilha é mantido.
                     if (editando) payload.nrAula = editando.nrAula;
-                    if (quizFromCode.length || !editando) payload.quiz = quizFromCode;
+                    // O quiz vai SEMPRE na edição: o campo abre com as questões atuais
+                    // e, se nada foi mexido, volta exatamente o mesmo conteúdo. Assim
+                    // nenhuma versão da API grava a coluna vazia e apaga as questões.
+                    if (editando) {
+                        if (quizFromCode.length) payload.quiz = quizFromCode;
+                        else if (quizAtual.length) payload.quiz = quizAtual;
+                    } else {
+                        payload.quiz = quizFromCode;
+                    }
 
                     const data = await callAppsScript(payload);
                     if (!data.ok || !data.aula) {
@@ -6863,6 +7157,11 @@
                 } finally {
                     if (btn) { btn.disabled = false; btn.textContent = cmsLessonEditing ? 'Salvar alterações' : '+ Adicionar Aula'; }
                 }
+            }
+
+            // A planilha devolveu a aula sem as questões? Avisa antes que o dado se perca.
+            if (savedAula && editando && quizAtual.length && !(savedAula.quiz || []).length) {
+                showToast('Atenção: a planilha devolveu esta aula sem o quiz. Atualize a implantação do Apps Script (Implantar → Gerenciar implantações) para as questões não se perderem.', 12000);
             }
 
             const base = editando ? (course.lessons.find(l => l.num === editando.nrAula) || {}) : {};

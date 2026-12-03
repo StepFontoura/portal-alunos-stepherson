@@ -64,11 +64,14 @@ Para manter consistência profissional em futuras atualizações, utilize sempre
 * **Azul SENAI Primário:** `#004587` (Cabeçalhos, botões principais, destaques institucionais)
 * **Azul SENAI Secundário / Hover:** `#005CA9`
 * **Azul Marinho Profundo:** `#002F5D` (Botões de inscrição, gradientes do Hero e área de cursos)
+* **Vermelho SENAI:** `#E30613` / Hover `#B9040F` (Detalhe de identidade: filete sob o cabeçalho e sobre o rodapé, borda superior dos painéis de destaque, barra dos títulos de seção, selo *SENAI*, progresso e botão do player de podcast)
 * **Grafite Corporativo:** `#1E293B` (Títulos principais e textos de alto contraste)
 * **Fundo Geral (Cinza Claro):** `#F1F5F9` e `#F4F6F9` (Área de cards)
 * **Âmbar / Destaque Pedagógico:** `#F59E0B` / Hover `#D97706` (Botões de ação, selos do professor e alertas)
 * **Verde Esmeralda (Status Positivo):** `#10B981` (Barras de vagas, selo *Inscrições Abertas*, *Matriculado*)
 * **Tipografia:** `Plus Jakarta Sans` (Títulos e KPIs) e `Inter` (Corpo de texto e tabelas).
+
+O vermelho entra sempre como **detalhe de 3 px** (classes `.brand-rule` e `.red-edge`) sobre o azul, sem virar cor de fundo: reforça a identidade SENAI sem competir com o conteúdo e sem sugerir vínculo institucional do portal, que é de natureza privada do professor.
 
 ---
 
@@ -316,7 +319,9 @@ Todo o portal foi construído como uma **SPA (Single Page Application)** em arqu
 1. **01 — Slides:** Navegação por lâminas com suporte nativo à API `element.requestFullscreen()` para projeção em tela cheia.
 2. **02 — Videoaula:** Player HTML5 com seletor de velocidade (`1x`, `1.25x`, `1.5x`, `2x`) e tela cheia.
 3. **03 — Áudio / Podcast com Estúdio em Loop:**
-   * A animação visual (anéis pulsantes, avatares flutuantes e barras de equalizador) é controlada exclusivamente por CSS `@keyframes` vinculados à classe `.is-playing`.
+   * O player é um painel próprio no padrão SENAI (azul institucional, faixa e detalhes vermelhos), com disco do episódio, forma de onda, progresso em vermelho e controles de velocidade.
+   * A fileira de controles separa o transporte (play, `− 15s`, `+ 15s` e *Abrir áudio ↗*) da faixa de velocidade; em telas estreitas o seletor de velocidade ocupa a linha inteira, sem quebrar o botão de play.
+   * A animação (onda do disco, anel tracejado em rotação, faixa superior e pulso do indicador) é controlada exclusivamente por CSS `@keyframes` vinculados à classe `.is-playing`, ativada pelos eventos `play`/`pause`/`ended` do `<audio>`.
    * Os listeners `play`, `pause` e `ended` do elemento `<audio>` adicionam ou removem `.is-playing` automaticamente, garantindo que o loop só rode enquanto o áudio estiver tocando.
 4. **04 — Apostila & Caderno de Anotações:** Layout dividido (*split view*) com leitura à esquerda e bloco de notas à direita salvo automaticamente no `localStorage` com chave composta: `notes_{email}_{courseId}_{lessonIdx}`.
 5. **05 — Quiz Avaliativo:** Alternador entre **Quiz Nativo** (corrige na hora, calcula nota de `0` a `10` e injeta no Boletim) e **Google Forms Embutido**.
