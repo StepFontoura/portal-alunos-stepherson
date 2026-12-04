@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-03-detalhes-vermelhos">
+    <meta name="app-build" content="2026-12-03-vermelho-galeria-boletim-modais">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -623,13 +623,13 @@
              VIEW 2: GALERIA DE FOTOS DAS TURMAS (PÚBLICA + UPLOAD AUTENTICADO)
              ===================================================================== -->
         <section id="view-galeria" class="spa-view hidden space-y-6 animate-enter">
-            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="red-edge bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
                 
                 <!-- Cabeçalho da Galeria -->
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
                     <div class="section-heading space-y-1.5">
                         <div class="flex flex-wrap items-center gap-2.5">
-                            <span class="px-2 py-0.5 rounded-md bg-senai-primary text-white font-display text-[11px] font-extrabold tracking-widest">03</span>
+                            <span class="px-2 py-0.5 rounded-md bg-senai-primary text-white font-display text-[11px] font-extrabold tracking-widest border-b-[3px] border-senai-red">03</span>
                             <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-senai-primary">Mural público de registros</span>
                         </div>
                         <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-senai-graphite tracking-tight">Galeria de Fotos das Turmas</h1>
@@ -1034,9 +1034,9 @@
              VIEW 7: BOLETIM DE ACOMPANHAMENTO (RESTRITA)
              ===================================================================== -->
         <section id="view-boletim" class="spa-view hidden space-y-6 animate-enter">
-            <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="red-edge bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
-                    <div>
+                    <div class="section-heading">
                         <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Desempenho Acadêmico</span>
                         <h2 id="boletim-heading" class="font-display text-2xl font-extrabold text-senai-graphite mt-0.5">Meu Boletim</h2>
                         <p id="boletim-student-info" class="text-xs text-slate-500 mt-1"></p>
@@ -1442,7 +1442,7 @@
 
     <!-- MODAL 1: LOGIN SOB DEMANDA -->
     <div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
+        <div class="red-edge bg-white rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
             <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
 
             <div class="text-center mb-5">
@@ -1520,7 +1520,7 @@
 
     <!-- MODAL 2: COMPARTILHAR FOTO DA TURMA -->
     <div id="upload-photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
+        <div class="red-edge bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
             <button onclick="closeUploadPhotoModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
 
             <h3 class="font-display text-xl font-extrabold text-senai-graphite">Compartilhar Foto da Turma</h3>
@@ -1564,7 +1564,7 @@
 
     <!-- MODAL 3: LIGHTBOX EM TELA CHEIA PARA FOTOS -->
     <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md" onclick="if(event.target===this) closeLightbox()">
-        <div class="max-w-4xl w-full bg-senai-graphite rounded-3xl overflow-hidden shadow-2xl border border-white/15 relative animate-enter">
+        <div class="red-edge max-w-4xl w-full bg-senai-graphite rounded-3xl overflow-hidden shadow-2xl border border-white/15 relative animate-enter">
             <button onclick="closeLightbox()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center font-bold">✕</button>
             <div class="bg-black aspect-[16/10] max-h-[68vh] w-full flex items-center justify-center">
                 <img id="lightbox-img" src="" alt="Foto ampliada" class="w-full h-full object-contain">
@@ -1581,7 +1581,7 @@
 
     <!-- MODAL 4: VER EMENTA / QUERO ME INSCREVER -->
     <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" onclick="if(event.target===this) closeInfoModal()">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
+        <div class="red-edge bg-white rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl border border-slate-200 relative animate-enter max-h-[90vh] overflow-y-auto">
             <button onclick="closeInfoModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
             <span id="info-modal-badge" class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold uppercase mb-2">Ementa</span>
             <h3 id="info-modal-title" class="font-display text-xl font-extrabold text-senai-graphite"></h3>
