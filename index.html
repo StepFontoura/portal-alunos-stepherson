@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-04-player-podcast-moldura-senai">
+    <meta name="app-build" content="2026-12-04-player-podcast-moldura-video">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -862,13 +862,14 @@
                 </div>
                 <div id="podcast-panel" class="p-6 sm:p-10 bg-gradient-to-br from-senai-dark via-senai-primary to-senai-graphite text-white">
                     <audio id="lesson-audio" preload="metadata"></audio>
-                    <div id="pod-embed-box" class="hidden max-w-4xl mx-auto">
-                        <div class="rounded-2xl bg-white border border-white/25 overflow-hidden shadow-2xl">
-                            <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-3">
-                                <span class="text-[11px] font-bold text-senai-graphite">Player do episódio</span>
-                                <a id="pod-embed-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-senai-primary hover:underline">Abrir em nova aba ↗</a>
+                    <div id="pod-embed-box" class="hidden max-w-3xl mx-auto">
+                        <div class="pod-frame relative rounded-[26px] bg-black/25 backdrop-blur overflow-hidden">
+                            <div class="pod-topline h-[3px] w-full bg-gradient-to-r from-senai-red via-rose-400 to-senai-red"></div>
+                            <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10">
+                                <span class="text-[11px] font-bold text-white">Player do episódio</span>
+                                <a id="pod-embed-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-200 hover:text-white hover:underline">Abrir em nova aba ↗</a>
                             </div>
-                            <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-44 sm:h-48 bg-white" allowfullscreen></iframe>
+                            <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-[220px] sm:h-[300px] bg-black" allowfullscreen></iframe>
                         </div>
                     </div>
                     <div id="pod-demo-box" class="max-w-5xl mx-auto">
