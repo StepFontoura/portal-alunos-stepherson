@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-04-player-podcast-moldura-video">
+    <meta name="app-build" content="2026-12-04-player-podcast-youtube-ok">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -156,6 +156,10 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -48px 64px -46px rgba(227, 6, 19, 0.55);
             z-index: 2;
         }
+
+        /* Episódio publicado no YouTube: o player oficial precisa de altura de vídeo. */
+        #pod-embed-frame.pod-yt { height: 240px; }
+        @media (min-width: 640px) { #pod-embed-frame.pod-yt { height: 380px; } }
 
         /* Range Slider Customizado */
         input[type="range"].senai-slider {
@@ -869,7 +873,7 @@
                                 <span class="text-[11px] font-bold text-white">Player do episódio</span>
                                 <a id="pod-embed-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-200 hover:text-white hover:underline">Abrir em nova aba ↗</a>
                             </div>
-                            <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-[220px] sm:h-[300px] bg-black" allowfullscreen></iframe>
+                            <iframe id="pod-embed-frame" title="Áudio / Podcast da aula" class="w-full h-[220px] sm:h-[300px] bg-black" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
                         </div>
                     </div>
                     <div id="pod-demo-box" class="max-w-5xl mx-auto">
@@ -1206,6 +1210,7 @@
                             <div>
                                 <label for="cms-lesson-audio" class="block text-[11px] font-bold text-senai-primary mb-1">Link do Áudio / Podcast</label>
                                 <input type="url" id="cms-lesson-audio" placeholder="https://drive.google.com/file/d/ID/preview" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <p class="text-[10px] text-slate-500 mt-1 leading-snug">Aceita Drive, YouTube (youtu.be/ID ou youtube.com/watch?v=ID) ou link direto .mp3/.m4a.</p>
                             </div>
                             <div>
                                 <label for="cms-lesson-pdf" class="block text-[11px] font-bold text-senai-primary mb-1">Link da Apostila (PDF)</label>
@@ -3607,9 +3612,12 @@
                 podAudioCandidates = [];
                 podDemo.classList.add('hidden');
                 podEmbed.classList.remove('hidden');
+                // YouTube entra no mesmo card; o player oficial pede altura de vídeo.
+                podFrame.classList.toggle('pod-yt', isYoutubeUrl_(lesson.audioUrl));
                 podFrame.src = toEmbedUrl(lesson.audioUrl);
             } else {
                 podEmbed.classList.add('hidden');
+                podFrame.classList.remove('pod-yt');
                 podFrame.src = '';
                 podDemo.classList.remove('hidden');
                 podAudioCandidates = audioCandidatos.slice();
@@ -3749,9 +3757,11 @@
                 return raw.replace(/\/(edit|view|pub)(\?[^#]*)?/i, '/preview');
             }
 
-            if (/youtu\.be\//.test(raw) || /youtube\.com\/watch/.test(raw)) {
-                const id = raw.match(/(?:youtu\.be\/|[?&]v=)([\w-]{6,})/);
-                if (id) return `https://www.youtube.com/embed/${id[1]}`;
+            // YouTube: watch?v=, youtu.be/, /embed/, /shorts/ e /live/ viram o
+            // endereço /embed/<id>, o único formato que o iframe consegue tocar.
+            if (isYoutubeUrl_(raw)) {
+                const ytId = youtubeVideoId_(raw);
+                return ytId ? `https://www.youtube.com/embed/${ytId}` : raw;
             }
 
             return raw;
@@ -7077,9 +7087,11 @@
                 if (isYoutubeUrl_(raw) || isDriveFileUrl_(raw) || isDirectMedia(raw, 'mp4|webm|ogg|m3u8')) return '';
                 return 'deve ser um vídeo do YouTube, um arquivo do Drive ou um link direto .mp4/.webm.';
             }
+            // O episódio pode vir do Drive, de um link direto .mp3/.m4a ou do
+            // YouTube — neste caso toca no player oficial dentro do mesmo card.
             if (kind === 'audio') {
-                if (isDriveFileUrl_(raw) || isDirectMedia(raw, 'mp3|wav|m4a|ogg|aac')) return '';
-                return 'deve ser um áudio do Drive ou um link direto .mp3/.wav/.m4a/.ogg/.aac.';
+                if (isDriveFileUrl_(raw) || isYoutubeUrl_(raw) || isDirectMedia(raw, 'mp3|wav|m4a|ogg|aac')) return '';
+                return 'deve ser um áudio do Drive, um link do YouTube ou um link direto .mp3/.wav/.m4a/.ogg/.aac.';
             }
             if (kind === 'forms') {
                 if (isFormsUrl_(raw)) return '';
