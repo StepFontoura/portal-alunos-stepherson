@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-04-player-podcast-padrao">
+    <meta name="app-build" content="2026-12-04-player-podcast-moldura-senai">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -129,6 +129,34 @@
             animation: podShimmer 2.8s linear infinite;
         }
 
+        /* Moldura do Estúdio: aro institucional azul SENAI → vermelho, com brilho de vidro. */
+        .pod-frame {
+            box-shadow: 0 26px 60px -26px rgba(2, 8, 23, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.1);
+        }
+        .pod-frame::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 2px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(0, 69, 135, 0.95) 26%, rgba(255, 255, 255, 0.28) 50%, rgba(227, 6, 19, 0.95) 74%, rgba(255, 255, 255, 0.7) 100%);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .pod-frame::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -48px 64px -46px rgba(227, 6, 19, 0.55);
+            z-index: 2;
+        }
+
         /* Range Slider Customizado */
         input[type="range"].senai-slider {
             -webkit-appearance: none;
@@ -137,28 +165,30 @@
             cursor: pointer;
         }
         input[type="range"].senai-slider::-webkit-slider-runnable-track {
-            height: 6px;
+            height: 4px;
             border-radius: 999px;
-            background: linear-gradient(90deg, #E30613 0%, #E30613 var(--p, 0%), rgba(255, 255, 255, 0.22) var(--p, 0%), rgba(255, 255, 255, 0.22) 100%);
+            background: linear-gradient(90deg, #E30613 0%, #E30613 var(--p, 0%), rgba(255, 255, 255, 0.18) var(--p, 0%), rgba(255, 255, 255, 0.18) 100%);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
         }
         input[type="range"].senai-slider::-moz-range-track {
-            height: 6px;
+            height: 4px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
         }
         input[type="range"].senai-slider::-moz-range-progress {
-            height: 6px;
+            height: 4px;
             border-radius: 999px;
             background: #E30613;
         }
         input[type="range"].senai-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
-            height: 16px;
-            width: 16px;
+            height: 13px;
+            width: 13px;
             border-radius: 50%;
             background: #E30613;
             border: 2px solid #ffffff;
-            margin-top: -6px;
+            margin-top: -4.5px;
             box-shadow: 0 2px 8px rgba(227, 6, 19, 0.55);
         }
 
@@ -842,9 +872,9 @@
                         </div>
                     </div>
                     <div id="pod-demo-box" class="max-w-5xl mx-auto">
-                        <div class="rounded-3xl bg-black/25 border border-white/15 shadow-2xl backdrop-blur overflow-hidden">
+                        <div class="pod-frame relative rounded-[26px] bg-black/25 backdrop-blur overflow-hidden">
                             <!-- Detalhe institucional: faixa vermelha SENAI (anima enquanto toca). -->
-                            <div class="pod-topline h-1 w-full bg-gradient-to-r from-senai-red via-rose-400 to-senai-red"></div>
+                            <div class="pod-topline h-[3px] w-full bg-gradient-to-r from-senai-red via-rose-400 to-senai-red"></div>
                             <div class="p-5 sm:p-6">
                             <div class="flex flex-col sm:flex-row gap-6 sm:items-center">
 
