@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-03-vermelho-galeria-boletim-modais">
+    <meta name="app-build" content="2026-12-04-player-podcast-padrao">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -3564,16 +3564,16 @@
             }
             if (podEmbedLink) podEmbedLink.href = lesson.audioUrl || '#';
 
-            // Áudio direto ou arquivo do Drive tocam no player da sala (bonito e com
-            // velocidade). Só o que não é mídia (Spotify, página do Drive) vai para o iframe.
-            const audioDireto = lesson.audioUrl
-                ? (isDirectMedia(lesson.audioUrl, 'mp3|wav|m4a|ogg|aac') ? lesson.audioUrl : driveDirectMediaUrl_(lesson.audioUrl))
-                : '';
-            if (lesson.audioUrl && !audioDireto) {
+            // Todo episódio toca no MESMO player (Estúdio Dinâmico em Loop): arquivo
+            // direto, link do Drive e até o exemplo padrão. O iframe de terceiros só
+            // aparece quando a fonte não tem áudio acessível (Spotify, página, pasta).
+            const audioCandidatos = podcastAudioCandidates_(lesson.audioUrl);
+            if (lesson.audioUrl && !audioCandidatos.length) {
                 audioEl.pause();
                 audioEl.removeAttribute('src');
                 audioEl.load();
                 podAudioFallback = '';
+                podAudioCandidates = [];
                 podDemo.classList.add('hidden');
                 podEmbed.classList.remove('hidden');
                 podFrame.src = toEmbedUrl(lesson.audioUrl);
@@ -3581,8 +3581,10 @@
                 podEmbed.classList.add('hidden');
                 podFrame.src = '';
                 podDemo.classList.remove('hidden');
-                podAudioFallback = audioDireto && audioDireto !== lesson.audioUrl ? lesson.audioUrl : '';
-                audioEl.src = audioDireto || DEMO_AUDIO_SRC;
+                podAudioCandidates = audioCandidatos.slice();
+                // Guarda o link original do Drive para o embed de último recurso.
+                podAudioFallback = driveFileId_(lesson.audioUrl) ? lesson.audioUrl : '';
+                audioEl.src = audioCandidatos[0] || DEMO_AUDIO_SRC;
                 audioEl.load();
             }
 
@@ -3766,14 +3768,27 @@
                 .slice(0, 6);
         }
 
-        // Áudio do Drive tocando no player da própria sala (e não no player cinza do
-        // Drive dentro do iframe). Se o Drive recusar o download direto, a sala cai
-        // sozinha no player incorporado — ver o listener de `error` do áudio.
-        function driveDirectMediaUrl_(url) {
+        // Id de um arquivo do Drive em qualquer formato de link que o professor use
+        // na planilha (/file/d/, open?id=, uc?...id=, download?id=, usercontent...).
+        function driveFileId_(url) {
             const raw = String(url || '');
-            const m = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|uc\?export=download&id=|download\?id=)([\w-]{10,})/);
-            if (!m) return '';
-            return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+            const m = raw.match(/drive(?:\.usercontent)?\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=download&id=|export=download\?id=|id=)|download\?(?:export=download&)?id=)([\w-]{10,})/);
+            return m ? m[1] : '';
+        }
+
+        // Todo episódio entra no MESMO player da sala. O link do Drive é traduzido
+        // para download direto; se um endereço recusar o arquivo, o próximo da lista
+        // é tentado antes de recorrer ao player incorporado.
+        function podcastAudioCandidates_(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return [];
+            if (isDirectMedia(raw, 'mp3|wav|m4a|ogg|aac')) return [raw];
+            const id = driveFileId_(raw);
+            if (!id) return [];
+            return [
+                `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
+                `https://drive.google.com/uc?export=download&id=${id}`
+            ];
         }
 
         // Toca no player da sala o link escolhido (videoaula principal ou complementar).
@@ -3880,6 +3895,8 @@
         const podSlider = document.getElementById('pod-slider');
         // Link original do episódio quando o áudio toca direto do Drive.
         var podAudioFallback = '';
+        // Endpoints de download direto ainda não tentados para o episódio atual.
+        var podAudioCandidates = [];
         var podPlaybackRate = 1;
 
         function setAudioSpeed(rate) {
@@ -3894,12 +3911,19 @@
             });
         }
 
-        // Drive pode recusar o download direto (arquivo grande ou não público):
-        // nesse caso o player incorporado assume, sem deixar a aba sem áudio.
+        // Drive pode recusar um dos endereços de download (arquivo grande): o próximo
+        // candidato é testado ainda no mesmo player; só o último caso cai no embed.
         function usePodcastEmbedFallback_() {
+            if (podAudioCandidates.length > 1) {
+                podAudioCandidates.shift();
+                audioEl.src = podAudioCandidates[0];
+                audioEl.load();
+                return;
+            }
             const url = podAudioFallback;
             if (!url) return;
             podAudioFallback = '';
+            podAudioCandidates = [];
             audioEl.pause();
             audioEl.removeAttribute('src');
             audioEl.load();
