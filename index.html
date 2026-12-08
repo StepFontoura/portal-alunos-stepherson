@@ -2215,6 +2215,9 @@
                     ? (document.getElementById('teacher-student-select').value || currentUser.email)
                     : currentUser.email;
                 renderBoletim(email);
+                // O Boletim da Turma abre com as notas atuais da planilha; o botão
+                // "Atualizar planilha" continua como reforço.
+                if (isProfessor()) autoRefreshClassGrades();
             }
             if (view === 'cms') {
                 renderAllCms();
@@ -5767,6 +5770,22 @@
             await syncCmsGrades(true);
             // renderBoletimIfVisible re-renderiza o boletim e, com ele, o painel da turma.
             renderBoletimIfVisible();
+        }
+
+        // Leitura automática ao abrir a aba: sem clique, sem toast e sem repetir a
+        // chamada a cada ida e volta entre as abas (a janela é a mesma do aluno).
+        let classGradesAutoSyncing = false;
+        async function autoRefreshClassGrades() {
+            if (classGradesAutoSyncing || !IS_PRODUCTION_API) return;
+            if (gradesSyncedAt && Date.now() - gradesSyncedAt < GRADES_STALE_MS) return;
+            classGradesAutoSyncing = true;
+            try {
+                await refreshGradesNow(true);
+            } catch (_) {
+                // A linha de status já mostra o erro; o painel segue com o espelho local.
+            } finally {
+                classGradesAutoSyncing = false;
+            }
         }
 
         // Filtros aplicados, impressos no cabeçalho do PDF da turma.
