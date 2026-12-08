@@ -1,0 +1,25 @@
+#!/bin/sh
+# Troca a marca <meta name="app-build"> sempre que o index.html entra num commit.
+# O GitHub Pages entrega o HTML com cache de 10 minutos; a marca nova faz o
+# portal perceber a versão publicada e recarregar sozinho (initBuildWatcher).
+# Instalação (uma vez por clone): git config core.hooksPath .githooks
+
+set -e
+
+if ! git diff --cached --name-only --diff-filter=ACM | grep -qx 'index.html'; then
+    exit 0
+fi
+
+marca=$(date +%Y-%m-%d-%H%M%S)
+
+# -i.bak funciona tanto no sed do GNU (Git Bash/Linux) quanto no do macOS.
+sed -i.bak "s/\(<meta name=\"app-build\" content=\"\)[^\"]*\"/\1$marca\"/" index.html
+rm -f index.html.bak
+
+if ! grep -q "name=\"app-build\" content=\"$marca\"" index.html; then
+    echo "aviso: não encontrei a meta app-build no index.html; segue sem trocar a marca." >&2
+    exit 0
+fi
+
+git add index.html
+exit 0

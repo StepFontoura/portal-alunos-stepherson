@@ -243,7 +243,9 @@ O Pages serve o HTML com `Cache-Control: max-age=600`, então depois de publicar
 repetir a versão antiga por até 10 minutos. Para evitar isso, o `index.html` carrega a meta
 `app-build`: ao abrir a página (e ao voltar para a aba) o portal pede o HTML com cache-buster e,
 se a marca do servidor for diferente da que está rodando, recarrega uma única vez com uma URL
-nova. Ao publicar uma versão, atualize o conteúdo de `app-build` junto com as mudanças.
+nova. A troca dessa marca é automática: o hook versionado em `.githooks/pre-commit` regrava o
+`app-build` com data e hora sempre que um commit inclui o `index.html`. Ative-o uma vez por
+clone com `git config core.hooksPath .githooks`.
 
 ---
 
