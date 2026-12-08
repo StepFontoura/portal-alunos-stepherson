@@ -1,0 +1,3 @@
+# O hook é um script sh: precisa de LF mesmo no Windows, senão o "#!/bin/sh"
+# chega com CR e o Git recusa rodá-lo.
+.githooks/* text eol=lf
