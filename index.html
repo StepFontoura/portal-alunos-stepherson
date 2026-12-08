@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Marca da versão publicada do HTML: o guarda de cache compara com a do servidor. -->
-    <meta name="app-build" content="2026-12-08-boletim-da-turma-notas">
+    <meta name="app-build" content="2026-12-08-162009">
     <title>Portal dos Alunos | Prof. Stepherson Fontoura — SENAI</title>
 
     <!-- Tailwind CSS via CDN -->
@@ -4628,7 +4628,11 @@
                 return;
             }
             box.classList.remove('hidden'); box.classList.add('flex');
+            // A lista é reescrita quando o cadastro chega da planilha: o aluno que o
+            // professor estava consultando precisa continuar selecionado.
+            const atual = sel.value;
             sel.innerHTML = db.users.filter(u => u.role === 'aluno').map(s => `<option value="${s.email}">${s.name} (${s.turma})</option>`).join('');
+            if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
         }
 
         // Página do aluno: lista todos os cursos liberados para ele, inclusive os
@@ -5776,7 +5780,11 @@
         // chamada a cada ida e volta entre as abas (a janela é a mesma do aluno).
         let classGradesAutoSyncing = false;
         async function autoRefreshClassGrades() {
-            if (classGradesAutoSyncing || !IS_PRODUCTION_API) return;
+            if (!IS_PRODUCTION_API) return;
+            // Nome, CPF e turma vêm do cadastro: sem ele o painel só teria o e-mail
+            // gravado na aba Notas.
+            if (!usersSyncedAt || Date.now() - usersSyncedAt >= GRADES_STALE_MS) syncUsersFromSheet();
+            if (classGradesAutoSyncing) return;
             if (gradesSyncedAt && Date.now() - gradesSyncedAt < GRADES_STALE_MS) return;
             classGradesAutoSyncing = true;
             try {
@@ -7412,11 +7420,18 @@
         }
 
         // Sincroniza a lista de alunos da planilha (Usuarios) para o CMS e o boletim.
+        // O cadastro é a fonte de nome, CPF e turma do Boletim da Turma: guardamos
+        // quando ele foi lido para não reler a cada troca de aba.
+        let usersSyncedAt = 0;
+        let usersSyncing = false;
+
         async function syncUsersFromSheet() {
-            if (!IS_PRODUCTION_API || !isProfessor() || !currentUser.sessionToken) return;
+            if (!IS_PRODUCTION_API || !isProfessor() || !currentUser.sessionToken) return false;
+            if (usersSyncing) return false;
+            usersSyncing = true;
             try {
                 const data = await callAppsScript({ action: 'listUsuarios', token: currentUser.sessionToken });
-                if (!data.ok || !Array.isArray(data.usuarios)) return;
+                if (!data.ok || !Array.isArray(data.usuarios)) return false;
 
                 const professores = db.users.filter(u => u.role === 'professor');
                 db.users = professores.concat(data.usuarios.map(u => ({
@@ -7429,9 +7444,18 @@
                     courses: (u.cursos || []).map(courseIdKey).filter(Boolean),
                     pending: (u.pendentes || []).map(courseIdKey).filter(Boolean)
                 })));
+                usersSyncedAt = Date.now();
                 renderAllCms();
                 populateTeacherStudentSelect();
-            } catch (_) {}
+                // Sem este re-render o painel da turma ficava com o retrato anterior ao
+                // cadastro (nome = e-mail, CPF e turma vazios).
+                renderBoletimIfVisible();
+                return true;
+            } catch (_) {
+                return false;
+            } finally {
+                usersSyncing = false;
+            }
         }
 
         // Links úteis: a aba `Links_Uteis` passa a ser a fonte da verdade. Se a
