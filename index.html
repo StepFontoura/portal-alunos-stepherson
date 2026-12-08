@@ -1143,6 +1143,34 @@
                     </table>
                 </div>
             </div>
+
+            <!-- BOLETIM DA TURMA (EXCLUSIVO DO PROFESSOR): NOTAS DE TODOS OS ALUNOS -->
+            <div id="class-grades-panel" class="hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div class="section-heading">
+                        <span class="text-xs font-bold uppercase tracking-wider text-senai-primary">Acompanhamento da turma</span>
+                        <h2 class="font-display text-2xl font-extrabold text-senai-graphite mt-0.5">Boletim da Turma</h2>
+                        <p class="text-xs text-slate-500 mt-1">Todas as notas lançadas na planilha, por turma, aluno, CPF, curso e data. Use os filtros para acompanhar a entrega das avaliações.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="syncClassGrades()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-senai-graphite text-[11px] sm:text-xs font-bold">Atualizar planilha</button>
+                        <button type="button" onclick="printClassGradesReport()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-senai-primary hover:bg-senai-blue text-white text-[11px] sm:text-xs font-bold shadow-sm" title="Gera o PDF do boletim de todos os alunos com os filtros aplicados">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6z"/></svg>
+                            <span>Imprimir boletim da turma (PDF)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                    <select id="class-grade-filter-turma" onchange="setClassGradeFilter('turma', this.value)" title="Filtrar por turma" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary"></select>
+                    <select id="class-grade-filter-student" onchange="setClassGradeFilter('student', this.value)" title="Filtrar por aluno" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary"></select>
+                    <input type="search" id="class-grade-filter-text" oninput="setClassGradeFilter('text', this.value)" placeholder="Buscar aluno, CPF ou e-mail" title="Buscar por nome, CPF, e-mail ou turma" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                    <select id="class-grade-filter-course" onchange="setClassGradeFilter('course', this.value)" title="Filtrar por curso" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary"></select>
+                    <input type="date" id="class-grade-filter-date" onchange="setClassGradeFilter('date', this.value)" title="Filtrar por data da avaliação" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-senai-graphite focus:bg-white focus:outline-none focus:ring-2 focus:ring-senai-primary">
+                </div>
+
+                <div id="class-grades-results" class="space-y-4"></div>
+            </div>
         </section>
 
         <!-- =====================================================================
@@ -5320,6 +5348,10 @@
             renderReleasedCourses(email);
             const list = db.grades[email] || [];
             document.getElementById('boletim-student-info').textContent = st ? `${st.name} • Turma ${st.turma} • ${st.email}` : '';
+            const boletimHeading = document.getElementById('boletim-heading');
+            if (boletimHeading) boletimHeading.textContent = isProfessor() ? 'Boletim do Aluno' : 'Meu Boletim';
+            // O professor acompanha a turma inteira no painel logo abaixo.
+            renderClassGrades();
             renderAttendance(email);
             renderGradesSyncStatus();
 
@@ -5407,6 +5439,409 @@
         }
 
         // ---------------------------------------------------------------------
+        // 7.2 BOLETIM DA TURMA (PROFESSOR): NOTAS DE TODOS OS ALUNOS
+        // ---------------------------------------------------------------------
+        // O professor recebe as notas de todos os alunos (`listarNotas`). Este painel
+        // lista uma linha por avaliação lançada, com os mesmos filtros da lista de
+        // presenças (turma, aluno, CPF/texto, curso e data) e um PDF só da turma.
+        const classGradeFilters = { turma: '', student: '', course: '', date: '', text: '' };
+
+        // CPF mascarado do painel e do PDF (o número completo não sai do CMS).
+        function maskCpf(cpf) {
+            const digits = String(cpf || '').replace(/\D/g, '');
+            if (!digits) return '—';
+            if (digits.length !== 11) return String(cpf);
+            return `${digits.slice(0, 3)}.***.***-${digits.slice(9)}`;
+        }
+
+        // Busca por nome, CPF ou e-mail, ignorando acentos/maiúsculas. O CPF vale
+        // com ou sem pontuação, porque o aluno digita os dois formatos.
+        function classGradeTextMatches(...parts) {
+            const busca = String(classGradeFilters.text || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            if (!busca) return true;
+            const texto = parts.join(' ');
+            if (texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(busca)) return true;
+            const digitos = busca.replace(/\D/g, '');
+            return Boolean(digitos) && texto.replace(/\D/g, '').includes(digitos);
+        }
+
+        function classGradeStudent(email) {
+            const key = attendanceKey(email);
+            return db.users.find(u => attendanceKey(u.email) === key) || null;
+        }
+
+        // Selo e cor da nota, usados na tela e no PDF.
+        function classGradeStatus(score) {
+            return score >= PASSING_GRADE
+                ? { text: 'Na média', notaClass: 'text-senai-primary', badgeClass: 'bg-emerald-100 text-emerald-800' }
+                : { text: 'Abaixo da média', notaClass: 'text-rose-600', badgeClass: 'bg-amber-100 text-amber-800' };
+        }
+
+        // Uma linha por nota lançada, já com os dados do cadastro do aluno.
+        function classGradeRows() {
+            const alunos = new Map();
+            db.users.forEach(u => {
+                if (u.role === 'aluno') alunos.set(attendanceKey(u.email), u);
+            });
+            const rows = [];
+            Object.keys(db.grades || {}).forEach(chave => {
+                (db.grades[chave] || []).forEach(g => {
+                    if (!g) return;
+                    const email = attendanceKey(g.email || chave);
+                    const aluno = alunos.get(email) || null;
+                    const lesson = String(g.lesson || '');
+                    rows.push({
+                        email: email,
+                        name: aluno ? aluno.name : String(g.name || email),
+                        cpf: aluno ? String(aluno.cpf || '') : '',
+                        turma: aluno ? String(aluno.turma || '') : '',
+                        courseId: String(g.courseId || ''),
+                        course: g.course || courseTitleById(g.courseId) || '',
+                        lesson: lesson,
+                        activity: gradeActivityLabel({ lesson: lesson }),
+                        lessonTitle: gradeLessonTitle({ lesson: lesson }),
+                        date: String(g.date || ''),
+                        isoDate: isoDateFromBr(g.date),
+                        score: Number(g.score) || 0
+                    });
+                });
+            });
+            return rows.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')
+                || b.isoDate.localeCompare(a.isoDate)
+                || a.lesson.localeCompare(b.lesson, 'pt-BR', { numeric: true }));
+        }
+
+        // Todos os alunos da turma; uma nota de aluno fora do cadastro também entra,
+        // para nenhuma avaliação lançada desaparecer da lista.
+        function classGradePeople(notas) {
+            const pessoas = db.users.filter(u => u.role === 'aluno').map(u => ({
+                email: attendanceKey(u.email),
+                name: u.name,
+                cpf: String(u.cpf || ''),
+                turma: String(u.turma || '')
+            }));
+            const conhecidos = new Set(pessoas.map(p => p.email));
+            notas.forEach(g => {
+                if (conhecidos.has(g.email)) return;
+                conhecidos.add(g.email);
+                pessoas.push({ email: g.email, name: g.name, cpf: g.cpf, turma: g.turma });
+            });
+            return pessoas;
+        }
+
+        // Retrato único da turma: alunos (inclusive sem nota), notas e totais.
+        // A tela e o PDF leem daqui, então filtro e cálculo nunca divergem.
+        function classGradeView() {
+            const todas = classGradeRows();
+            const alunos = classGradePeople(todas).filter(aluno =>
+                (!classGradeFilters.turma || aluno.turma === classGradeFilters.turma)
+                && (!classGradeFilters.student || aluno.email === attendanceKey(classGradeFilters.student))
+                && classGradeTextMatches(aluno.name, aluno.email, aluno.cpf, aluno.turma)
+            ).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+            const selecionados = new Set(alunos.map(a => a.email));
+            const curso = courseIdKey(classGradeFilters.course);
+            const notas = todas.filter(g => selecionados.has(g.email)
+                && (!curso || courseIdKey(g.courseId) === curso)
+                && (!classGradeFilters.date || g.isoDate === classGradeFilters.date));
+
+            const notasPorAluno = new Map();
+            notas.forEach(g => {
+                if (!notasPorAluno.has(g.email)) notasPorAluno.set(g.email, []);
+                notasPorAluno.get(g.email).push(g.score);
+            });
+            const resumos = alunos.map(aluno => {
+                const notasDoAluno = notasPorAluno.get(aluno.email) || [];
+                const media = notasDoAluno.length
+                    ? notasDoAluno.reduce((a, b) => a + b, 0) / notasDoAluno.length
+                    : 0;
+                return { aluno: aluno, total: notasDoAluno.length, media: media, situacao: gradeStatus(media, notasDoAluno.length) };
+            });
+            const media = notas.length ? notas.reduce((a, b) => a + b.score, 0) / notas.length : 0;
+            const comNota = resumos.filter(r => r.total > 0);
+            return {
+                alunos: alunos,
+                notas: notas,
+                resumos: resumos,
+                media: media,
+                comNota: comNota.length,
+                aprovados: comNota.filter(r => r.situacao.ok).length
+            };
+        }
+
+        // Mantém o <select> igual ao estado: se a opção sumiu (troca de turma), o
+        // filtro também é limpo — a tela e a lista nunca ficam dessincronizadas.
+        function syncClassGradeSelect(key, optionsHtml) {
+            const sel = document.getElementById(`class-grade-filter-${key}`);
+            if (!sel) return;
+            if (sel.innerHTML !== optionsHtml) sel.innerHTML = optionsHtml;
+            if (![...sel.options].some(o => o.value === classGradeFilters[key])) classGradeFilters[key] = '';
+            sel.value = classGradeFilters[key];
+        }
+
+        function setClassGradeFilter(key, value) {
+            if (!(key in classGradeFilters)) return;
+            classGradeFilters[key] = String(value || '');
+            renderClassGrades();
+        }
+
+        function clearClassGradeFilters() {
+            Object.keys(classGradeFilters).forEach(key => { classGradeFilters[key] = ''; });
+            renderClassGrades();
+        }
+
+        function openBoletimDoAluno(email) {
+            if (!requireProfessor('abrir o boletim de um aluno')) return;
+            const sel = document.getElementById('teacher-student-select');
+            if (sel && ![...sel.options].some(o => o.value === email)) populateTeacherStudentSelect();
+            if (sel) sel.value = email;
+            renderBoletim(email);
+            const alvo = document.getElementById('boletim-heading');
+            if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Tabela-resumo: uma linha por aluno, inclusive quem ainda não tem nota.
+        function classGradeStudentsTableHtml(resumos) {
+            if (!resumos.length) {
+                return '<div class="p-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhum aluno encontrado com esses filtros.</div>';
+            }
+            return `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left text-xs">
+                        <thead><tr class="bg-slate-50 text-[10px] uppercase font-bold text-slate-500">
+                            <th class="px-3 py-2.5">Aluno</th>
+                            <th class="px-3 py-2.5">CPF</th>
+                            <th class="px-3 py-2.5">Turma</th>
+                            <th class="px-3 py-2.5 text-center">Entregas</th>
+                            <th class="px-3 py-2.5 text-center">Média</th>
+                            <th class="px-3 py-2.5">Situação</th>
+                            <th class="px-3 py-2.5 text-right">Ações</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${resumos.map(({ aluno, total, media, situacao }) => `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="px-3 py-2.5">
+                                        <div class="font-bold text-senai-graphite">${escapeHtml(aluno.name)}</div>
+                                        <div class="text-[10px] text-slate-500 break-all">${escapeHtml(aluno.email)}</div>
+                                    </td>
+                                    <td class="px-3 py-2.5 font-mono whitespace-nowrap text-slate-600">${escapeHtml(maskCpf(aluno.cpf))}</td>
+                                    <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${escapeHtml(aluno.turma || '—')}</td>
+                                    <td class="px-3 py-2.5 text-center font-bold ${total ? 'text-senai-primary' : 'text-slate-400'}">${total}</td>
+                                    <td class="px-3 py-2.5 text-center font-display font-extrabold ${total ? (situacao.ok ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}">${total ? fmtGrade(media) : '—'}</td>
+                                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${situacao.tone}">${situacao.text}</span></td>
+                                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                        <button type="button" onclick="openBoletimDoAluno('${escapeHtml(aluno.email)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-senai-primary text-[11px] font-bold hover:bg-blue-100">Ver boletim</button>
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        }
+
+        // Avaliações lançadas: cartões no celular, tabela a partir de md.
+        function classGradeNotesHtml(notas) {
+            if (!notas.length) {
+                return '<div class="p-6 text-center text-xs text-slate-400 rounded-2xl border border-dashed border-slate-200">Nenhuma nota lançada com esses filtros.</div>';
+            }
+            const cartoes = notas.map(g => {
+                const st = classGradeStatus(g.score);
+                return `
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-senai-graphite leading-snug">${escapeHtml(g.name)}</div>
+                                <div class="text-[11px] text-slate-500 break-all leading-snug">${escapeHtml(g.email)}</div>
+                            </div>
+                            <div class="shrink-0 text-right">
+                                <div class="font-display font-extrabold text-base ${st.notaClass}">${fmtGrade(g.score)}</div>
+                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badgeClass}">${st.text}</span>
+                            </div>
+                        </div>
+                        <div class="text-[11px] text-slate-600 leading-snug">${escapeHtml(g.activity)}${g.lessonTitle ? ' — ' + escapeHtml(g.lessonTitle) : ''}</div>
+                        <div class="text-[11px] text-slate-500 leading-snug">${escapeHtml(g.course || '')}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(g.date || '')} • ${escapeHtml(g.turma || '—')}</div>
+                    </div>`;
+            }).join('');
+            const linhas = notas.map(g => {
+                const st = classGradeStatus(g.score);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2.5">
+                            <div class="font-bold text-senai-graphite">${escapeHtml(g.name)}</div>
+                            <div class="text-[10px] text-slate-500 break-all">${escapeHtml(g.email)}</div>
+                        </td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${escapeHtml(g.turma || '—')}</td>
+                        <td class="px-3 py-2.5 text-slate-600">${escapeHtml(g.course || '')}</td>
+                        <td class="px-3 py-2.5 text-slate-600">
+                            <div class="font-semibold text-senai-graphite">${escapeHtml(g.activity)}</div>
+                            ${g.lessonTitle ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(g.lessonTitle)}</div>` : ''}
+                        </td>
+                        <td class="px-3 py-2.5 text-slate-500 whitespace-nowrap">${escapeHtml(g.date || '')}</td>
+                        <td class="px-3 py-2.5 text-center font-display font-extrabold ${st.notaClass}">${fmtGrade(g.score)}</td>
+                        <td class="px-3 py-2.5 text-right"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badgeClass}">${st.text}</span></td>
+                    </tr>`;
+            }).join('');
+            return `
+                <div class="md:hidden space-y-2">${cartoes}</div>
+                <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left text-xs">
+                        <thead><tr class="bg-slate-50 text-[10px] uppercase font-bold text-slate-500">
+                            <th class="px-3 py-2.5">Aluno</th>
+                            <th class="px-3 py-2.5">Turma</th>
+                            <th class="px-3 py-2.5">Curso</th>
+                            <th class="px-3 py-2.5">Avaliação</th>
+                            <th class="px-3 py-2.5">Data</th>
+                            <th class="px-3 py-2.5 text-center">Nota</th>
+                            <th class="px-3 py-2.5 text-right">Status</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-slate-200">${linhas}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        function renderClassGrades() {
+            const panel = document.getElementById('class-grades-panel');
+            if (!panel) return;
+            if (!isProfessor()) {
+                panel.classList.add('hidden');
+                return;
+            }
+            panel.classList.remove('hidden');
+
+            const alunos = db.users.filter(u => u.role === 'aluno');
+            const turmas = [...new Set(alunos.map(u => String(u.turma || '').trim()).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+            syncClassGradeSelect('turma',
+                attendanceOptionsHtml(turmas.map(t => ({ value: t, label: t })), classGradeFilters.turma, 'Todas as turmas'));
+            // O seletor de aluno acompanha a turma escolhida. A turma é validada antes:
+            // se a opção do aluno deixou de existir, o próprio filtro é limpo.
+            syncClassGradeSelect('student',
+                attendanceOptionsHtml(alunos
+                    .filter(u => !classGradeFilters.turma || String(u.turma || '') === classGradeFilters.turma)
+                    .map(u => ({ value: u.email, label: `${u.name}${u.turma ? ' (' + u.turma + ')' : ''}` })),
+                    classGradeFilters.student, 'Todos os alunos'));
+            syncClassGradeSelect('course',
+                attendanceOptionsHtml(cmsCourseList().map(c => ({ value: c.value, label: c.title })), classGradeFilters.course, 'Todos os cursos'));
+
+            const dateInput = document.getElementById('class-grade-filter-date');
+            if (dateInput && dateInput.value !== classGradeFilters.date) dateInput.value = classGradeFilters.date;
+            // O texto é reescrito só quando muda: o cursor não salta ao digitar.
+            const textInput = document.getElementById('class-grade-filter-text');
+            if (textInput && textInput.value !== classGradeFilters.text) textInput.value = classGradeFilters.text;
+
+            const { alunos: listados, notas, resumos, media, comNota, aprovados } = classGradeView();
+            const box = document.getElementById('class-grades-results');
+            if (!box) return;
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700">${listados.length} aluno(s)</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[11px] font-bold text-emerald-800">${comNota} com nota</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-[11px] font-bold text-amber-900">${listados.length - comNota} sem nota</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[11px] font-bold text-senai-primary">${notas.length} nota(s)</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700">Média da turma: ${notas.length ? fmtGrade(media) : '—'}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[11px] font-bold text-emerald-800">${aprovados} aprovado(s)</span>
+                    <button type="button" onclick="clearClassGradeFilters()" class="text-[11px] font-bold text-slate-500 hover:underline">Limpar filtros</button>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Nota de todos os alunos</h4>
+                        <span class="text-[11px] text-slate-500">Entregas = avaliações lançadas para o aluno</span>
+                    </div>
+                    ${classGradeStudentsTableHtml(resumos)}
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-display font-bold text-sm text-senai-graphite">Avaliações lançadas</h4>
+                        <span class="text-[11px] text-slate-500">Cada linha é uma avaliação entregue</span>
+                    </div>
+                    ${classGradeNotesHtml(notas)}
+                </div>`;
+        }
+
+        async function syncClassGrades() {
+            if (!requireProfessor('atualizar as notas da turma')) return;
+            await syncCmsGrades(true);
+            // renderBoletimIfVisible re-renderiza o boletim e, com ele, o painel da turma.
+            renderBoletimIfVisible();
+        }
+
+        // Filtros aplicados, impressos no cabeçalho do PDF da turma.
+        function classGradeFilterLabels() {
+            const { turma, student, course, date, text } = classGradeFilters;
+            const filtros = [];
+            if (turma) filtros.push(`Turma: ${turma}`);
+            if (student) filtros.push(`Aluno: ${(classGradeStudent(student) || {}).name || student}`);
+            if (course) filtros.push(`Curso: ${courseTitleById(course)}`);
+            if (date) {
+                const partes = date.split('-');
+                filtros.push(`Data: ${partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : date}`);
+            }
+            if (text) filtros.push(`Busca: ${text}`);
+            return filtros;
+        }
+
+        function buildClassGradesReportHtml() {
+            const { alunos, notas, resumos, media } = classGradeView();
+            const filtros = classGradeFilterLabels();
+
+            const resumo = resumos.length ? `<table>
+                <thead><tr><th>Aluno</th><th>CPF</th><th>Turma</th><th>Entregas</th><th>Média</th><th>Situação</th></tr></thead>
+                <tbody>${resumos.map(({ aluno, total, media: m, situacao }) => `<tr>
+                    <td>${escapeHtml(aluno.name)}</td>
+                    <td>${escapeHtml(maskCpf(aluno.cpf))}</td>
+                    <td>${escapeHtml(aluno.turma || '—')}</td>
+                    <td>${total}</td>
+                    <td><strong>${total ? fmtGrade(m) : '—'}</strong></td>
+                    <td>${escapeHtml(situacao.text)}</td>
+                </tr>`).join('')}</tbody>
+            </table>` : '<p style="font-size:10px;color:#64748B">Nenhum aluno com esses filtros.</p>';
+
+            const detalhe = notas.length ? `<table>
+                <thead><tr><th>Aluno</th><th>Turma</th><th>Curso</th><th>Avaliação</th><th>Data</th><th>Nota</th><th>Situação</th></tr></thead>
+                <tbody>${notas.map(g => `<tr>
+                    <td>${escapeHtml(g.name)}</td>
+                    <td>${escapeHtml(g.turma || '—')}</td>
+                    <td>${escapeHtml(g.course || '')}</td>
+                    <td>${escapeHtml(g.activity)}${g.lessonTitle ? ' — ' + escapeHtml(g.lessonTitle) : ''}</td>
+                    <td>${escapeHtml(g.date || '')}</td>
+                    <td><strong>${fmtGrade(g.score)}</strong></td>
+                    <td>${classGradeStatus(g.score).text}</td>
+                </tr>`).join('')}</tbody>
+            </table>` : '<p style="font-size:10px;color:#64748B">Nenhuma nota lançada com esses filtros.</p>';
+
+            return `
+                ${printDocHeader('Boletim da Turma', filtros.length ? filtros.join(' • ') : 'Todas as turmas e alunos')}
+                <div class="pr-id">
+                    <div><strong>Professor:</strong> ${escapeHtml(currentUser ? currentUser.name : '')}</div>
+                    <div><strong>Turma(s):</strong> ${escapeHtml(classGradeFilters.turma || 'todas')}</div>
+                    <div><strong>Alunos listados:</strong> ${alunos.length}</div>
+                    <div><strong>Notas lançadas:</strong> ${notas.length}</div>
+                </div>
+                <div class="pr-summary">
+                    <span class="pr-chip">Média da turma: ${notas.length ? fmtGrade(media) : '—'}</span>
+                    <span class="pr-chip">Alunos com nota: ${new Set(notas.map(g => g.email)).size}</span>
+                    <span class="pr-chip">Aprovação a partir de ${fmtGrade(PASSING_GRADE)}</span>
+                </div>
+                <h3 class="pr-section">Resumo por aluno</h3>
+                <div class="pr-scroll">${resumo}</div>
+                <h3 class="pr-section">Avaliações lançadas</h3>
+                <div class="pr-scroll">${detalhe}</div>
+                ${printFooterHtml()}`;
+        }
+
+        function printClassGradesReport() {
+            if (!requireProfessor('imprimir o boletim da turma')) return;
+            const doc = document.getElementById('print-doc');
+            if (!doc) return showToast('Não foi possível preparar o documento de impressão.');
+            doc.innerHTML = buildClassGradesReportHtml();
+            window.print();
+        }
+
+        // ---------------------------------------------------------------------
         // 8. GESTÃO CMS (4 ABAS — EXCLUSIVA DO PROFESSOR)
         // ---------------------------------------------------------------------
         function switchCmsTab(tab) {
@@ -5441,7 +5876,6 @@
             `).join('');
 
             const alunos = db.users.filter(u => u.role === 'aluno');
-            const cpfMascarado = cpf => `${(cpf || '').slice(0, 3)}.***.***-${(cpf || '').slice(9)}`;
             const pendenteHtml = u => (u.pending || []).length
                 ? `<div class="mt-1 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Pedido pendente: ${escapeHtml(releasedCourseTitles(u.pending).join(', '))}</div>`
                 : '';
@@ -5453,7 +5887,7 @@
                         ${pendenteHtml(u)}
                     </td>
                     <td class="py-2.5 px-3">${escapeHtml(u.email)}</td>
-                    <td class="py-2.5 px-3 font-mono whitespace-nowrap">${escapeHtml(cpfMascarado(u.cpf))}</td>
+                    <td class="py-2.5 px-3 font-mono whitespace-nowrap">${escapeHtml(maskCpf(u.cpf))}</td>
                     <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(u.turma)}</td>
                     <td class="py-2.5 px-3">${escapeHtml(releasedCourseTitles(u.courses).join(', '))}</td>
                     <td class="py-2.5 px-3 text-right whitespace-nowrap">
@@ -5473,7 +5907,7 @@
                         ${pendenteHtml(u)}
                     </div>
                     <div class="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-100">
-                        <div><span class="font-semibold text-slate-600">CPF:</span> <span class="font-mono">${escapeHtml(cpfMascarado(u.cpf))}</span></div>
+                        <div><span class="font-semibold text-slate-600">CPF:</span> <span class="font-mono">${escapeHtml(maskCpf(u.cpf))}</span></div>
                         <div><span class="font-semibold text-slate-600">Turma:</span> ${escapeHtml(u.turma)}</div>
                         <div><span class="font-semibold text-slate-600">Cursos:</span> ${escapeHtml(releasedCourseTitles(u.courses).join(', ') || 'nenhum liberado')}</div>
                     </div>
