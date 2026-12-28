@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StepDigita</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta
+      name="description"
+      content="StepDigita: curso completo de digitação ao toque em 30 lições com 15 linhas de exercício cada, padrão brasileiro ABNT2, integrado ao Portal dos Alunos do Prof. Stepherson Fontoura."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/landing.css" />
+  </head>
+  <body>
+    <!-- Cabeçalho Institucional (Padrão Portal dos Alunos · Prof. Stepherson Fontoura) -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#inicio" class="brand-logo">
+          <span class="portal-brand-mark">SD</span>
+          <span>
+            StepDigita
+            <span class="brand-sub">Prof. Stepherson Fontoura • Portal dos Alunos</span>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="Navegação principal">
+          <a href="#inicio" class="active-pill">Início &amp; Curso</a>
+          <a href="#metodologia">Metodologia</a>
+          <a href="#posicao-maos">Posição das Mãos</a>
+          <a href="#trilha">30 Lições</a>
+          <a href="#faq">Dúvidas</a>
+        </nav>
+
+        <div class="header-actions">
+          <a href="app.html#cadastro" class="btn btn-glass btn-sm">Criar cadastro</a>
+          <a href="app.html" class="btn btn-amber btn-sm">↪ Entrar</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="inicio">
+      <!-- HERO BANNER INSTITUCIONAL (espelha o banner do Portal dos Alunos) -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-banner">
+            <div class="hero-grid">
+              <div>
+                <div class="hero-pill">
+                  <span class="hero-pill-dot"></span>
+                  <span>Educação Profissional • Método ABNT2 Certificado • 30 Lições</span>
+                </div>
+                <h1>
+                  StepDigita <span>Prof. Stepherson Fontoura</span>
+                </h1>
+                <p class="hero-lead">
+                  Aprenda a digitar rápido e sem olhar para o teclado com técnicas reconhecidas por escolas
+                  de digitação no Brasil. São <strong>30 lições progressivas</strong> com <strong>15 linhas de
+                  exercício cada</strong>, guia visual de mãos na Lição 1 e acompanhamento completo no Firebase.
+                </p>
+
+                <div class="hero-ctas">
+                  <a href="app.html#cadastro" class="btn btn-amber btn-lg">Criar Conta de Aluno →</a>
+                  <a href="#trilha" class="btn btn-glass btn-lg">Ver as 30 Lições ↓</a>
+                </div>
+
+                <div class="hero-proof">
+                  <div class="proof-item">
+                    <strong>30 Lições</strong>
+                    <span>450 linhas práticas no padrão ABNT2</span>
+                  </div>
+                  <div class="proof-item">
+                    <strong>15 Linhas / Lição</strong>
+                    <span>Prática guiada + Teste de Aprovação</span>
+                  </div>
+                  <div class="proof-item">
+                    <strong>Testes Adaptativos</strong>
+                    <span>Proporcionais ao nível de cada aluno</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Painel Glass — Mini-Simulador ao Vivo -->
+              <div class="hero-demo-card" aria-label="Demonstração interativa de digitação">
+                <div class="demo-topbar">
+                  <span class="demo-kicker">TESTE RÁPIDO AO VIVO</span>
+                  <span style="font-size: 0.78rem; color: #cfe3f8; font-weight: 600;">Padrão ABNT2</span>
+                </div>
+
+                <div class="demo-metrics">
+                  <div class="demo-metric">
+                    <span class="label">Velocidade</span>
+                    <span class="value"><span id="hero-demo-wpm">0</span> PPM</span>
+                  </div>
+                  <div class="demo-metric">
+                    <span class="label">Precisão</span>
+                    <span class="value" id="hero-demo-acc">100%</span>
+                  </div>
+                  <div class="demo-metric">
+                    <span class="label">Progresso</span>
+                    <span class="value" id="hero-demo-progress">0%</span>
+                  </div>
+                </div>
+
+                <p id="hero-demo-status" style="margin: 0 0 8px; font-size: 0.82rem; color: #e4effb; font-weight: 600;">
+                  Digite a frase abaixo para testar sua velocidade agora:
+                </p>
+
+                <div id="hero-demo-text" class="demo-text-box" role="region" aria-live="polite"></div>
+
+                <label for="hero-demo-input" class="sr-only">Campo de digitação da demonstração</label>
+                <input
+                  id="hero-demo-input"
+                  type="text"
+                  class="demo-hidden-input"
+                  placeholder="Clique aqui e digite a frase acima..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+
+                <div class="demo-home-row" aria-label="Teclas da Fileira Guia ABNT2">
+                  <span class="mini-key l5" title="Mindinho Esquerdo">A</span>
+                  <span class="mini-key l4" title="Anelar Esquerdo">S</span>
+                  <span class="mini-key l3" title="Médio Esquerdo">D</span>
+                  <span class="mini-key l2 tactile" title="Indicador Esquerdo (relevo tátil)">F</span>
+                  <span style="width: 8px"></span>
+                  <span class="mini-key r2 tactile" title="Indicador Direito (relevo tátil)">J</span>
+                  <span class="mini-key r3" title="Médio Direito">K</span>
+                  <span class="mini-key r4" title="Anelar Direito">L</span>
+                  <span class="mini-key r5" title="Mindinho Direito">Ç</span>
+                </div>
+
+                <div class="demo-footer">
+                  <button type="button" id="hero-demo-reset" class="btn btn-glass btn-sm">Trocar frase</button>
+                  <a href="app.html" class="btn btn-white-portal btn-sm">Fazer Login no StepDigita →</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Faixa Institucional Azul + Borda Vermelha Superior -->
+          <div class="benefits-strip">
+            <span><i>✓</i> 30 lições completas com 15 linhas cada</span>
+            <span><i>✓</i> Posição guiada das mãos na Lição 1</span>
+            <span><i>✓</i> Avanço exclusivo por aprovação em teste</span>
+            <span><i>✓</i> Certificado Digital StepDigita</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 01: METODOLOGIA CERTIFICADA -->
+      <section id="metodologia" class="section section-alt">
+        <div class="container">
+          <div class="portal-section-heading">
+            <div class="portal-section-eyebrow">
+              <span class="portal-section-num">01</span>
+              <span class="portal-section-kicker">METODOLOGIA CERTIFICADA · PADRÃO BRASILEIRO</span>
+            </div>
+            <h2>Técnicas reconhecidas por escolas de digitação no país</h2>
+            <p>
+              O StepDigita aplica o treinamento progressivo dos 10 dedos no padrão ABNT2, consolidando
+              ergonomia, memória muscular e avaliações reais em cada etapa.
+            </p>
+          </div>
+
+          <div class="pillars-grid">
+            <article class="pillar-card">
+              <div class="pillar-icon" aria-hidden="true">🖐️</div>
+              <h3>Posição das Mãos na Lição 1</h3>
+              <p>
+                Diagrama interativo das duas mãos com cores ergonômicas por dedo, destaque do relevo tátil
+                em F e J e orientações de postura antes do primeiro exercício.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <div class="pillar-icon" aria-hidden="true">📝</div>
+              <h3>15 Linhas por Lição</h3>
+              <p>
+                Cada uma das 30 lições conta com 15 linhas numeradas de exercício (divididas em 3 blocos
+                de 5 linhas ou folha completa de 15 linhas), totalizando 450 linhas práticas.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <div class="pillar-icon" aria-hidden="true">🎯</div>
+              <h3>Avanço por Aprovação</h3>
+              <p>
+                O aluno só desbloqueia a próxima lição quando passa no Teste de Aprovação da lição atual,
+                e pode voltar ao exercício anterior a qualquer momento para reforço.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <div class="pillar-icon" aria-hidden="true">⚡</div>
+              <h3>Testes Proporcionais ao Nível</h3>
+              <p>
+                Gerador inteligente de testes de velocidade calibrado para o nível do aluno (Iniciante a
+                Profissional), reforçando as teclas com mais erros no histórico.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 02: POSIÇÃO DAS MÃOS E TECLADO ABNT2 -->
+      <section id="posicao-maos" class="section">
+        <div class="container">
+          <div class="portal-section-heading">
+            <div class="portal-section-eyebrow">
+              <span class="portal-section-num">02</span>
+              <span class="portal-section-kicker">ERGONOMIA E DEDILHADO · TECLADO ABNT2</span>
+            </div>
+            <h2>Cada dedo no seu lugar certo desde o primeiro minuto</h2>
+            <p>
+              O teclado virtual e o mapa das mãos acendem em tempo real qual dedo pressiona cada letra,
+              incluindo Shift oposto, Ç e todos os acentos do Português do Brasil.
+            </p>
+          </div>
+
+          <div class="ergo-showcase">
+            <div>
+              <ul class="ergo-list">
+                <li>
+                  <span class="ergo-check">1</span>
+                  <div>
+                    <strong>Referência tátil em F e J:</strong> encontre a fileira guia pelo tato sem desviar
+                    os olhos do monitor.
+                  </div>
+                </li>
+                <li>
+                  <span class="ergo-check">2</span>
+                  <div>
+                    <strong>Zonas de cores ergonômicas:</strong> associação imediata entre os 8 dedos da base
+                    (<code>A S D F</code> e <code>J K L Ç</code>) e polegares na Barra de Espaço.
+                  </div>
+                </li>
+                <li>
+                  <span class="ergo-check">3</span>
+                  <div>
+                    <strong>Acompanhamento completo no Firebase:</strong> histórico de PPM, precisão, tempo de
+                    treino e diagnóstico das teclas mais erradas salvos na conta do aluno.
+                  </div>
+                </li>
+              </ul>
+
+              <a href="app.html#cadastro" class="btn btn-amber btn-lg">Praticar a Lição 1 Agora →</a>
+            </div>
+
+            <div class="ergo-visual-box">
+              <div style="text-align: center; margin-bottom: 12px;">
+                <strong style="font-size: 0.94rem; color: var(--brand-600);">
+                  Mapa Oficial de Dedilhado — Fileira Guia (A S D F · J K L Ç)
+                </strong>
+              </div>
+              <div id="landing-hands-svg"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 03: TRILHA COMPLETA DE 30 LIÇÕES -->
+      <section id="trilha" class="section section-alt">
+        <div class="container">
+          <div class="portal-section-heading">
+            <div class="portal-section-eyebrow">
+              <span class="portal-section-num">03</span>
+              <span class="portal-section-kicker">GRADE CURRICULAR OFICIAL · 30 MÓDULOS · 450 LINHAS</span>
+            </div>
+            <h2>Trilha completa em 30 lições certificadas</h2>
+            <p>
+              Filtre por módulo abaixo para explorar todas as 30 lições — cada uma com 15 linhas de
+              exercício prático e 1 Teste de Aprovação obrigatório para avançar.
+            </p>
+          </div>
+
+          <div id="landing-module-filters" class="module-filter-bar" role="tablist" aria-label="Filtrar lições por nível"></div>
+          <div id="landing-curriculum-grid" class="curriculum-grid"></div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 04: DEPOIMENTOS -->
+      <section id="depoimentos" class="section">
+        <div class="container">
+          <div class="portal-section-heading">
+            <div class="portal-section-eyebrow">
+              <span class="portal-section-num">04</span>
+              <span class="portal-section-kicker">RESULTADOS DOS ALUNOS · PORTAL DE ENSINO</span>
+            </div>
+            <h2>Preparado para turmas, escolas técnicas e concursos</h2>
+            <p>
+              Veja como a disciplina das 15 linhas por lição e o desbloqueio por teste aceleram o ganho de
+              fluência no teclado.
+            </p>
+          </div>
+
+          <div class="testimonials-grid">
+            <article class="testimonial-card">
+              <p>
+                "Eu digitava olhando para o teclado com dois dedos. Com o guia de mãos da Lição 1 e as 30
+                lições progressivas do StepDigita, cheguei a 54 PPM com 97% de precisão!"
+              </p>
+              <div class="testimonial-author">
+                <span class="avatar-circle">MS</span>
+                <div>
+                  <strong>Mariana Souza</strong>
+                  <span>Aluna de Informática Profissional</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="testimonial-card">
+              <p>
+                "Poder voltar ao exercício anterior quando erro um padrão e fazer testes de velocidade
+                proporcionais ao meu nível faz toda diferença na evolução semana após semana."
+              </p>
+              <div class="testimonial-author">
+                <span class="avatar-circle">RL</span>
+                <div>
+                  <strong>Rafael Lima</strong>
+                  <span>Estudante de Desenvolvimento de Sistemas</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="testimonial-card">
+              <p>
+                "Sistema integrado com o visual do nosso Portal dos Alunos, 100% em português, teclado
+                ABNT2 real com acentuação e controle objetivo de aprovação lição a lição."
+              </p>
+              <div class="testimonial-author">
+                <span class="avatar-circle">CM</span>
+                <div>
+                  <strong>Prof. Carlos Mendes</strong>
+                  <span>Docente de Laboratório de Informática</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 05: FAQ -->
+      <section id="faq" class="section section-alt">
+        <div class="container">
+          <div class="portal-section-heading">
+            <div class="portal-section-eyebrow">
+              <span class="portal-section-num">05</span>
+              <span class="portal-section-kicker">PERGUNTAS FREQUENTES</span>
+            </div>
+            <h2>Tire suas dúvidas sobre o StepDigita</h2>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-item open">
+              <button type="button" class="faq-question">
+                <span>Quantas lições e linhas de prática o curso oferece?</span>
+                <span class="faq-chevron">+</span>
+              </button>
+              <div class="faq-answer">
+                O StepDigita possui 30 lições progressivas (Iniciante, Intermediário, Avançado e
+                Profissional). Cada lição contém 15 linhas numeradas de exercício prático (que podem ser
+                feitas em 3 blocos de 5 linhas ou na folha completa de 15 linhas), somando 450 linhas de
+                treinamento além dos testes de aprovação e testes proporcionais de velocidade.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-question">
+                <span>Como funciona a passagem de uma lição para a próxima?</span>
+                <span class="faq-chevron">+</span>
+              </button>
+              <div class="faq-answer">
+                A próxima lição só é desbloqueada quando o aluno é aprovado no Teste de Aprovação da lição
+                atual, atingindo simultaneamente a velocidade mínima (PPM) e a precisão mínima exigidas.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-question">
+                <span>Posso voltar para o exercício anterior ou revisar lições concluídas?</span>
+                <span class="faq-chevron">+</span>
+              </button>
+              <div class="faq-answer">
+                Sim! Dentro da sala de prática há botões dedicados para voltar ao exercício anterior e à
+                lição anterior, além da trilha completa no painel do aluno. Revisar exercícios antigos
+                nunca apaga seu progresso salvo no Firebase.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-question">
+                <span>O sistema funciona com teclado brasileiro ABNT2 (Ç e acentos)?</span>
+                <span class="faq-chevron">+</span>
+              </button>
+              <div class="faq-answer">
+                Sim! Todo o currículo, o teclado virtual e o motor de digitação foram feitos para o padrão
+                brasileiro ABNT2, com suporte total a cedilha (ç), acento agudo, til, circunflexo, crase e
+                pontuação oficial do português.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA FINAL -->
+      <section class="section">
+        <div class="container">
+          <div class="cta-banner">
+            <h2>Pronto para iniciar sua jornada no <span>StepDigita</span>?</h2>
+            <p>
+              Acesse agora o Portal do Aluno, posicione seus dedos na fileira guia da Lição 1 e avance pelas
+              30 lições rumo ao seu Certificado Digital Profissional.
+            </p>
+            <div class="cta-banner-actions">
+              <a href="app.html#cadastro" class="btn btn-amber btn-lg">Fazer Cadastro de Aluno →</a>
+              <a href="app.html" class="btn btn-glass btn-lg">Já tenho conta (Entrar)</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Rodapé Institucional -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-inner">
+          <div class="brand-logo">
+            <span class="portal-brand-mark">SD</span>
+            <span>
+              StepDigita
+              <span class="brand-sub">Portal dos Alunos • Prof. Stepherson Fontoura</span>
+            </span>
+          </div>
+          <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.88rem;">
+            <a href="../">← Portal dos Alunos</a>
+            <a href="#metodologia">Metodologia</a>
+            <a href="#posicao-maos">Posição das Mãos</a>
+            <a href="#trilha">30 Lições</a>
+            <a href="app.html">Entrar</a>
+            <a href="app.html#cadastro">Criar cadastro</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 StepDigita — Sistema de Digitação Profissional (30 Lições · Padrão ABNT2).</span>
+          <span>Integrado ao Portal dos Alunos · Banco de dados Firebase · Português do Brasil.</span>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="js/landing.js"></script>
+  </body>
+</html>

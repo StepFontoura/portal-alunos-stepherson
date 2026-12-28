@@ -1,0 +1,391 @@
+/* ==========================================================================
+   StepDigita — Design System & Tokens (Padrão Portal dos Alunos · Prof. Stepherson Fontoura)
+   Paleta oficial: Azul Institucional (#004489 / #002F6C / #0066B3),
+   Âmbar Dourado (#F5A623), Vermelho Institucional (#C8102E) e Fundo Claro (#F3F6FA).
+   ========================================================================== */
+
+:root {
+  /* Cores principais — Padrão Portal dos Alunos */
+  --bg-page: #f3f6fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf2f8;
+  --bg-muted: #dce5f0;
+  --bg-dark: #002b5c;
+  --bg-dark-elevated: #003a78;
+
+  /* Tipografia */
+  --text-primary: #0f253e;
+  --text-secondary: #3b4f68;
+  --text-muted: #60748c;
+  --text-inverse: #f8fafc;
+
+  /* Marca — Azul Institucional + Âmbar Dourado + Vermelho de Destaque */
+  --brand-50: #ebf3fc;
+  --brand-100: #d6e7f9;
+  --brand-200: #adcef2;
+  --brand-500: #0066b3;
+  --brand-600: #004489;
+  --brand-700: #002f6c;
+
+  --amber-400: #fbbf24;
+  --amber-500: #f5a623;
+  --amber-600: #df9111;
+  --amber-text: #0f253e;
+
+  --crimson-500: #c8102e;
+  --crimson-600: #a60d26;
+
+  /* Semânticas */
+  --success-50: #ecfdf5;
+  --success-100: #d1fae5;
+  --success-500: #10b981;
+  --success-600: #059669;
+  --success-700: #047857;
+
+  --danger-50: #fef2f2;
+  --danger-100: #fee2e2;
+  --danger-500: #dc2626;
+  --danger-600: #c8102e;
+
+  --warning-50: #fffbeb;
+  --warning-100: #fef3c7;
+  --warning-500: #f5a623;
+  --warning-600: #c27803;
+
+  /* Cores ergonômicas dos dedos (Padrão Escolas de Digitação ABNT2) */
+  --finger-l5: #c8102e;
+  --finger-l5-bg: #ffe4e8;
+  --finger-l4: #d97706;
+  --finger-l4-bg: #fef3c7;
+  --finger-l3: #059669;
+  --finger-l3-bg: #d1fae5;
+  --finger-l2: #0066b3;
+  --finger-l2-bg: #e0f0fc;
+  --finger-thumb: #475569;
+  --finger-thumb-bg: #edf2f8;
+  --finger-r2: #004489;
+  --finger-r2-bg: #dbeafe;
+  --finger-r3: #0d9488;
+  --finger-r3-bg: #ccfbf1;
+  --finger-r4: #7c3aed;
+  --finger-r4-bg: #ede9fe;
+  --finger-r5: #be185d;
+  --finger-r5-bg: #fce7f3;
+
+  /* Bordas e sombras */
+  --border-light: #dce5f0;
+  --border-medium: #c2d1e3;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 3px rgba(0, 47, 108, 0.06);
+  --shadow-sm: 0 3px 10px rgba(0, 47, 108, 0.08);
+  --shadow-md: 0 10px 26px rgba(0, 47, 108, 0.11);
+  --shadow-lg: 0 18px 42px rgba(0, 47, 108, 0.18);
+
+  /* Fontes */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+
+  /* Transições */
+  --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-base: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Botões reutilizáveis — Padrão Portal dos Alunos */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  font-size: 0.92rem;
+  border: 1px solid transparent;
+  transition: transform var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--brand-600);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 68, 137, 0.25);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-700);
+  box-shadow: 0 6px 18px rgba(0, 47, 108, 0.32);
+}
+
+.btn-amber {
+  background: var(--amber-500);
+  color: var(--amber-text);
+  box-shadow: 0 4px 14px rgba(245, 166, 35, 0.32);
+}
+
+.btn-amber:hover:not(:disabled) {
+  background: var(--amber-600);
+  box-shadow: 0 6px 18px rgba(223, 145, 17, 0.38);
+}
+
+.btn-glass {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.btn-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--brand-500);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--brand-600);
+}
+
+.btn-success {
+  background: var(--success-600);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.24);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--success-700);
+}
+
+.btn-sm {
+  padding: 7px 14px;
+  font-size: 0.84rem;
+  border-radius: 10px;
+}
+
+.btn-lg {
+  padding: 13px 24px;
+  font-size: 0.98rem;
+  border-radius: var(--radius-md);
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  font-size: 0.77rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.badge-brand {
+  background: var(--brand-50);
+  color: var(--brand-600);
+  border: 1px solid var(--brand-200);
+}
+
+.badge-success {
+  background: var(--success-50);
+  color: var(--success-700);
+  border: 1px solid var(--success-100);
+}
+
+.badge-warning {
+  background: var(--warning-50);
+  color: var(--warning-600);
+  border: 1px solid var(--warning-100);
+}
+
+.badge-danger {
+  background: var(--danger-50);
+  color: var(--danger-600);
+  border: 1px solid var(--danger-100);
+}
+
+.badge-neutral {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+}
+
+/* Marca SD no estilo do Portal dos Alunos (SF + bolinha âmbar) */
+.portal-brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #ffffff;
+  color: var(--brand-700);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+  position: relative;
+  box-shadow: 0 3px 10px rgba(0, 24, 60, 0.2);
+  flex-shrink: 0;
+}
+
+.portal-brand-mark::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--amber-500);
+  border: 2px solid var(--brand-600);
+}
+
+.portal-brand-mark.on-light {
+  background: var(--brand-600);
+  color: #ffffff;
+}
+
+.portal-brand-mark.on-light::after {
+  border-color: #ffffff;
+}
+
+/* Cabeçalho de seção estilo Portal dos Alunos (barra lateral azul + vermelha + tag numerada) */
+.portal-section-heading {
+  position: relative;
+  padding-left: 18px;
+  margin-bottom: 32px;
+}
+
+.portal-section-heading::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 4px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--brand-600) 0%, var(--brand-600) 52%, var(--crimson-500) 52%, var(--crimson-500) 100%);
+}
+
+.portal-section-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.portal-section-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--brand-600);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.portal-section-kicker {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-600);
+}
+
+.portal-section-heading h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  line-height: 1.18;
+}
+
+.portal-section-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.98rem;
+  max-width: 66ch;
+}
+
+/* Foco acessível */
+:focus-visible {
+  outline: 3px solid rgba(245, 166, 35, 0.55);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

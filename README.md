@@ -14,6 +14,7 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
 | Item | Descrição |
 | :--- | :--- |
 | `index.html` | Portal completo (SPA de arquivo único, ~2.5 mil linhas) |
+| `stepdigita/` | **Curso de Digitação (StepDigita)** publicado no mesmo site — cópia de `Curso Digitação/public/` |
 | `google_apps_script_setup_api_da_planilha_de_gest_o.js` | Cria as abas da planilha privada e publica a API Web App |
 | `documenta_o_t_cnica_portal_dos_alunos_senai.md` | Documentação técnica detalhada |
 | `01 - CURSOS/` | **Mídias das aulas** — mantidas no Google Drive, fora do repositório |
@@ -45,6 +46,10 @@ e, para os dados privados, **Google Planilhas + Google Apps Script**.
   letivo com outro código — já herdam as disciplinas cadastradas. Cada aula é vinculada a uma
   disciplina em **1. Cursos & Aulas**, e a sala de aula do aluno mostra a **disciplina em
   curso** ao lado do título da aula.
+- **Curso de Digitação gratuito (StepDigita)**: item **02** da página inicial, logo abaixo da vitrine,
+  com destaque para todos os alunos, e chamada **⌨ Curso de Digitação** na barra de menus (desktop e mobile).
+  O curso abre em `stepdigita/` (publicado no GitHub Pages junto com o portal), tem login/cadastro
+  próprios no Firebase (`stepdigita`) e certificado digital ao final das 30 lições.
 - **Galeria de fotos das turmas**, fórum de dúvidas, links úteis e CMS docente.
 - **Modo demonstração** completo quando a API ainda não está configurada.
 
@@ -162,6 +167,27 @@ Nenhuma delas vale em produção, e o login de produção só consulta a aba pri
 | Professor | `stepherson@senai.br` | `altere-esta-senha` |
 
 > Troque essas linhas na aba `Usuarios` por dados reais e use uma senha docente forte.
+
+---
+
+## Curso de Digitação (StepDigita)
+
+A pasta `Curso Digitação/` é o projeto de origem (aplicação + Firebase + documentação).
+O que o portal publica é a cópia da pasta `public/` dela em `stepdigita/`, na raiz do repositório:
+
+- Página de divulgação: `https://professorstepfontoura.com.br/stepdigita/`
+- Sistema do aluno/professor: `https://professorstepfontoura.com.br/stepdigita/app.html`
+- No portal, o curso aparece na barra de menus (**⌨ Curso de Digitação**) e no item **02** da
+  página inicial. O antigo item 02 (Catálogo de Salas Virtuais) passou a ser o 03 e as fotos, o 04.
+
+Se mudar algo em `Curso Digitação/public/`, copie de novo para `stepdigita/`:
+
+```bash
+cp -R "Curso Digitação/public/." stepdigita/
+```
+
+O domínio `professorstepfontoura.com.br` precisa estar em **Firebase Console → Authentication →
+Settings → Authorized domains** do projeto `stepdigita` para o login com Google funcionar no curso.
 
 ---
 

@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StepDigita</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="app-body">
+    <!-- Barra Institucional Superior + Status Firebase -->
+    <div id="mode-banner" class="app-topbar">
+      <div class="mode-status-pill">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span id="mode-banner-text">Inicializando StepDigita...</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="index.html" style="color:#cfe3f8;font-weight:600;font-size:0.8rem;">← Página Inicial</a>
+        <button type="button" id="btn-open-firebase-modal" class="topbar-config-btn hidden">Gerenciar Firebase</button>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         TELA DE AUTENTICAÇÃO (LOGIN / CADASTRO DE ALUNO)
+         =================================================================== -->
+    <section id="auth-screen" class="auth-screen">
+      <aside class="auth-aside">
+        <div class="auth-aside-top">
+          <a href="index.html" style="color:#ffffff;display:inline-flex;align-items:center;gap:12px;font-weight:800;">
+            <span class="portal-brand-mark">SD</span>
+            <span>
+              <strong style="display:block;font-size:1.12rem;line-height:1.1;">StepDigita</strong>
+              <span style="font-size:0.72rem;color:#cfe3f8;font-weight:500;">Prof. Stepherson Fontoura • Portal dos Alunos</span>
+            </span>
+          </a>
+          <a href="index.html" class="auth-back-link">← Voltar à vitrine</a>
+        </div>
+
+        <div style="margin: 32px 0;">
+          <span class="badge" style="background:rgba(255,255,255,0.14);color:#fde68a;border:1px solid rgba(255,255,255,0.22);margin-bottom:16px;">
+            Método ABNT2 Certificado · 30 Lições
+          </span>
+          <h1>Domine o teclado com o <span>StepDigita</span>.</h1>
+          <p>
+            Cadastre-se no Portal dos Alunos para registrar seu histórico no Firebase, praticar 15 linhas
+            por lição com guia de mãos na Lição 1 e conquistar seu certificado digital.
+          </p>
+
+          <ul class="auth-feature-list">
+            <li><span class="auth-feature-dot">✓</span> Guia visual interativo das mãos e dedos na Lição 1</li>
+            <li><span class="auth-feature-dot">✓</span> 30 lições progressivas com 15 linhas de exercício cada</li>
+            <li><span class="auth-feature-dot">✓</span> Retorno livre ao exercício anterior e às lições concluídas</li>
+            <li><span class="auth-feature-dot">✓</span> Desbloqueio por aprovação + testes proporcionais ao nível</li>
+          </ul>
+        </div>
+
+        <div style="font-size: 0.8rem; color: #bcd6f2;">
+          StepDigita · Integrado ao Portal dos Alunos • 100% em Português do Brasil
+        </div>
+      </aside>
+
+      <main class="auth-panel">
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" id="tab-login" class="auth-tab active" role="tab">Entrar</button>
+            <button type="button" id="tab-register" class="auth-tab" role="tab">Criar Cadastro</button>
+          </div>
+
+          <div id="auth-error" class="form-error hidden" role="alert"></div>
+
+          <form id="form-login">
+            <div class="form-group">
+              <label for="login-email">E-mail do aluno</label>
+              <input id="login-email" type="email" class="form-control" placeholder="seuemail@exemplo.com.br" required />
+            </div>
+            <div class="form-group">
+              <label for="login-password">Senha</label>
+              <input id="login-password" type="password" class="form-control" placeholder="Digite sua senha" required />
+            </div>
+            <button type="submit" class="btn btn-amber btn-full btn-lg">Entrar no StepDigita →</button>
+          </form>
+
+          <form id="form-register" class="hidden">
+            <div class="form-group">
+              <label for="reg-name">Nome completo (aparecerá no certificado)</label>
+              <input id="reg-name" type="text" class="form-control" placeholder="Ex.: Maria Clara Oliveira" maxlength="100" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-email">E-mail</label>
+              <input id="reg-email" type="email" class="form-control" placeholder="maria@exemplo.com.br" maxlength="150" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-password">Crie uma senha (mín. 6 caracteres)</label>
+              <input id="reg-password" type="password" class="form-control" placeholder="Mínimo 6 caracteres" minlength="6" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-school">Turma / Escola / Unidade (opcional)</label>
+              <input id="reg-school" type="text" class="form-control" placeholder="Ex.: Turma SENAI Informática 2026" maxlength="100" />
+            </div>
+            <div class="form-group">
+              <label for="reg-goal">Objetivo principal</label>
+              <select id="reg-goal" class="form-control">
+                <option value="escola">Acompanhamento do curso / Portal dos Alunos</option>
+                <option value="iniciante">Aprender a digitar do zero (10 dedos)</option>
+                <option value="concurso">Preparação para concurso público / vestibular</option>
+                <option value="profissional">Aumentar produtividade no trabalho</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-amber btn-full btn-lg">Criar Conta e Iniciar Lição 1 →</button>
+          </form>
+
+          <div class="auth-divider">ou acesse rapidamente</div>
+
+          <div style="display: grid; gap: 10px;">
+            <button type="button" id="btn-google-login" class="btn btn-secondary btn-full hidden">
+              Entrar com Conta Google
+            </button>
+            <button type="button" id="btn-demo-quick" class="btn btn-secondary btn-full">
+              ⚡ Entrar com Conta Demonstração Instantânea
+            </button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ===================================================================
+         APLICAÇÃO AUTENTICADA (SIDEBAR + MAIN)
+         =================================================================== -->
+    <div id="app-shell" class="app-shell hidden">
+      <aside class="sidebar">
+        <div>
+          <div class="sidebar-brand">
+            <span class="portal-brand-mark on-light">SD</span>
+            <div>
+              <strong style="display:block;font-size:1.05rem;line-height:1.1;color:var(--brand-700);">StepDigita</strong>
+              <span style="font-size:0.71rem;color:var(--text-muted);font-weight:600;">Prof. Stepherson Fontoura</span>
+            </div>
+          </div>
+
+          <nav class="sidebar-nav" aria-label="Menu do aluno">
+            <button type="button" class="nav-btn active" data-view="dashboard">
+              <span class="nav-icon">🏠</span> Painel e 30 Lições
+            </button>
+            <button type="button" class="nav-btn" data-view="practice">
+              <span class="nav-icon">⌨️</span> Sala de Lições
+            </button>
+            <button type="button" class="nav-btn" data-view="speed-test">
+              <span class="nav-icon">⚡</span> Teste de Velocidade
+            </button>
+            <button type="button" class="nav-btn" data-view="history">
+              <span class="nav-icon">📊</span> Acompanhamento
+            </button>
+            <button type="button" class="nav-btn" data-view="certificate">
+              <span class="nav-icon">🏆</span> Certificado
+            </button>
+            <button type="button" id="nav-professor-btn" class="nav-btn nav-professor hidden" data-view="professor">
+              <span class="nav-icon">👨‍🏫</span> Painel do Professor
+            </button>
+          </nav>
+
+          <div class="sidebar-progress-box">
+            <div class="small-label">Nível Atual</div>
+            <div id="sidebar-level-name" class="level-name">Iniciante</div>
+            <div class="progress-bar-track">
+              <div id="sidebar-progress-bar" class="progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <div id="sidebar-progress-text" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; font-weight: 600;">
+              0 de 30 lições aprovadas (0%)
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-user">
+          <div class="user-pill">
+            <div id="sidebar-user-avatar" class="user-avatar">AL</div>
+            <div class="user-meta">
+              <strong id="sidebar-user-name">Aluno</strong>
+              <span id="sidebar-user-email">email@exemplo.com</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <a href="index.html" class="btn btn-ghost btn-sm" style="flex:1;">Vitrine</a>
+            <button type="button" id="btn-logout" class="btn btn-secondary btn-sm" style="flex:1;">Sair</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="app-view">
+          <div class="dash-hero-banner">
+            <div>
+              <h1 id="dash-greeting">Olá, <span>Aluno</span>!</h1>
+              <p id="dash-subtitle">Acompanhe seu progresso pelas 30 lições certificadas do StepDigita.</p>
+            </div>
+            <button type="button" id="btn-continue-current" class="btn btn-amber btn-lg">
+              Continuar Lição 1 →
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Velocidade Média</div>
+              <div class="kpi-value"><span id="kpi-avg-wpm">0</span> <small style="font-size:0.85rem;">PPM</small></div>
+              <div id="kpi-best-wpm" class="kpi-sub">Recorde: 0 PPM</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Precisão Média</div>
+              <div id="kpi-accuracy" class="kpi-value">0%</div>
+              <div class="kpi-sub">Foco em ≥ 90% por lição</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Lições Aprovadas</div>
+              <div id="kpi-lessons" class="kpi-value">0/30</div>
+              <div id="kpi-level-sub" class="kpi-sub">Nível: Iniciante</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Atividades Feitas</div>
+              <div id="kpi-total-done" class="kpi-value">0</div>
+              <div id="kpi-time-sub" class="kpi-sub">Tempo total: 0s</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="portal-section-heading" style="margin-bottom:18px;">
+              <div class="portal-section-eyebrow">
+                <span class="portal-section-num">30</span>
+                <span class="portal-section-kicker">TRILHA CERTIFICADA ABNT2 · 15 LINHAS POR LIÇÃO</span>
+              </div>
+              <h2 style="font-size:1.3rem;">Mapa Completo das 30 Lições</h2>
+              <p style="font-size:0.86rem;">
+                Passe no Teste de Aprovação da lição atual para desbloquear a próxima. Você pode revisar
+                qualquer lição já liberada quando quiser.
+              </p>
+            </div>
+
+            <div id="dashboard-module-tabs" class="module-tabs" role="tablist" aria-label="Filtrar lições por módulo"></div>
+            <div id="lessons-grid" class="lessons-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: SALA DE PRÁTICA (15 LINHAS + TESTE) -->
+        <section id="view-practice" class="app-view hidden">
+          <div class="practice-topbar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="btn-back-dashboard" class="btn btn-secondary btn-sm">← Painel</button>
+              <span id="practice-lesson-badge" class="badge badge-brand">Lição 1 de 30 · 15 Linhas</span>
+            </div>
+            <div class="practice-nav-buttons">
+              <button type="button" id="btn-prev-lesson" class="btn btn-secondary btn-sm">← Lição Anterior</button>
+              <button type="button" id="btn-next-lesson" class="btn btn-secondary btn-sm">🔒 Lição 2</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <h1 id="practice-lesson-title" style="margin:0 0 4px;font-size:1.45rem;">Fileira Guia (Posição Base)</h1>
+            <p id="practice-technique-tip" style="margin:0;color:var(--text-secondary);font-size:0.9rem;"></p>
+          </div>
+
+          <!-- Guia de Posição das Mãos (Lição 1 e apoio geral) -->
+          <div id="hand-guide-panel" class="hand-guide-panel">
+            <div class="hand-guide-header">
+              <h3 id="hand-guide-title">Guia Oficial da Lição 1 — Posição Correta das Mãos e Dedos</h3>
+              <button type="button" id="btn-toggle-hand-guide" class="btn btn-secondary btn-sm">Ocultar Guia</button>
+            </div>
+            <div id="hand-guide-body" class="hand-guide-grid">
+              <div id="lesson1-hands-svg"></div>
+              <ul class="posture-tips">
+                <li><strong>1. Mão Esquerda (A S D F):</strong> Mindinho no <code>A</code>, Anelar no <code>S</code>, Médio no <code>D</code> e Indicador no <code>F</code> (marca tátil em relevo).</li>
+                <li><strong>2. Mão Direita (J K L Ç):</strong> Indicador no <code>J</code> (relevo tátil), Médio no <code>K</code>, Anelar no <code>L</code> e Mindinho no <code>Ç</code>.</li>
+                <li><strong>3. Polegares:</strong> Ambos descansam levemente sobre a <code>Barra de Espaço</code>.</li>
+                <li><strong>4. Postura Certificada:</strong> Coluna ereta, punhos alinhados sem apoio tenso e olhos sempre voltados à tela.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Stepper de Exercícios (15 Linhas + Teste) -->
+          <div id="exercise-stepper" class="exercise-stepper" role="tablist" aria-label="Etapas da lição"></div>
+
+          <!-- Métricas ao vivo -->
+          <div class="live-stats-bar">
+            <div id="live-stat-wpm" class="live-stat">
+              <span class="label">Velocidade (PPM)</span>
+              <span id="live-wpm" class="value">0</span>
+              <span id="practice-target-wpm" class="target-hint">Meta: ≥ 12</span>
+            </div>
+            <div id="live-stat-acc" class="live-stat">
+              <span class="label">Precisão</span>
+              <span id="live-acc" class="value">100%</span>
+              <span id="practice-target-acc" class="target-hint">Meta: ≥ 88%</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">Erros</span>
+              <span id="live-errors" class="value">0</span>
+              <span class="target-hint">Corrija com Backspace</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">Tempo</span>
+              <span id="live-time" class="value">00:00</span>
+              <span class="target-hint">Ritmo constante</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">Progresso</span>
+              <span id="live-progress" class="value">0%</span>
+              <span id="practice-line-hint" class="target-hint">Linha 01 de 15</span>
+            </div>
+          </div>
+
+          <!-- Palco de Digitação -->
+          <div id="practice-typing-stage" class="typing-stage">
+            <div class="typing-stage-meta">
+              <div>
+                <strong id="practice-step-title" style="display:block;font-size:0.96rem;">Exercício 1 (Linhas 01 a 05)</strong>
+                <span id="practice-step-instruction" style="color:var(--text-muted);font-size:0.83rem;"></span>
+              </div>
+              <span id="next-finger-callout" class="next-finger-callout">Posicione os dedos em A S D F · J K L Ç</span>
+            </div>
+
+            <div id="practice-text-display" class="typing-text-display" aria-live="off"></div>
+            <input
+              id="practice-hidden-input"
+              type="text"
+              class="typing-input-capture"
+              placeholder="⌨️ Clique aqui ou comece a digitar diretamente no teclado..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-label="Campo de captura de digitação da lição"
+            />
+            <div id="practice-focus-overlay" class="typing-focus-overlay hidden">
+              🖱️ Clique aqui para retomar a digitação
+            </div>
+
+            <div class="typing-controls-bar">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-prev-exercise" class="btn btn-secondary btn-sm">← Exercício Anterior</button>
+                <button type="button" id="btn-restart-practice" class="btn btn-secondary btn-sm">↻ Reiniciar</button>
+                <button type="button" id="btn-next-exercise" class="btn btn-primary btn-sm">Próximo Exercício →</button>
+              </div>
+              <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                <label class="toggle-label">
+                  <input type="checkbox" id="toggle-keyboard-aid" checked />
+                  Mostrar Teclado ABNT2 e Mãos
+                </label>
+                <label class="toggle-label">
+                  <input type="checkbox" id="toggle-sound" />
+                  Som de tecla
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Teclado Virtual ABNT2 + Mãos -->
+          <div id="practice-visual-aid" class="visual-aid-card"></div>
+        </section>
+
+        <!-- VIEW 3: TESTE DE VELOCIDADE PROPORCIONAL -->
+        <section id="view-speed-test" class="app-view hidden">
+          <div class="view-header">
+            <div>
+              <h1>Teste de Velocidade Proporcional ao Seu Nível</h1>
+              <p>O texto e a meta são calibrados automaticamente conforme sua lição atual (1–30) e seu histórico de erros.</p>
+            </div>
+            <span id="speed-level-badge" class="badge badge-brand">Nível Detectado: Iniciante</span>
+          </div>
+
+          <div class="speed-config-bar">
+            <div>
+              <strong id="speed-target-summary" style="display:block;font-size:0.95rem;"></strong>
+              <span id="speed-level-desc" style="font-size:0.84rem;color:var(--text-muted);"></span>
+              <div id="speed-weak-keys" class="badge badge-warning hidden" style="margin-top:8px;"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="duration-pills" role="group" aria-label="Duração do teste">
+                <button type="button" class="btn btn-secondary btn-sm duration-pill" data-seconds="30">30s</button>
+                <button type="button" class="btn btn-primary btn-sm duration-pill" data-seconds="60">60s</button>
+                <button type="button" class="btn btn-secondary btn-sm duration-pill" data-seconds="120">120s</button>
+              </div>
+              <button type="button" id="btn-regenerate-speed" class="btn btn-secondary btn-sm">↻ Gerar Novo Teste</button>
+            </div>
+          </div>
+
+          <div class="live-stats-bar">
+            <div class="live-stat">
+              <span class="label">PPM Líquido</span>
+              <span id="speed-live-wpm" class="value">0</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">CPM</span>
+              <span id="speed-live-cpm" class="value">0</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">Precisão</span>
+              <span id="speed-live-acc" class="value">100%</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">Erros</span>
+              <span id="speed-live-errors" class="value">0</span>
+            </div>
+            <div class="live-stat">
+              <span class="label">Restante</span>
+              <span id="speed-live-time" class="value">01:00</span>
+            </div>
+          </div>
+
+          <div id="speed-typing-stage" class="typing-stage">
+            <div class="typing-stage-meta">
+              <strong>Digite continuamente até o cronômetro zerar (o tempo começa na primeira tecla):</strong>
+              <span class="badge badge-neutral">Padrão ABNT2</span>
+            </div>
+            <div id="speed-text-display" class="typing-text-display"></div>
+            <input
+              id="speed-hidden-input"
+              type="text"
+              class="typing-input-capture"
+              placeholder="⌨️ Clique aqui ou comece a digitar agora (o cronômetro inicia na 1ª tecla)..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-label="Campo de captura do teste de velocidade"
+            />
+            <div id="speed-focus-overlay" class="typing-focus-overlay hidden">
+              🖱️ Clique aqui para iniciar ou continuar o teste
+            </div>
+
+            <div class="typing-controls-bar">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-speed-start" class="btn btn-amber btn-sm">▶ Começar / Focar Agora</button>
+                <button type="button" id="btn-speed-restart" class="btn btn-secondary btn-sm">↻ Reiniciar Texto</button>
+              </div>
+              <span style="font-size:0.82rem;color:var(--text-muted);font-weight:600;">
+                Disponível em qualquer lição — a dificuldade acompanha seu nível atual
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: ACOMPANHAMENTO -->
+        <section id="view-history" class="app-view hidden">
+          <div class="view-header">
+            <div>
+              <h1>Acompanhamento de Exercícios e Evolução</h1>
+              <p>Todos os seus treinos, testes de aprovação e diagnósticos por tecla registrados no StepDigita.</p>
+            </div>
+          </div>
+
+          <div class="history-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title-row">
+                <h2>Curva de Evolução (Últimas 15 Atividades)</h2>
+              </div>
+              <div id="evolution-chart" class="chart-box"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title-row">
+                <h2>Teclas com Mais Erros</h2>
+              </div>
+              <div id="weak-keys-list" class="weak-keys-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title-row">
+              <h2>Registro Completo de Exercícios e Testes</h2>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm history-filter-btn" data-filter="all">Todos</button>
+                <button type="button" class="btn btn-secondary btn-sm history-filter-btn" data-filter="exercise">Exercícios</button>
+                <button type="button" class="btn btn-secondary btn-sm history-filter-btn" data-filter="lesson_test">Testes de Lição</button>
+                <button type="button" class="btn btn-secondary btn-sm history-filter-btn" data-filter="level_test">Testes de Velocidade</button>
+              </div>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Data / Hora</th>
+                    <th>Atividade</th>
+                    <th>Tipo</th>
+                    <th>Velocidade</th>
+                    <th>Precisão</th>
+                    <th>Erros</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: CERTIFICADO DIGITAL (30 LIÇÕES) -->
+        <section id="view-certificate" class="app-view hidden">
+          <div class="view-header">
+            <div>
+              <h1>Certificado Profissional StepDigita</h1>
+              <p>Emitido automaticamente após aprovação no Exame Final (Lição 30).</p>
+            </div>
+          </div>
+
+          <div id="cert-locked-box" class="card" style="text-align:center;padding:48px 24px;">
+            <div style="font-size:3rem;margin-bottom:12px;">🏅</div>
+            <h2 style="margin:0 0 8px;">Certificado em Progresso</h2>
+            <p id="cert-locked-progress" style="color:var(--text-secondary);max-width:54ch;margin:0 auto 22px;"></p>
+            <button type="button" class="btn btn-amber" onclick="document.querySelector('[data-view=dashboard]').click()">
+              Voltar à Trilha de 30 Lições
+            </button>
+          </div>
+
+          <div id="cert-ready-box" class="hidden">
+            <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+              <button type="button" id="btn-print-certificate" class="btn btn-amber">🖨️ Imprimir / Salvar Certificado em PDF</button>
+            </div>
+
+            <article class="certificate-paper">
+              <div class="cert-seal">★</div>
+              <p style="text-transform:uppercase;letter-spacing:0.12em;font-size:0.78rem;font-weight:700;color:var(--brand-600);margin:0 0 8px;">
+                StepDigita · Portal dos Alunos · Prof. Stepherson Fontoura
+              </p>
+              <h2>Certificado de Conclusão</h2>
+              <p style="color:var(--text-secondary);margin:14px 0 6px;">Certificamos que</p>
+              <div id="cert-student-name" class="certificate-student-name">Nome do Aluno</div>
+              <p id="cert-school-line" style="font-size:0.9rem;color:var(--text-muted);margin:0 0 18px;"></p>
+              <p style="max-width:60ch;margin:0 auto;color:var(--text-secondary);">
+                concluiu com aproveitamento todas as <strong>30 lições (450 linhas práticas)</strong> do
+                <strong>Curso de Digitação Profissional ao Toque StepDigita (Padrão Brasileiro ABNT2)</strong>,
+                demonstrando domínio ergonômico dos dez dedos, acentuação oficial e aprovação no Exame Final.
+              </p>
+
+              <div class="certificate-metrics">
+                <div>
+                  <span style="font-size:0.76rem;color:var(--text-muted);font-weight:700;text-transform:uppercase;">Velocidade Final</span>
+                  <strong id="cert-wpm">0 PPM</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.76rem;color:var(--text-muted);font-weight:700;text-transform:uppercase;">Precisão Oficial</span>
+                  <strong id="cert-accuracy">0%</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.76rem;color:var(--text-muted);font-weight:700;text-transform:uppercase;">Carga Completa</span>
+                  <strong>30 Lições · 450 Linhas</strong>
+                </div>
+              </div>
+
+              <div class="certificate-footer">
+                <span>Emitido em: <strong id="cert-date">-</strong></span>
+                <span>Código de Verificação: <strong id="cert-code">-</strong></span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 6: PAINEL EXCLUSIVO DO PROFESSOR (stepherson.licetti@gmail.com) -->
+        <section id="view-professor" class="app-view hidden">
+          <div class="dash-hero-banner">
+            <div>
+              <span class="badge" style="background:rgba(245,166,35,0.22);color:#fde68a;border:1px solid rgba(245,166,35,0.4);margin-bottom:8px;">
+                Acesso Exclusivo do Docente · stepherson.licetti@gmail.com
+              </span>
+              <h1>Painel do Professor — <span>Acompanhamento Total</span></h1>
+              <p>
+                Monitore o progresso de todos os alunos nas 30 lições, inspecione exercícios, envie lembretes
+                de estudo e gerencie o envio automático de resumos por e-mail a cada lição superada.
+              </p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="btn-prof-refresh" class="btn btn-glass btn-sm">↻ Atualizar Dados</button>
+              <button type="button" id="btn-prof-export-csv" class="btn btn-amber btn-sm">📥 Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Alunos Cadastrados</div>
+              <div id="prof-kpi-total" class="kpi-value">0</div>
+              <div id="prof-kpi-active" class="kpi-sub">Ativos (7d): 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Precisam de Lembrete</div>
+              <div id="prof-kpi-inactive" class="kpi-value" style="color:var(--warning-600);">0</div>
+              <div class="kpi-sub">Sem prática há +3 dias</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">PPM Médio da Turma</div>
+              <div id="prof-kpi-wpm" class="kpi-value">0</div>
+              <div id="prof-kpi-acc" class="kpi-sub">Precisão média: 0%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Certificados / Avanço</div>
+              <div id="prof-kpi-certs" class="kpi-value">0</div>
+              <div id="prof-kpi-avg-lesson" class="kpi-sub">Média: Lição 1/30</div>
+            </div>
+          </div>
+
+          <div class="prof-subtabs" role="tablist">
+            <button type="button" class="btn btn-primary btn-sm prof-subtab-btn" data-proftab="students">👥 Todos os Alunos</button>
+            <button type="button" class="btn btn-secondary btn-sm prof-subtab-btn" data-proftab="emails">📨 Histórico de E-mails</button>
+            <button type="button" class="btn btn-secondary btn-sm prof-subtab-btn" data-proftab="config">⚙️ Configurar Envio Automático</button>
+          </div>
+
+          <!-- Sub-aba 1: Lista Completa de Alunos -->
+          <div id="prof-panel-students" class="card">
+            <div class="prof-toolbar">
+              <div class="prof-search-group">
+                <input id="prof-search-input" type="search" class="form-control" placeholder="Buscar por nome, e-mail ou turma..." />
+                <select id="prof-filter-select" class="form-control" style="max-width:220px;">
+                  <option value="all">Todos os alunos</option>
+                  <option value="inactive">Sem prática (+3 dias)</option>
+                  <option value="active">Ativos (últimos 7 dias)</option>
+                  <option value="Iniciante">Nível: Iniciante</option>
+                  <option value="Intermediário">Nível: Intermediário</option>
+                  <option value="Avançado">Nível: Avançado</option>
+                  <option value="Profissional">Nível: Profissional</option>
+                  <option value="certified">Certificados (Lição 30)</option>
+                </select>
+              </div>
+              <div class="prof-actions-group">
+                <button type="button" id="btn-prof-bulk-reminder" class="btn btn-amber btn-sm">
+                  ✉️ Enviar Lembrete em Lote
+                </button>
+              </div>
+            </div>
+
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;"><input type="checkbox" id="prof-select-all" aria-label="Selecionar todos" /></th>
+                    <th>Aluno / Turma</th>
+                    <th>Progresso (30 Lições)</th>
+                    <th>PPM (Méd / Máx)</th>
+                    <th>Precisão</th>
+                    <th>Atividades</th>
+                    <th>Última Prática</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="prof-students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub-aba 2: Histórico de E-mails (Automáticos + Lembretes) -->
+          <div id="prof-panel-emails" class="card hidden">
+            <div class="card-title-row">
+              <div>
+                <h2>Histórico de E-mails Enviados e Enfileirados</h2>
+                <p style="margin:4px 0 0;font-size:0.85rem;color:var(--text-muted);">
+                  Registra todos os resumos enviados automaticamente ao vencer lições e todos os lembretes disparados por você.
+                </p>
+              </div>
+              <button type="button" id="btn-prof-reload-emails" class="btn btn-secondary btn-sm">↻ Atualizar Log</button>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Data / Hora</th>
+                    <th>Destinatário</th>
+                    <th>Tipo</th>
+                    <th>Assunto</th>
+                    <th>Canal</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="prof-emails-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub-aba 3: Configuração de Envio Automático de E-mails -->
+          <div id="prof-panel-config" class="card hidden">
+            <div class="card-title-row">
+              <div>
+                <h2>Automação de E-mails — Resumo por Lição e Lembretes</h2>
+                <p style="margin:4px 0 0;font-size:0.86rem;color:var(--text-muted);">
+                  Configure como o StepDigita entrega e-mails reais automaticamente aos alunos (sem custo adicional usando seu Gmail via Google Apps Script, EmailJS ou extensão Firebase Trigger Email).
+                </p>
+              </div>
+            </div>
+
+            <form id="form-email-config">
+              <div class="form-group">
+                <label class="toggle-label" style="font-size:0.92rem;color:var(--text-primary);">
+                  <input type="checkbox" id="cfg-auto-lesson" checked />
+                  <strong>Enviar e-mail automático a cada lição superada</strong> (com resumo do que foi estudado + orientação da próxima lição)
+                </label>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                <div class="form-group">
+                  <label for="cfg-provider">Canal de envio automático</label>
+                  <select id="cfg-provider" class="form-control">
+                    <option value="apps_script">Google Apps Script (Seu Gmail — 100% Gratuito, Recomendado)</option>
+                    <option value="emailjs">EmailJS (Plano gratuito via navegador)</option>
+                    <option value="firebase_extension">Extensão Firebase Trigger Email (Coleção mail)</option>
+                    <option value="none">Somente fila no Firestore + Abertura manual no Gmail</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-sender-name">Nome do remetente</label>
+                  <input id="cfg-sender-name" type="text" class="form-control" maxlength="100" value="Prof. Stepherson Fontoura — StepDigita" />
+                </div>
+              </div>
+
+              <!-- Bloco Google Apps Script -->
+              <div id="cfg-box-apps-script" class="card" style="background:var(--brand-50);border-color:var(--brand-200);margin-bottom:16px;">
+                <div class="form-group">
+                  <label for="cfg-apps-script-url">URL do Web App do Google Apps Script (termina em <code>/exec</code>)</label>
+                  <input id="cfg-apps-script-url" type="url" class="form-control" placeholder="https://script.google.com/macros/s/SEU_ID/exec" />
+                </div>
+                <p style="margin:0 0 8px;font-size:0.84rem;color:var(--text-secondary);">
+                  <strong>Como ativar em 2 minutos (100% gratuito com seu Gmail):</strong><br />
+                  1. Acesse <a href="https://script.google.com" target="_blank" rel="noopener" style="color:var(--brand-600);text-decoration:underline;">script.google.com</a> logado em <code>stepherson.licetti@gmail.com</code> e clique em <strong>Novo projeto</strong>.<br />
+                  2. Cole o código abaixo e salve.<br />
+                  3. Clique em <strong>Implantar → Nova implantação → App da Web</strong> (Executar como: <em>Eu</em>; Quem pode acessar: <em>Qualquer pessoa</em>).<br />
+                  4. Copie a URL gerada (<code>.../exec</code>), cole acima e salve!
+                </p>
+                <div id="apps-script-code" class="code-snippet-box"></div>
+                <button type="button" id="btn-copy-apps-script" class="btn btn-secondary btn-sm">📋 Copiar Código do Apps Script</button>
+              </div>
+
+              <!-- Bloco EmailJS -->
+              <div id="cfg-box-emailjs" class="card hidden" style="background:var(--bg-subtle);margin-bottom:16px;">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+                  <div class="form-group">
+                    <label for="cfg-ejs-service">Service ID</label>
+                    <input id="cfg-ejs-service" type="text" class="form-control" placeholder="service_xxxx" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfg-ejs-template">Template ID</label>
+                    <input id="cfg-ejs-template" type="text" class="form-control" placeholder="template_xxxx" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfg-ejs-key">Public Key</label>
+                    <input id="cfg-ejs-key" type="text" class="form-control" placeholder="chave pública" />
+                  </div>
+                </div>
+                <p style="margin:0;font-size:0.82rem;color:var(--text-muted);">
+                  Crie um template no EmailJS usando as variáveis: <code>{{to_email}}</code>, <code>{{subject}}</code>, <code>{{message_text}}</code> e <code>{{{message_html}}}</code>.
+                </p>
+              </div>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">💾 Salvar Configurações de E-mail</button>
+                <button type="button" id="btn-send-test-email" class="btn btn-amber">✉️ Enviar E-mail de Teste para Mim</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- MODAL DE RESULTADO -->
+    <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="result-modal-title">Resultado</h3>
+          <button type="button" id="btn-close-result-modal" class="modal-close" aria-label="Fechar">✕</button>
+        </div>
+
+        <div id="result-modal-banner" class="result-banner"></div>
+
+        <div class="result-stats-grid">
+          <div class="result-stat-box">
+            <span>Velocidade</span>
+            <strong id="res-wpm">0 PPM</strong>
+          </div>
+          <div class="result-stat-box">
+            <span>Precisão</span>
+            <strong id="res-acc">100%</strong>
+          </div>
+          <div class="result-stat-box">
+            <span>Erros</span>
+            <strong id="res-err">0</strong>
+          </div>
+        </div>
+
+        <div id="result-modal-diagnosis"></div>
+        <div id="result-modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <!-- MODAL DE DETALHES COMPLETOS DO ALUNO (PROFESSOR) -->
+    <div id="student-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sd-modal-title">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <div>
+            <h3 id="sd-modal-title">Detalhes do Aluno</h3>
+            <p id="sd-modal-sub" style="margin:4px 0 0;font-size:0.85rem;color:var(--text-muted);"></p>
+          </div>
+          <button type="button" id="btn-close-student-detail" class="modal-close" aria-label="Fechar">✕</button>
+        </div>
+
+        <div class="result-stats-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="result-stat-box"><span>Lição Atual</span><strong id="sd-lesson">1/30</strong></div>
+          <div class="result-stat-box"><span>PPM Médio / Máx</span><strong id="sd-wpm">0 / 0</strong></div>
+          <div class="result-stat-box"><span>Precisão</span><strong id="sd-acc">0%</strong></div>
+          <div class="result-stat-box"><span>Tempo Praticado</span><strong id="sd-time">0s</strong></div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:0.88rem;">Mapa das 30 Lições (verde = aprovada · azul = atual):</strong>
+          <div id="sd-lesson-matrix" class="lesson-matrix-30"></div>
+        </div>
+
+        <div id="sd-weak-keys" style="margin-bottom:16px;"></div>
+
+        <div style="margin-bottom:12px;">
+          <strong style="font-size:0.88rem;display:block;margin-bottom:8px;">Últimos Exercícios e Testes Realizados:</strong>
+          <div class="data-table-wrap" style="max-height:240px;overflow-y:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Atividade</th>
+                  <th>PPM</th>
+                  <th>Precisão</th>
+                  <th>Erros</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody id="sd-attempts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-sd-send-reminder" class="btn btn-amber">✉️ Enviar Lembrete para este Aluno</button>
+          <button type="button" id="btn-sd-close-bottom" class="btn btn-secondary">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE ENVIO DE LEMBRETE DE ESTUDO (PROFESSOR) -->
+    <div id="reminder-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rem-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="rem-modal-title">Enviar Lembrete de Estudo</h3>
+          <button type="button" id="btn-close-reminder-modal" class="modal-close" aria-label="Fechar">✕</button>
+        </div>
+
+        <p id="rem-recipients-summary" style="font-size:0.86rem;color:var(--brand-700);background:var(--brand-50);padding:10px 12px;border-radius:8px;margin-top:0;font-weight:600;"></p>
+
+        <form id="form-send-reminder">
+          <div class="form-group">
+            <label for="rem-subject">Assunto do e-mail</label>
+            <input id="rem-subject" type="text" class="form-control" maxlength="200" required />
+          </div>
+          <div class="form-group">
+            <label for="rem-body">Mensagem (em lote, você pode usar <code>{nome}</code> e <code>{licao}</code>)</label>
+            <textarea id="rem-body" class="form-control" rows="8" maxlength="5000" required></textarea>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="btn-rem-open-gmail" class="btn btn-secondary">📧 Abrir no Gmail Web</button>
+            <button type="submit" id="btn-rem-submit" class="btn btn-amber">✉️ Registrar e Enviar Agora</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL DE CONFIGURAÇÃO DO FIREBASE -->
+    <div id="firebase-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="fb-modal-title">Conectar Projeto Firebase — StepDigita</h3>
+          <button type="button" id="btn-close-firebase-modal" class="modal-close" aria-label="Fechar">✕</button>
+        </div>
+
+        <p style="font-size:0.88rem;color:var(--text-secondary);margin-top:0;">
+          Informe as credenciais Web do seu projeto no <strong>Firebase Console</strong> (Configurações do Projeto →
+          Seus aplicativos → Web) ou edite diretamente o arquivo <code>public/js/firebase-config.js</code>.
+          Lembre-se de ativar <strong>Authentication (E-mail/Senha)</strong> e <strong>Cloud Firestore</strong> com o
+          arquivo <code>firestore.rules</code> atualizado para 30 lições.
+        </p>
+
+        <form id="form-firebase-config">
+          <div class="form-group">
+            <label for="fb-apiKey">apiKey *</label>
+            <input id="fb-apiKey" type="text" class="form-control" placeholder="AIzaSy..." required />
+          </div>
+          <div class="form-group">
+            <label for="fb-authDomain">authDomain *</label>
+            <input id="fb-authDomain" type="text" class="form-control" placeholder="seu-projeto.firebaseapp.com" required />
+          </div>
+          <div class="form-group">
+            <label for="fb-projectId">projectId *</label>
+            <input id="fb-projectId" type="text" class="form-control" placeholder="seu-projeto" required />
+          </div>
+          <div class="form-group">
+            <label for="fb-storageBucket">storageBucket</label>
+            <input id="fb-storageBucket" type="text" class="form-control" placeholder="seu-projeto.firebasestorage.app" />
+          </div>
+          <div class="form-group">
+            <label for="fb-messagingSenderId">messagingSenderId</label>
+            <input id="fb-messagingSenderId" type="text" class="form-control" placeholder="1234567890" />
+          </div>
+          <div class="form-group">
+            <label for="fb-appId">appId</label>
+            <input id="fb-appId" type="text" class="form-control" placeholder="1:1234567890:web:abc123" />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-reset-firebase-config" class="btn btn-ghost">Usar Modo Local</button>
+            <button type="submit" class="btn btn-amber">Salvar e Conectar Firebase</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
