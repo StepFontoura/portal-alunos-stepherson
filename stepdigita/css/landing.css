@@ -44,18 +44,25 @@
   margin-top: 2px;
 }
 
+/* Pílula de navegação no padrão do Portal dos Alunos (uma linha, fonte compacta) */
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(0, 26, 58, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .nav-links a {
-  font-size: 0.88rem;
+  font-size: 0.74rem;
   font-weight: 600;
+  line-height: 1.2;
   color: #e4effb;
-  padding: 8px 14px;
-  border-radius: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
@@ -70,36 +77,45 @@
   font-weight: 700;
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Botão de retorno ao Portal dos Alunos (AVA) na barra de menu */
-.header-portal-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 10px;
-  background: #ffffff;
-  color: var(--brand-600);
-  border: 1px solid #ffffff;
-  font-size: 0.84rem;
-  font-weight: 800;
-  white-space: nowrap;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.header-portal-link:hover {
+/* Destaque âmbar do botão de retorno, igual ao do Curso de Digitação no portal */
+.nav-links a.nav-portal-link {
   background: var(--amber-500);
-  border-color: var(--amber-500);
+  color: var(--amber-text);
+  font-weight: 800;
+}
+
+.nav-links a.nav-portal-link:hover {
+  background: var(--amber-600);
   color: var(--amber-text);
 }
 
-.portal-back-short {
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-actions .btn-sm {
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  border-radius: 10px;
+}
+
+/* Retorno ao Portal no celular (substitui o botão da pílula de navegação) */
+.header-portal-link {
   display: none;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--amber-500);
+  color: var(--amber-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.header-portal-link:hover {
+  background: var(--amber-600);
 }
 
 /* Hero em formato Banner Institucional arredondado (igual ao Portal dos Alunos) */
@@ -776,17 +792,24 @@
   .nav-links {
     display: none;
   }
+
+  .header-portal-link {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 1180px) {
+  .nav-links a {
+    font-size: 0.7rem;
+    padding: 6px 8px;
+  }
+
+  .site-header .brand-sub {
+    display: none;
+  }
 }
 
 @media (max-width: 720px) {
-  .header-portal-link .portal-back-full {
-    display: none;
-  }
-
-  .header-portal-link .portal-back-short {
-    display: inline;
-  }
-
   .header-actions .btn-cadastro {
     display: none;
   }
