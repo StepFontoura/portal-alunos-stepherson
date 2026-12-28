@@ -58,6 +58,21 @@
   background: rgba(255, 255, 255, 0.24);
 }
 
+/* Botão de retorno ao Portal dos Alunos (AVA) na barra superior */
+.app-topbar a.topbar-portal-link {
+  background: var(--amber-500);
+  color: var(--amber-text);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-weight: 800;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.app-topbar a.topbar-portal-link:hover {
+  background: var(--amber-600);
+}
+
 /* ==========================================================================
    Tela de Autenticação (Login / Cadastro)
    ========================================================================== */

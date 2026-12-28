@@ -76,6 +76,32 @@
   gap: 10px;
 }
 
+/* Botão de retorno ao Portal dos Alunos (AVA) na barra de menu */
+.header-portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--brand-600);
+  border: 1px solid #ffffff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.header-portal-link:hover {
+  background: var(--amber-500);
+  border-color: var(--amber-500);
+  color: var(--amber-text);
+}
+
+.portal-back-short {
+  display: none;
+}
+
 /* Hero em formato Banner Institucional arredondado (igual ao Portal dos Alunos) */
 .hero {
   padding: 30px 0 46px;
@@ -748,6 +774,20 @@
   }
 
   .nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .header-portal-link .portal-back-full {
+    display: none;
+  }
+
+  .header-portal-link .portal-back-short {
+    display: inline;
+  }
+
+  .header-actions .btn-cadastro {
     display: none;
   }
 }

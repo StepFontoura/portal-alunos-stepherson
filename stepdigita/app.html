@@ -21,7 +21,8 @@
         <span class="mode-dot" aria-hidden="true"></span>
         <span id="mode-banner-text">Inicializando StepDigita...</span>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <a href="../" class="topbar-portal-link">← Portal dos Alunos</a>
         <a href="index.html" style="color:#cfe3f8;font-weight:600;font-size:0.8rem;">← Página Inicial</a>
         <button type="button" id="btn-open-firebase-modal" class="topbar-config-btn hidden">Gerenciar Firebase</button>
       </div>
@@ -40,7 +41,10 @@
               <span style="font-size:0.72rem;color:#cfe3f8;font-weight:500;">Prof. Stepherson Fontoura • Portal dos Alunos</span>
             </span>
           </a>
-          <a href="index.html" class="auth-back-link">← Voltar à vitrine</a>
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+            <a href="../" class="auth-back-link">← Portal dos Alunos</a>
+            <a href="index.html" class="auth-back-link">← Voltar à vitrine</a>
+          </div>
         </div>
 
         <div style="margin: 32px 0;">
@@ -185,6 +189,7 @@
               <span id="sidebar-user-email">email@exemplo.com</span>
             </div>
           </div>
+          <a href="../" class="btn btn-amber btn-sm" style="width:100%;">← Voltar ao Portal dos Alunos</a>
           <div style="display:flex;gap:8px;">
             <a href="index.html" class="btn btn-ghost btn-sm" style="flex:1;">Vitrine</a>
             <button type="button" id="btn-logout" class="btn btn-secondary btn-sm" style="flex:1;">Sair</button>
